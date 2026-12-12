@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">博客管理器</string>
+    <string name="tab_posts">文章</string>
+    <string name="tab_theme">主题</string>
+    <string name="tab_deploy">部署</string>
+    <string name="new_post">写新文章</string>
+    <string name="settings">设置</string>
+    <string name="save">保存并发布</string>
+    <string name="delete">删除</string>
+    <string name="insert_image">插入图片</string>
+    <string name="preview">预览</string>
+    <string name="refresh">刷新</string>
+</resources>

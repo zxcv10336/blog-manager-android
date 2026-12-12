@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.BlogAdmin" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/brand</item>
+        <item name="colorOnPrimary">@color/on_brand</item>
+        <item name="colorPrimaryContainer">@color/brand_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_dark</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorSurfaceVariant">@color/surface_alt</item>
+        <item name="colorOnSurfaceVariant">@color/ink_soft</item>
+        <item name="colorOutline">@color/line</item>
+        <item name="colorOutlineVariant">@color/line</item>
+        <item name="colorError">@color/bad</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
+
+        <item name="cBrand">@color/brand</item>
+        <item name="cBrandDeep">@color/brand_deep</item>
+        <item name="cBrandSoft">@color/brand_soft</item>
+        <item name="cBrandTint">@color/brand_tint</item>
+        <item name="cPaper">@color/paper</item>
+        <item name="cSurface">@color/surface</item>
+        <item name="cInk">@color/ink</item>
+        <item name="cInkSoft">@color/ink_soft</item>
+        <item name="cInkFaint">@color/ink_faint</item>
+        <item name="cLine">@color/line</item>
+        <item name="cOnBrand">@color/on_brand</item>
+    </style>
+
+    <!-- 老版本按博客主题切换皮肤时留下的入口，统一指向纸墨朱红 -->
+    <style name="Theme.BlogAdmin.Dreamland" parent="Theme.BlogAdmin" />
+
+    <style name="StepText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingTop">5dp</item>
+        <item name="android:paddingBottom">5dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">?attr/cInkSoft</item>
+    </style>
+
+    <style name="SectionLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/cInkSoft</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.16</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 首屏眉标：SHENGQING -->
+    <style name="BlogEyebrow">
+        <item name="android:textSize">9.5sp</item>
+        <item name="android:letterSpacing">0.34</item>
+        <item name="android:textColor">?attr/cInkFaint</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- 站名：升卿（博客手写体），压缩高度给文章列表让位 -->
+    <style name="BlogHero">
+        <item name="android:textSize">36sp</item>
+        <item name="android:textColor">?attr/cInk</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingMultiplier">0.9</item>
+    </style>
+
+    <style name="BlogCardTitle">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/cInk</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style>
+</resources>

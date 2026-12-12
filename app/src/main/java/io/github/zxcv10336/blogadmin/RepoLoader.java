@@ -1,0 +1,164 @@
+package io.github.zxcv10336.blogadmin;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+public final class RepoLoader {
+    public interface Cb {
+        void ok(List<Post> posts, LinkedHashMap<String, String> books);
+
+        void fail(String msg);
+    }
+
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(5);
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private RepoLoader() {
+    }
+
+    public static List<Post> loadCache(Context c, LinkedHashMap<String, String> books) {
+        List<Post> posts = new ArrayList<>();
+        String json = Prefs.get(c).loadCache();
+        if (json == null) return posts;
+        try {
+            JSONObject o = new JSONObject(json);
+            JSONObject b = o.optJSONObject("books");
+            if (b != null) {
+                for (java.util.Iterator<String> it = b.keys(); it.hasNext(); ) {
+                    String k = it.next();
+                    books.put(k, b.optString(k));
+                }
+            }
+            JSONArray arr = o.optJSONArray("posts");
+            for (int i = 0; arr != null && i < arr.length(); i++) {
+                JSONObject p = arr.getJSONObject(i);
+                String book = books.containsKey(p.optString("book_dir"))
+                        ? books.get(p.optString("book_dir")) : p.optString("book");
+                Post post = Post.from(p.optString("path"), p.optString("raw"), p.optString("sha"), book);
+                posts.add(post);
+            }
+        } catch (Exception ignored) {
+        }
+        sort(posts);
+        return posts;
+    }
+
+    public static void load(final Context ctx, final Cb cb) {
+        new Thread(() -> {
+            try {
+                Api api = new Api(Prefs.get(ctx));
+                JSONArray tree = api.tree();
+                List<String> indexPaths = new ArrayList<>();
+                List<String> postPaths = new ArrayList<>();
+                for (int i = 0; tree != null && i < tree.length(); i++) {
+                    JSONObject node = tree.getJSONObject(i);
+                    if (!"blob".equals(node.optString("type"))) continue;
+                    String path = node.optString("path");
+                    if (!path.startsWith("source/_posts/") || !path.endsWith(".md")) continue;
+                    if (path.substring(path.lastIndexOf('/') + 1).equals("index.md")) indexPaths.add(path);
+                    else postPaths.add(path);
+                }
+
+                final LinkedHashMap<String, String> books = new LinkedHashMap<>();
+                List<Callable<Post>> idxTasks = new ArrayList<>();
+                for (final String p : indexPaths) {
+                    idxTasks.add(() -> {
+                        Api.Content c = api.content(p);
+                        Doc d = Doc.parse(c.text);
+                        String dir = p.substring("source/_posts/".length(), p.lastIndexOf('/'));
+                        String t = d.str("title");
+                        if (!t.isEmpty()) {
+                            synchronized (books) {
+                                books.put(dir, t);
+                            }
+                        }
+                        return null;
+                    });
+                }
+                runAll(idxTasks);
+
+                List<Callable<Post>> tasks = new ArrayList<>();
+                for (final String p : postPaths) {
+                    tasks.add(() -> {
+                        Api.Content c = api.content(p);
+                        String dir = p.substring("source/_posts/".length(), p.lastIndexOf('/'));
+                        String t;
+                        synchronized (books) {
+                            t = books.get(dir);
+                        }
+                        return Post.from(p, c.text, c.sha, t == null ? dir : t);
+                    });
+                }
+                List<Post> posts = new ArrayList<>();
+                for (Future<Post> f : POOL.invokeAll(tasks)) {
+                    try {
+                        Post p = f.get();
+                        if (p != null) posts.add(p);
+                    } catch (Exception ignored) {
+                    }
+                }
+
+                // 补全书目录（有些书还没有文章）
+                for (String dir : books.keySet()) {
+                    for (Post p : posts) {
+                        if (p.bookDir.equals(dir)) p.bookTitle = books.get(dir);
+                    }
+                }
+                sort(posts);
+                cache(ctx, posts, books);
+                MAIN.post(() -> cb.ok(posts, books));
+            } catch (Exception e) {
+                String msg = e.getMessage() == null ? "加载失败" : e.getMessage();
+                MAIN.post(() -> cb.fail(msg));
+            }
+        }).start();
+    }
+
+    private static void runAll(List<Callable<Post>> tasks) {
+        try {
+            for (Future<Post> f : POOL.invokeAll(tasks)) {
+                try {
+                    f.get();
+                } catch (Exception ignored) {
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static void sort(List<Post> posts) {
+        Collections.sort(posts, (a, b) -> b.date.compareTo(a.date));
+    }
+
+    private static void cache(Context ctx, List<Post> posts, Map<String, String> books) {
+        try {
+            JSONObject o = new JSONObject();
+            JSONObject b = new JSONObject();
+            for (Map.Entry<String, String> e : books.entrySet()) b.put(e.getKey(), e.getValue());
+            o.put("books", b);
+            JSONArray arr = new JSONArray();
+            for (Post p : posts) {
+                JSONObject j = p.toJson();
+                j.put("book_dir", p.bookDir);
+                arr.put(j);
+            }
+            o.put("posts", arr);
+            Prefs.get(ctx).saveCache(o.toString());
+        } catch (Exception ignored) {
+        }
+    }
+}
