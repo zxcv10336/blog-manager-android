@@ -25,7 +25,7 @@ public final class DeviceLogin {
 
     /** 可在高级设置里换成自己 OAuth App 的 Client ID。 */
     public static final String DEFAULT_CLIENT_ID = "178c6fc778ccc68e1d6a";
-    private static final String SCOPE = "repo workflow";
+    private static final String SCOPE = "repo workflow write:discussion";
 
     public interface Callback {
         void onCode(String userCode, String verifyUrl);

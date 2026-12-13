@@ -76,7 +76,6 @@ public class ReadActivity extends BaseActivity {
         commentSend.setOnClickListener(v -> sendComment());
 
         load();
-        loadComments();
     }
 
     @Override
@@ -85,6 +84,12 @@ public class ReadActivity extends BaseActivity {
         if (edited) {
             edited = false;
             load();
+            loadComments();
+            return;
+        }
+        if (!loadedOnce) {
+            loadedOnce = true;
+            loadComments();
         }
     }
 
@@ -102,21 +107,30 @@ public class ReadActivity extends BaseActivity {
             return;
         }
         commentsStatus.setText("正在读取评论…");
+        commentsStatus.setOnClickListener(null);
         Comments.load(this, title, new Comments.Cb() {
             @Override public void ok(Comments.Discussion thread) {
                 renderComments(thread);
             }
 
             @Override public void fail(String message) {
-                commentsStatus.setText("评论读取失败：" + message);
+                String hint = "";
+                if (message != null && (message.contains("Resource not accessible")
+                        || message.contains("FORBIDDEN")
+                        || message.toLowerCase().contains("discussion"))) {
+                    hint = "\n当前登录缺少讨论读写权限，请到「部署」页重新登录 GitHub 后再试。";
+                }
+                commentsStatus.setText("评论读取失败：" + message + hint + "\n点这里重试");
+                commentsStatus.setOnClickListener(v -> loadComments());
             }
         });
     }
 
     private void renderComments(Comments.Discussion thread) {
         commentsList.removeAllViews();
-        commentsTitle.setText(thread.total > 0 ? "评论 · " + thread.total : "评论");
-        if (thread.total == 0) {
+        int count = thread.items.size();
+        commentsTitle.setText(count > 0 ? "评论 · " + count : "评论");
+        if (count == 0) {
             commentsStatus.setText("还没有评论，来写第一条。");
         } else {
             commentsStatus.setText("");
