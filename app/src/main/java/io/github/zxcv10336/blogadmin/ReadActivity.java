@@ -174,6 +174,7 @@ public class ReadActivity extends BaseActivity {
                 commentInput.setText("");
                 commentsStatus.setText("");
                 renderComments(thread);
+                Toast.makeText(ReadActivity.this, "评论已发布", Toast.LENGTH_SHORT).show();
             }
 
             @Override public void fail(String message) {

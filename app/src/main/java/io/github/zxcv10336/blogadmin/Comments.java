@@ -64,10 +64,12 @@ public final class Comments {
             try {
                 Discussion t = fetch(app, title);
                 if (t.id == null) {
-                    createDiscussion(app, title, body);
+                    String id = createDiscussion(app, title, "关于《" + title + "》的评论");
+                    addComment(app, id, body);
                 } else {
                     addComment(app, t.id, body);
                 }
+                Thread.sleep(400);
                 Discussion fresh = fetch(app, title);
                 postMain(() -> cb.ok(fresh));
             } catch (Exception e) {
@@ -120,7 +122,7 @@ public final class Comments {
         return thread;
     }
 
-    private static void createDiscussion(Context app, String title, String body) throws Exception {
+    private static String createDiscussion(Context app, String title, String body) throws Exception {
         if (repoId == null || generalCategoryId == null) fetch(app, title);
         String q = "mutation($repo:ID!,$cat:ID!,$title:String!,$body:String!){"
                 + "createDiscussion(input:{repositoryId:$repo,categoryId:$cat,title:$title,body:$body})"
@@ -130,7 +132,8 @@ public final class Comments {
         vars.put("cat", generalCategoryId);
         vars.put("title", title);
         vars.put("body", body);
-        call(app, q, vars);
+        JSONObject data = call(app, q, vars);
+        return data.getJSONObject("createDiscussion").getJSONObject("discussion").optString("id", "");
     }
 
     private static void addComment(Context app, String discussionId, String body) throws Exception {
