@@ -2,15 +2,24 @@ package io.github.zxcv10336.blogadmin;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.MenuItem;
+import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
 
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
 
@@ -20,6 +29,11 @@ public class ReadActivity extends BaseActivity {
     private MaterialToolbar toolbar;
     private TextView meta, titleView, tagsView;
     private LinearLayout body;
+
+    private LinearLayout commentsList;
+    private TextView commentsTitle, commentsStatus;
+    private EditText commentInput;
+    private MaterialButton commentSend;
 
     private String path = "";
     private String title = "";
@@ -54,7 +68,15 @@ public class ReadActivity extends BaseActivity {
         titleView.setText(title);
         meta.setText(date);
 
+        commentsTitle = findViewById(R.id.comments_title);
+        commentsStatus = findViewById(R.id.comments_status);
+        commentsList = findViewById(R.id.comments_list);
+        commentInput = findViewById(R.id.comment_input);
+        commentSend = findViewById(R.id.comment_send);
+        commentSend.setOnClickListener(v -> sendComment());
+
         load();
+        loadComments();
     }
 
     @Override
@@ -64,6 +86,117 @@ public class ReadActivity extends BaseActivity {
             edited = false;
             load();
         }
+    }
+
+    private void loadComments() {
+        if (title.trim().isEmpty()) {
+            commentsStatus.setText("这篇文章没有标题，无法关联评论");
+            commentInput.setEnabled(false);
+            commentSend.setEnabled(false);
+            return;
+        }
+        if (!Prefs.get(this).configured()) {
+            commentsStatus.setText("登录 GitHub 后可查看和发表评论");
+            commentInput.setEnabled(false);
+            commentSend.setEnabled(false);
+            return;
+        }
+        commentsStatus.setText("正在读取评论…");
+        Comments.load(this, title, new Comments.Cb() {
+            @Override public void ok(Comments.Discussion thread) {
+                renderComments(thread);
+            }
+
+            @Override public void fail(String message) {
+                commentsStatus.setText("评论读取失败：" + message);
+            }
+        });
+    }
+
+    private void renderComments(Comments.Discussion thread) {
+        commentsList.removeAllViews();
+        commentsTitle.setText(thread.total > 0 ? "评论 · " + thread.total : "评论");
+        if (thread.total == 0) {
+            commentsStatus.setText("还没有评论，来写第一条。");
+        } else {
+            commentsStatus.setText("");
+        }
+        for (Comments.Item item : thread.items) {
+            commentsList.addView(commentView(item));
+        }
+    }
+
+    private View commentView(Comments.Item item) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(2);
+        box.setPadding(0, dp(10), 0, dp(10));
+
+        TextView head = new TextView(this);
+        head.setText(item.author + " · " + prettyTime(item.createdAt));
+        head.setTextSize(12f);
+        head.setTextColor(0xFF8A8279);
+        box.addView(head);
+
+        TextView text = new TextView(this);
+        text.setText(item.body);
+        text.setTextSize(14f);
+        text.setTextColor(0xFF2B2B2E);
+        text.setLineSpacing(dp(3), 1f);
+        text.setTextIsSelectable(true);
+        text.setPadding(0, dp(4), 0, 0);
+        box.addView(text);
+
+        View line = new View(this);
+        line.setBackgroundColor(0xFFEDEAE3);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        lp.topMargin = dp(10);
+        box.addView(line, lp);
+        return box;
+    }
+
+    private void sendComment() {
+        final String text = commentInput.getText().toString().trim();
+        if (text.isEmpty()) {
+            Toast.makeText(this, "先写点内容", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!Prefs.get(this).configured()) {
+            Toast.makeText(this, "请先在「部署」页登录 GitHub", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        commentSend.setEnabled(false);
+        commentsStatus.setText("正在发送…");
+        Comments.post(this, title, text, new Comments.Cb() {
+            @Override public void ok(Comments.Discussion thread) {
+                commentSend.setEnabled(true);
+                commentInput.setText("");
+                commentsStatus.setText("");
+                renderComments(thread);
+            }
+
+            @Override public void fail(String message) {
+                commentSend.setEnabled(true);
+                commentsStatus.setText("发送失败：" + message);
+            }
+        });
+    }
+
+    private String prettyTime(String iso) {
+        try {
+            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
+            in.setTimeZone(TimeZone.getTimeZone("UTC"));
+            Date d = in.parse(iso);
+            SimpleDateFormat out = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA);
+            return d == null ? iso : out.format(d);
+        } catch (Exception e) {
+            return iso.length() > 16 ? iso.substring(0, 16).replace('T', ' ') : iso;
+        }
+    }
+
+    private int dp(int v) {
+        return Math.round(getResources().getDisplayMetrics().density * v);
     }
 
     private boolean onMenu(@NonNull MenuItem item) {
