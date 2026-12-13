@@ -9,7 +9,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.button.MaterialButton;
 
 import java.util.List;
 
@@ -21,7 +20,6 @@ public class ReadActivity extends BaseActivity {
     private MaterialToolbar toolbar;
     private TextView meta, titleView, tagsView;
     private LinearLayout body;
-    private MaterialButton editBtn;
 
     private String path = "";
     private String title = "";
@@ -45,7 +43,6 @@ public class ReadActivity extends BaseActivity {
         titleView = findViewById(R.id.read_title);
         tagsView = findViewById(R.id.read_tags);
         body = findViewById(R.id.read_body);
-        editBtn = findViewById(R.id.btn_edit);
 
         path = getIntent().getStringExtra("path");
         title = getIntent().getStringExtra("title");
@@ -56,8 +53,6 @@ public class ReadActivity extends BaseActivity {
 
         titleView.setText(title);
         meta.setText(date);
-        editBtn.setOnClickListener(v -> openEdit());
-        editBtn.setVisibility(path.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
 
         load();
     }

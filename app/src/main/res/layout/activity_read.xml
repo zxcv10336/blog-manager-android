@@ -86,19 +86,6 @@
                 android:text="—— 完 ——"
                 android:textColor="?attr/cInkFaint"
                 android:textSize="10sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_edit"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_marginTop="18dp"
-                android:text="修改文章"
-                android:textColor="?attr/cOnBrand"
-                android:textSize="15sp"
-                app:backgroundTint="?attr/cBrand"
-                app:cornerRadius="14dp"
-                app:icon="@drawable/ic_edit"
-                app:iconTint="?attr/cOnBrand" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>
