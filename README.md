@@ -43,10 +43,34 @@ https://api.github.com/repos/<UPDATE_OWNER>/<UPDATE_REPO>/releases/latest
 - Gradle 8.7（仓库自带 wrapper，直接 `./gradlew` 即可）
 
 ```bash
-./gradlew assembleRelease
-# 或使用打包脚本（会自动检查环境、递增版本号，产物带版本号命名）
-./build.sh 1.11.0
+./gradlew assemblePersonalRelease   # 自用渠道
+./gradlew assembleOssRelease        # 开源渠道
+
+# 或使用打包脚本：一条命令出两个渠道的包
+./build.sh 1.12.0
 ```
+
+产物命名：
+
+- `博客管理器_自用_v1.12.0.apk`
+- `博客管理器_开源_v1.12.0.apk`
+
+两个渠道代码完全一致、签名一致，只差默认配置：
+
+| 渠道 | 默认仓库/站点 | 用途 |
+| --- | --- | --- |
+| `personal` | 读取 `local.properties` 里的 `blogadmin.owner/repo/site` | 自己日常使用，首次打开就已配好 |
+| `oss` | 全部为空，首次打开引导配置 | 发布到 GitHub Release 给其他人 |
+
+个人默认值不会写进源码，`oss` 包里也不包含任何个人博客地址。
+
+发布开源包：
+
+```bash
+./release.sh 1.12.0
+```
+
+脚本会自动递增版本号、编译两个渠道、提交 `build.gradle`、推送，并把**开源包**作为 Release 资产上传（自用包只留在本地）。
 
 ### 签名配置
 

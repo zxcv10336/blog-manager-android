@@ -13,6 +13,13 @@ def ksPassword = System.getenv("BLOGADMIN_KEYSTORE_PASSWORD") ?: localProps.getP
 def ksPath = localProps.getProperty("blogadmin.keystore.path", "../keystore/blogadmin.jks")
 def ksFile = file(ksPath)
 
+// 自用版的个人博客默认值也只放在 local.properties，不随源码公开
+def personalOwner = localProps.getProperty("blogadmin.owner", "")
+def personalRepo = localProps.getProperty("blogadmin.repo", "")
+def personalSite = localProps.getProperty("blogadmin.site", "")
+
+def quote = { String s -> '"' + (s == null ? "" : s.replace('\\', '\\\\').replace('"', '\\"')) + '"' }
+
 android {
     namespace 'io.github.zxcv10336.blogadmin'
     compileSdk 34
@@ -21,15 +28,31 @@ android {
         applicationId "io.github.zxcv10336.blogadmin"
         minSdk 24
         targetSdk 34
-        versionCode 29
-        versionName "1.10.1"
-        buildConfigField "String", "DEFAULT_OWNER", '"zxcv10336"'
-        buildConfigField "String", "DEFAULT_REPO", '"zxcv10336.github.io"'
+        versionCode 30
+        versionName "1.11.0"
         buildConfigField "String", "DEFAULT_BRANCH", '"main"'
         buildConfigField "String", "DEFAULT_API", '"https://api.github.com"'
-        buildConfigField "String", "DEFAULT_SITE", '"https://zxcv10336.github.io"'
         buildConfigField "String", "UPDATE_OWNER", '"zxcv10336"'
         buildConfigField "String", "UPDATE_REPO", '"blog-manager"'
+    }
+
+    // 两条发布线：自用 personal / 开源 oss，代码相同，只差默认配置
+    flavorDimensions "channel"
+    productFlavors {
+        personal {
+            dimension "channel"
+            buildConfigField "String", "DEFAULT_OWNER", quote(personalOwner)
+            buildConfigField "String", "DEFAULT_REPO", quote(personalRepo)
+            buildConfigField "String", "DEFAULT_SITE", quote(personalSite)
+            buildConfigField "String", "CHANNEL", '"personal"'
+        }
+        oss {
+            dimension "channel"
+            buildConfigField "String", "DEFAULT_OWNER", '""'
+            buildConfigField "String", "DEFAULT_REPO", '""'
+            buildConfigField "String", "DEFAULT_SITE", '""'
+            buildConfigField "String", "CHANNEL", '"oss"'
+        }
     }
 
     signingConfigs {
