@@ -11,11 +11,15 @@ public final class Prefs {
 
     private final SharedPreferences sp;
     private final SharedPreferences drafts;
+    private final Context app;
 
     private Prefs(Context c) {
-        sp = c.getApplicationContext().getSharedPreferences(FILE, Context.MODE_PRIVATE);
-        drafts = c.getApplicationContext().getSharedPreferences(DRAFTS, Context.MODE_PRIVATE);
+        app = c.getApplicationContext();
+        sp = app.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        drafts = app.getSharedPreferences(DRAFTS, Context.MODE_PRIVATE);
     }
+
+    public Context context() { return app; }
 
     public static synchronized Prefs get(Context c) {
         if (I == null) I = new Prefs(c);
@@ -31,6 +35,11 @@ public final class Prefs {
     public String lastWorkflow() { return sp.getString("workflow", ""); }
 
     public String themeName() { return sp.getString("theme_name", ""); }
+
+    /** 形如 http://127.0.0.1:7890 或 socks5://127.0.0.1:10808，空串表示直连。 */
+    public String proxy() { return sp.getString("proxy", "").trim(); }
+
+    public void saveProxy(String proxy) { sp.edit().putString("proxy", proxy == null ? "" : proxy.trim()).apply(); }
 
     public void saveThemeName(String name) { sp.edit().putString("theme_name", name == null ? "" : name).apply(); }
 

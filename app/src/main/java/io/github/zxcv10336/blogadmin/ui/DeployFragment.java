@@ -237,12 +237,14 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         TextInputEditText br = dv.findViewById(R.id.adv_branch);
         TextInputEditText st = dv.findViewById(R.id.adv_site);
         TextInputEditText ap = dv.findViewById(R.id.adv_api);
+        TextInputEditText pr = dv.findViewById(R.id.adv_proxy);
         Prefs p = Prefs.get(requireContext());
         o.setText(p.owner());
         r.setText(p.repo());
         br.setText(p.branch());
         st.setText(p.site());
         ap.setText(p.api());
+        pr.setText(p.proxy());
 
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("高级设置")
@@ -255,6 +257,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
                         return;
                     }
                     Prefs.get(requireContext()).save(owner, repo, txt(br), p.token(), txt(st), txt(ap));
+                    Prefs.get(requireContext()).saveProxy(txt(pr));
                     U.toast(getContext(), "已保存");
                     updateAccount();
                     refresh();
@@ -300,7 +303,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         TextView codeView = dv.findViewById(R.id.device_code);
         TextView loginText = dv.findViewById(R.id.login_text);
         TextView loginStatus = dv.findViewById(R.id.login_status);
-        DeviceLogin login = new DeviceLogin();
+        DeviceLogin login = new DeviceLogin(requireContext());
         final String[] url = {"https://github.com/login/device"};
 
         AlertDialog dlg = new MaterialAlertDialogBuilder(requireContext())

@@ -39,13 +39,6 @@ public final class UpdateManager {
     private static final long MIN_PARALLEL_SIZE = 512 * 1024L;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final OkHttpClient HTTP = new OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .followSslRedirects(true)
-            .retryOnConnectionFailure(true)
-            .build();
 
     private UpdateManager() {}
 
@@ -86,6 +79,7 @@ public final class UpdateManager {
         new Thread(() -> {
             String err = null;
             Info info = null;
+            OkHttpClient http = Net.client(app);
             try {
                 Request.Builder rb = new Request.Builder()
                         .url(LATEST_API)
@@ -93,7 +87,7 @@ public final class UpdateManager {
                         .header("User-Agent", UA);
                 String token = Prefs.get(app).token();
                 if (!token.isEmpty()) rb.header("Authorization", "token " + token);
-                Response r = HTTP.newCall(rb.build()).execute();
+                Response r = http.newCall(rb.build()).execute();
                 try {
                     String body = r.body() == null ? "" : r.body().string();
                     if (r.code() == 404) {
@@ -173,13 +167,14 @@ public final class UpdateManager {
                 for (File old : dir.listFiles()) old.delete();
                 File out = new File(dir, "BlogManager-" + info.version + ".apk");
                 long total = info.size;
+                OkHttpClient http = Net.downloadClient(app);
                 boolean ok = false;
                 if (total >= MIN_PARALLEL_SIZE) {
-                    ok = parallelDownload(info.url, out, total, progress);
+                    ok = parallelDownload(http, info.url, out, total, progress);
                 }
                 if (!ok) {
                     out.delete();
-                    singleDownload(info.url, out, progress);
+                    singleDownload(http, info.url, out, progress);
                 }
                 if (!looksLikeApk(out)) throw new Exception("下载的文件不完整");
                 File finalOut = out;
@@ -190,7 +185,7 @@ public final class UpdateManager {
         }, "update-download").start();
     }
 
-    private static boolean parallelDownload(String url, File out, long total, Progress progress)
+    private static boolean parallelDownload(OkHttpClient http, String url, File out, long total, Progress progress)
             throws Exception {
         int n = THREADS;
         long chunk = total / n;
@@ -215,7 +210,7 @@ public final class UpdateManager {
                             .header("Accept-Encoding", "identity")
                             .header("Range", "bytes=" + start + "-" + end)
                             .build();
-                    Response r = HTTP.newCall(req).execute();
+                    Response r = http.newCall(req).execute();
                     try {
                         if (r.code() != 206) {
                             failed.set(true);
@@ -259,12 +254,12 @@ public final class UpdateManager {
         return !failed.get() && out.length() == total;
     }
 
-    private static void singleDownload(String url, File out, Progress progress) throws Exception {
+    private static void singleDownload(OkHttpClient http, String url, File out, Progress progress) throws Exception {
         Request req = new Request.Builder()
                 .url(url)
                 .header("User-Agent", UA)
                 .build();
-        Response r = HTTP.newCall(req).execute();
+        Response r = http.newCall(req).execute();
         try (InputStream in = r.body().byteStream();
              FileOutputStream fos = new FileOutputStream(out)) {
             long total = r.body().contentLength();

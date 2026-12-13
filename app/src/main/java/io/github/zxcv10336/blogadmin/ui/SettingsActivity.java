@@ -15,6 +15,7 @@ import io.github.zxcv10336.blogadmin.R;
 import io.github.zxcv10336.blogadmin.ThemeActivity;
 import io.github.zxcv10336.blogadmin.UpdateDialog;
 import io.github.zxcv10336.blogadmin.UpdateManager;
+import io.github.zxcv10336.blogadmin.NetDiag;
 
 public class SettingsActivity extends BaseActivity {
 
@@ -38,6 +39,14 @@ public class SettingsActivity extends BaseActivity {
         findViewById(R.id.go_deploy).setOnClickListener(v ->
                 startActivity(new Intent(this, DeployActivity.class)));
         findViewById(R.id.go_update).setOnClickListener(v -> checkUpdate());
+        findViewById(R.id.go_diag).setOnClickListener(v -> {
+            Toast.makeText(this, "正在诊断网络…", Toast.LENGTH_SHORT).show();
+            NetDiag.run(this, report -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle("网络诊断")
+                    .setMessage(report)
+                    .setPositiveButton("好", null)
+                    .show());
+        });
         findViewById(R.id.go_repo).setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateManager.REPO_URL)));

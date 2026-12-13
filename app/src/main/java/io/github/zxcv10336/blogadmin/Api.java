@@ -25,13 +25,7 @@ public final class Api {
 
     private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
 
-    private final OkHttpClient http = new OkHttpClient.Builder()
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(40, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .followSslRedirects(true)
-            .build();
+    private final OkHttpClient http;
 
     private final String base;
     private final String token;
@@ -40,6 +34,7 @@ public final class Api {
     private final String branch;
 
     public Api(Prefs p) {
+        this.http = Net.client(p.context());
         this.base = p.api();
         this.token = p.token();
         this.owner = p.owner();

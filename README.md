@@ -91,6 +91,19 @@ export BLOGADMIN_KEYSTORE_PASSWORD=你的口令
 
 没有密钥库时 `build.sh` 会自动生成一个（口令写入本地 `local.properties`，不会提交）。首次安装后请备份密钥库，否则后续版本无法覆盖安装。
 
+## 网络与代理
+
+应用默认直连 GitHub。部分网络下 `github.com` / `api.github.com` 会超时或被重置，可在「部署 → 高级设置 → 网络代理」里填入本机代理：
+
+```text
+http://127.0.0.1:7890       # Clash / Surge 等 HTTP 代理
+socks5://127.0.0.1:10808    # v2rayNG 等 SOCKS5 代理
+```
+
+保存后所有请求（登录、读写仓库、检查更新、下载安装包）都会走这条代理。设置页的「网络诊断」会分别检查两个域名的 DNS、443 端口和 HTTPS 状态，便于判断是域名被拦、端口不通还是代理没生效。
+
+`api` 字段也支持改成自建的 GitHub API 反向代理地址（例如 Cloudflare Worker），Token 依然只在请求头里透传。
+
 ## 隐私
 
 - 所有配置（仓库、分支、Token、站点地址）只存在本机 `SharedPreferences`；
