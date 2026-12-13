@@ -21,8 +21,8 @@ android {
         applicationId "io.github.zxcv10336.blogadmin"
         minSdk 24
         targetSdk 34
-        versionCode 28
-        versionName "1.10.0"
+        versionCode 29
+        versionName "1.10.1"
         buildConfigField "String", "DEFAULT_OWNER", '"zxcv10336"'
         buildConfigField "String", "DEFAULT_REPO", '"zxcv10336.github.io"'
         buildConfigField "String", "DEFAULT_BRANCH", '"main"'
