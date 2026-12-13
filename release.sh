@@ -15,6 +15,7 @@ OUT_DIR="$(dirname "$PROJ")"
 OSS_APK="$OUT_DIR/博客管理器_开源_v${NAME}.apk"
 [ -f "$OSS_APK" ] || { echo "缺少开源包 $OSS_APK" >&2; exit 1; }
 
+[ -n "$(git config user.email || true)" ] || { echo "先配置 git 身份：git config user.email / user.name" >&2; exit 1; }
 git add app/build.gradle
 git commit -m "v${NAME}" || true
 git push
