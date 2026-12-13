@@ -19,9 +19,12 @@ git add app/build.gradle
 git commit -m "v${NAME}" || true
 git push
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
-gh release create "v${NAME}" "$OSS_APK#BlogManager-v${NAME}.apk" \
+TMP=$(mktemp -d)
+cp "$OSS_APK" "$TMP/BlogManager-v${NAME}.apk"
+gh release create "v${NAME}" "$TMP/BlogManager-v${NAME}.apk" \
   --repo "$REPO" --title "博客管理器 v${NAME}" --notes "开源渠道构建，签名与自用版一致。
 
 - 应用内检查更新可直接从本 Release 升级
 - 自用包不随仓库发布"
+rm -rf "$TMP"
 echo "完成：$(gh release view "v${NAME}" --repo "$REPO" --json url -q .url)"
