@@ -40,6 +40,8 @@ public class MainActivity extends BaseActivity {
 
         ImageButton refresh = findViewById(R.id.btn_refresh);
         ImageButton settings = findViewById(R.id.btn_settings);
+        ImageButton comments = findViewById(R.id.btn_comments);
+        comments.setOnClickListener(v -> startActivity(new Intent(this, CommentsAdminActivity.class)));
         refresh.setOnClickListener(v -> {
             if (current != null) current.refresh();
         });

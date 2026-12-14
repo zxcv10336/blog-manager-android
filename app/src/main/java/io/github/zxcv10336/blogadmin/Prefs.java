@@ -43,6 +43,19 @@ public final class Prefs {
 
     public void saveThemeName(String name) { sp.edit().putString("theme_name", name == null ? "" : name).apply(); }
 
+    public String commentName() { return sp.getString("comment_name", ""); }
+
+    public String commentEmail() { return sp.getString("comment_email", ""); }
+
+    public void saveCommentIdentity(String name, String email) {
+        sp.edit().putString("comment_name", name == null ? "" : name.trim())
+                .putString("comment_email", email == null ? "" : email.trim()).apply();
+    }
+
+    public boolean hasCommentIdentity() {
+        return !commentName().isEmpty() && commentEmail().contains("@");
+    }
+
     public boolean configured() {
         return !token().isEmpty() && !owner().isEmpty() && !repo().isEmpty();
     }

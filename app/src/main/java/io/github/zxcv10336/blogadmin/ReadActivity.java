@@ -36,6 +36,7 @@ public class ReadActivity extends BaseActivity {
     private MaterialButton commentSend;
 
     private String path = "";
+    private String page = "";
     private String title = "";
     private String date = "";
     private boolean edited;
@@ -64,6 +65,7 @@ public class ReadActivity extends BaseActivity {
         if (path == null) path = "";
         if (title == null) title = "";
         if (date == null) date = "";
+        page = Comments.pageOf(path, null);
 
         titleView.setText(title);
         meta.setText(date);
@@ -94,48 +96,32 @@ public class ReadActivity extends BaseActivity {
     }
 
     private void loadComments() {
-        if (title.trim().isEmpty()) {
-            commentsStatus.setText("这篇文章没有标题，无法关联评论");
-            commentInput.setEnabled(false);
-            commentSend.setEnabled(false);
-            return;
-        }
-        if (!Prefs.get(this).configured()) {
-            commentsStatus.setText("登录 GitHub 后可查看和发表评论");
+        if (page.isEmpty()) {
+            commentsStatus.setText("这篇文章没有可用的页面路径，无法关联评论");
             commentInput.setEnabled(false);
             commentSend.setEnabled(false);
             return;
         }
         commentsStatus.setText("正在读取评论…");
         commentsStatus.setOnClickListener(null);
-        Comments.load(this, title, new Comments.Cb() {
-            @Override public void ok(Comments.Discussion thread) {
-                renderComments(thread);
+        Comments.load(this, page, new Comments.ListCb() {
+            @Override public void ok(List<Comments.Item> items) {
+                renderComments(items);
             }
 
             @Override public void fail(String message) {
-                String hint = "";
-                if (message != null && (message.contains("Resource not accessible")
-                        || message.contains("FORBIDDEN")
-                        || message.toLowerCase().contains("discussion"))) {
-                    hint = "\n当前登录缺少讨论读写权限，请到「部署」页重新登录 GitHub 后再试。";
-                }
-                commentsStatus.setText("评论读取失败：" + message + hint + "\n点这里重试");
+                commentsStatus.setText("评论读取失败：" + message + "\n点这里重试");
                 commentsStatus.setOnClickListener(v -> loadComments());
             }
         });
     }
 
-    private void renderComments(Comments.Discussion thread) {
+    private void renderComments(List<Comments.Item> items) {
         commentsList.removeAllViews();
-        int count = thread.items.size();
+        int count = items.size();
         commentsTitle.setText(count > 0 ? "评论 · " + count : "评论");
-        if (count == 0) {
-            commentsStatus.setText("还没有评论，来写第一条。");
-        } else {
-            commentsStatus.setText("");
-        }
-        for (Comments.Item item : thread.items) {
+        commentsStatus.setText(count == 0 ? "还没有评论，来写第一条。昵称和邮箱填一次就会记住。" : "");
+        for (Comments.Item item : items) {
             commentsList.addView(commentView(item));
         }
     }
@@ -143,17 +129,16 @@ public class ReadActivity extends BaseActivity {
     private View commentView(Comments.Item item) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(2);
         box.setPadding(0, dp(10), 0, dp(10));
 
         TextView head = new TextView(this);
-        head.setText(item.author + " · " + prettyTime(item.createdAt));
+        head.setText(item.name + " · " + prettyTime(item.createdAt));
         head.setTextSize(12f);
         head.setTextColor(0xFF8A8279);
         box.addView(head);
 
         TextView text = new TextView(this);
-        text.setText(item.body);
+        text.setText(item.content);
         text.setTextSize(14f);
         text.setTextColor(0xFF2B2B2E);
         text.setLineSpacing(dp(3), 1f);
@@ -176,19 +161,24 @@ public class ReadActivity extends BaseActivity {
             Toast.makeText(this, "先写点内容", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (!Prefs.get(this).configured()) {
-            Toast.makeText(this, "请先在「部署」页登录 GitHub", Toast.LENGTH_SHORT).show();
+        if (!Prefs.get(this).hasCommentIdentity()) {
+            askIdentity(() -> doSend(text));
             return;
         }
+        doSend(text);
+    }
+
+    private void doSend(String text) {
         commentSend.setEnabled(false);
         commentsStatus.setText("正在发送…");
-        Comments.post(this, title, text, new Comments.Cb() {
-            @Override public void ok(Comments.Discussion thread) {
+        Prefs p = Prefs.get(this);
+        Comments.post(this, page, p.commentName(), p.commentEmail(), text, new Comments.OneCb() {
+            @Override public void ok(Comments.Item item) {
                 commentSend.setEnabled(true);
                 commentInput.setText("");
                 commentsStatus.setText("");
-                renderComments(thread);
                 Toast.makeText(ReadActivity.this, "评论已发布", Toast.LENGTH_SHORT).show();
+                loadComments();
             }
 
             @Override public void fail(String message) {
@@ -198,16 +188,46 @@ public class ReadActivity extends BaseActivity {
         });
     }
 
-    private String prettyTime(String iso) {
-        try {
-            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
-            in.setTimeZone(TimeZone.getTimeZone("UTC"));
-            Date d = in.parse(iso);
-            SimpleDateFormat out = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA);
-            return d == null ? iso : out.format(d);
-        } catch (Exception e) {
-            return iso.length() > 16 ? iso.substring(0, 16).replace('T', ' ') : iso;
-        }
+    /** 第一次评论时问一次昵称和邮箱，之后自动带上。 */
+    private void askIdentity(Runnable after) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(20);
+        box.setPadding(pad, dp(8), pad, 0);
+
+        EditText name = new EditText(this);
+        name.setHint("昵称（会公开显示）");
+        name.setSingleLine(true);
+        name.setText(Prefs.get(this).commentName());
+        box.addView(name);
+
+        EditText email = new EditText(this);
+        email.setHint("邮箱（不会公开，只用于识别）");
+        email.setSingleLine(true);
+        email.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        email.setText(Prefs.get(this).commentEmail());
+        box.addView(email);
+
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("留个称呼")
+                .setView(box)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("保存并发送", (d, w) -> {
+                    String n = name.getText().toString().trim();
+                    String e = email.getText().toString().trim();
+                    if (n.isEmpty() || !e.contains("@")) {
+                        Toast.makeText(this, "昵称和邮箱都要填", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Prefs.get(this).saveCommentIdentity(n, e);
+                    after.run();
+                })
+                .show();
+    }
+
+    private String prettyTime(long ms) {
+        if (ms <= 0) return "";
+        return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(new Date(ms));
     }
 
     private int dp(int v) {

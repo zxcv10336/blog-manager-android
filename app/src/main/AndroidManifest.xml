@@ -44,6 +44,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".CommentsAdminActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".DeployActivity"
             android:exported="false" />
 

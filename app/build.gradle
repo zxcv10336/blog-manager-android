@@ -28,8 +28,8 @@ android {
         applicationId "io.github.zxcv10336.blogadmin"
         minSdk 24
         targetSdk 34
-        versionCode 37
-        versionName "1.13.4"
+        versionCode 39
+        versionName "1.14.1"
         buildConfigField "String", "DEFAULT_BRANCH", '"main"'
         buildConfigField "String", "DEFAULT_API", '"https://api.github.com"'
         buildConfigField "String", "UPDATE_OWNER", '"zxcv10336"'
@@ -45,6 +45,7 @@ android {
             buildConfigField "String", "DEFAULT_REPO", quote(personalRepo)
             buildConfigField "String", "DEFAULT_SITE", quote(personalSite)
             buildConfigField "String", "CHANNEL", '"personal"'
+            buildConfigField "String", "COMMENTS_TOKEN", '"sqc_7f3a91d24c8b4e6fa05d3b71c9e2846d"'
         }
         oss {
             dimension "channel"
@@ -52,6 +53,7 @@ android {
             buildConfigField "String", "DEFAULT_REPO", '""'
             buildConfigField "String", "DEFAULT_SITE", '""'
             buildConfigField "String", "CHANNEL", '"oss"'
+            buildConfigField "String", "COMMENTS_TOKEN", '""'
         }
     }
 
