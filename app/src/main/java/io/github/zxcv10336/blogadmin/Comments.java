@@ -42,6 +42,7 @@ public final class Comments {
         public String email = "";
         public String content = "";
         public long createdAt;
+        public boolean pinned;
     }
 
     public interface ListCb {
@@ -129,6 +130,26 @@ public final class Comments {
         }, "comments-all").start();
     }
 
+    public static void setPinned(String id, boolean pinned, DoneCb cb) {
+        if (ADMIN_TOKEN.isEmpty()) {
+            MAIN.post(() -> cb.fail("当前版本不提供评论管理"));
+            return;
+        }
+        new Thread(() -> {
+            try {
+                JSONObject body = new JSONObject()
+                        .put("action", "pin")
+                        .put("token", ADMIN_TOKEN)
+                        .put("id", id)
+                        .put("pinned", pinned);
+                call(body);
+                MAIN.post(cb::ok);
+            } catch (Exception e) {
+                MAIN.post(() -> cb.fail(msg(e)));
+            }
+        }, "comments-pin").start();
+    }
+
     public static void delete(String id, DoneCb cb) {
         if (ADMIN_TOKEN.isEmpty()) {
             MAIN.post(() -> cb.fail("当前版本不提供评论管理"));
@@ -179,6 +200,7 @@ public final class Comments {
         it.email = o.optString("email", "");
         it.content = o.optString("content", "");
         it.createdAt = o.optLong("createdAt", 0);
+        it.pinned = o.optBoolean("pinned", false);
         return it;
     }
 

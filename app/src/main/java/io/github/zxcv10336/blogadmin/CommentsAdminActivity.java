@@ -57,8 +57,15 @@ public class CommentsAdminActivity extends BaseActivity {
             status.setText("还没有任何评论。");
             return;
         }
-        status.setText("共 " + items.size() + " 条评论");
-        for (Comments.Item item : items) {
+        int pinned = 0;
+        for (Comments.Item item : items) if (item.pinned) pinned++;
+        status.setText("共 " + items.size() + " 条评论" + (pinned > 0 ? " · 置顶 " + pinned + " 条" : ""));
+        List<Comments.Item> sorted = new java.util.ArrayList<>(items);
+        sorted.sort((a, b) -> {
+            if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+            return Long.compare(b.createdAt, a.createdAt);
+        });
+        for (Comments.Item item : sorted) {
             list.addView(row(item));
         }
     }
@@ -68,12 +75,28 @@ public class CommentsAdminActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, dp(12), 0, dp(12));
 
+        LinearLayout headRow = new LinearLayout(this);
+        headRow.setOrientation(LinearLayout.HORIZONTAL);
+        headRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
         TextView head = new TextView(this);
         head.setText(item.name + (item.email.isEmpty() ? "" : "  <" + item.email + ">"));
         head.setTextSize(13f);
         head.setTextColor(0xFF2B2B2E);
         head.setTypeface(head.getTypeface(), android.graphics.Typeface.BOLD);
-        box.addView(head);
+        headRow.addView(head, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (item.pinned) {
+            TextView badge = new TextView(this);
+            badge.setText("置顶");
+            badge.setTextSize(10f);
+            badge.setTextColor(0xFFFFFFFF);
+            badge.setBackgroundColor(0xFF9E3B2E);
+            badge.setPadding(dp(5), dp(1), dp(5), dp(1));
+            headRow.addView(badge);
+        }
+        box.addView(headRow);
 
         TextView meta = new TextView(this);
         meta.setText(item.page + " · " + fmt(item.createdAt));
@@ -91,6 +114,26 @@ public class CommentsAdminActivity extends BaseActivity {
         body.setTextIsSelectable(true);
         box.addView(body);
 
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+
+        MaterialButton pin = new MaterialButton(this);
+        pin.setText(item.pinned ? "取消置顶" : "置顶");
+        pin.setTextSize(12f);
+        pin.setAllCaps(false);
+        pin.setTextColor(0xFF8C5A1E);
+        pin.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0x00000000));
+        pin.setStrokeColor(android.content.res.ColorStateList.valueOf(0x338C5A1E));
+        pin.setStrokeWidth(dp(1));
+        pin.setCornerRadius(dp(10));
+        LinearLayout.LayoutParams pinLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
+        pinLp.topMargin = dp(8);
+        pinLp.rightMargin = dp(8);
+        pin.setLayoutParams(pinLp);
+        pin.setOnClickListener(v -> togglePin(item));
+        actions.addView(pin);
+
         MaterialButton del = new MaterialButton(this);
         del.setText("删除");
         del.setTextSize(12f);
@@ -105,7 +148,8 @@ public class CommentsAdminActivity extends BaseActivity {
         lp.topMargin = dp(8);
         del.setLayoutParams(lp);
         del.setOnClickListener(v -> confirmDelete(item));
-        box.addView(del);
+        actions.addView(del);
+        box.addView(actions);
 
         View line = new View(this);
         line.setBackgroundColor(0xFFEDEAE3);
@@ -114,6 +158,22 @@ public class CommentsAdminActivity extends BaseActivity {
         lineLp.topMargin = dp(12);
         box.addView(line, lineLp);
         return box;
+    }
+
+    private void togglePin(Comments.Item item) {
+        boolean target = !item.pinned;
+        status.setText(target ? "正在置顶…" : "正在取消置顶…");
+        Comments.setPinned(item.id, target, new Comments.DoneCb() {
+            @Override public void ok() {
+                Toast.makeText(CommentsAdminActivity.this, target ? "已置顶" : "已取消置顶",
+                        Toast.LENGTH_SHORT).show();
+                load();
+            }
+
+            @Override public void fail(String message) {
+                status.setText("操作失败：" + message);
+            }
+        });
     }
 
     private void confirmDelete(Comments.Item item) {

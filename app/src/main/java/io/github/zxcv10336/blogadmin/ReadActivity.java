@@ -121,7 +121,12 @@ public class ReadActivity extends BaseActivity {
         int count = items.size();
         commentsTitle.setText(count > 0 ? "评论 · " + count : "评论");
         commentsStatus.setText(count == 0 ? "还没有评论，来写第一条。昵称和邮箱填一次就会记住。" : "");
-        for (Comments.Item item : items) {
+        List<Comments.Item> sorted = new java.util.ArrayList<>(items);
+        sorted.sort((a, b) -> {
+            if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+            return Long.compare(a.createdAt, b.createdAt);
+        });
+        for (Comments.Item item : sorted) {
             commentsList.addView(commentView(item));
         }
     }
@@ -131,11 +136,29 @@ public class ReadActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, dp(10), 0, dp(10));
 
+        LinearLayout headRow = new LinearLayout(this);
+        headRow.setOrientation(LinearLayout.HORIZONTAL);
+        headRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
         TextView head = new TextView(this);
         head.setText(item.name + " · " + prettyTime(item.createdAt));
         head.setTextSize(12f);
         head.setTextColor(0xFF8A8279);
-        box.addView(head);
+        headRow.addView(head);
+
+        if (item.pinned) {
+            TextView badge = new TextView(this);
+            badge.setText("置顶");
+            badge.setTextSize(9.5f);
+            badge.setTextColor(0xFFFFFFFF);
+            badge.setBackgroundColor(0xFF9E3B2E);
+            badge.setPadding(dp(4), dp(1), dp(4), dp(1));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            blp.leftMargin = dp(6);
+            headRow.addView(badge, blp);
+        }
+        box.addView(headRow);
 
         TextView text = new TextView(this);
         text.setText(item.content);
@@ -152,7 +175,47 @@ public class ReadActivity extends BaseActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
         lp.topMargin = dp(10);
         box.addView(line, lp);
+
+        if (!Comments.ADMIN_TOKEN.isEmpty()) {
+            box.setOnLongClickListener(v -> {
+                showCommentActions(item);
+                return true;
+            });
+        }
         return box;
+    }
+
+    private void showCommentActions(Comments.Item item) {
+        String[] actions = item.pinned
+                ? new String[]{"取消置顶", "删除评论"}
+                : new String[]{"置顶评论", "删除评论"};
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(item.name + " 的评论")
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) {
+                        Comments.setPinned(item.id, !item.pinned, new Comments.DoneCb() {
+                            @Override public void ok() { loadComments(); }
+                            @Override public void fail(String message) {
+                                android.widget.Toast.makeText(ReadActivity.this, message,
+                                        android.widget.Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    } else {
+                        new android.app.AlertDialog.Builder(this)
+                                .setTitle("删除这条评论？")
+                                .setNegativeButton("取消", null)
+                                .setPositiveButton("删除", (dd, ww) ->
+                                        Comments.delete(item.id, new Comments.DoneCb() {
+                                            @Override public void ok() { loadComments(); }
+                                            @Override public void fail(String message) {
+                                                android.widget.Toast.makeText(ReadActivity.this, message,
+                                                        android.widget.Toast.LENGTH_SHORT).show();
+                                            }
+                                        }))
+                                .show();
+                    }
+                })
+                .show();
     }
 
     private void sendComment() {
