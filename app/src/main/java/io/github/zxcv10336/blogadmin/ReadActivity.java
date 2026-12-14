@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
+import io.github.zxcv10336.blogadmin.ui.AppDialog;
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
 
 /** 已发布文章的阅读页：原生渲染正文，顶部和底部都能进「修改文章」。 */
@@ -186,36 +187,32 @@ public class ReadActivity extends BaseActivity {
     }
 
     private void showCommentActions(Comments.Item item) {
-        String[] actions = item.pinned
+        boolean pinned = item.pinned;
+        String[] labels = pinned
                 ? new String[]{"取消置顶", "删除评论"}
                 : new String[]{"置顶评论", "删除评论"};
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(item.name + " 的评论")
-                .setItems(actions, (d, which) -> {
-                    if (which == 0) {
-                        Comments.setPinned(item.id, !item.pinned, new Comments.DoneCb() {
+        String sub = item.name + " · " + prettyTime(item.createdAt)
+                + (pinned ? " · 已置顶" : "");
+        AppDialog.sheet(this, "评论操作", sub, labels, 1, index -> {
+            if (index == 0) {
+                Comments.setPinned(item.id, !pinned, new Comments.DoneCb() {
+                    @Override public void ok() { loadComments(); }
+                    @Override public void fail(String message) {
+                        Toast.makeText(ReadActivity.this, message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } else {
+                String preview = item.content.length() > 40
+                        ? item.content.substring(0, 40) + "…" : item.content;
+                AppDialog.confirm(this, "删除这条评论？", preview, "删除", true, () ->
+                        Comments.delete(item.id, new Comments.DoneCb() {
                             @Override public void ok() { loadComments(); }
                             @Override public void fail(String message) {
-                                android.widget.Toast.makeText(ReadActivity.this, message,
-                                        android.widget.Toast.LENGTH_SHORT).show();
+                                Toast.makeText(ReadActivity.this, message, Toast.LENGTH_SHORT).show();
                             }
-                        });
-                    } else {
-                        new android.app.AlertDialog.Builder(this)
-                                .setTitle("删除这条评论？")
-                                .setNegativeButton("取消", null)
-                                .setPositiveButton("删除", (dd, ww) ->
-                                        Comments.delete(item.id, new Comments.DoneCb() {
-                                            @Override public void ok() { loadComments(); }
-                                            @Override public void fail(String message) {
-                                                android.widget.Toast.makeText(ReadActivity.this, message,
-                                                        android.widget.Toast.LENGTH_SHORT).show();
-                                            }
-                                        }))
-                                .show();
-                    }
-                })
-                .show();
+                        }));
+            }
+        });
     }
 
     private void sendComment() {
@@ -271,7 +268,7 @@ public class ReadActivity extends BaseActivity {
         email.setText(Prefs.get(this).commentEmail());
         box.addView(email);
 
-        new android.app.AlertDialog.Builder(this)
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle("留个称呼")
                 .setView(box)
                 .setNegativeButton("取消", null)

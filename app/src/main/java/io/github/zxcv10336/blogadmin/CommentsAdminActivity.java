@@ -14,6 +14,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+import io.github.zxcv10336.blogadmin.ui.AppDialog;
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
 
 /** 评论管理：查看全站评论，按 id 删除（管理令牌编译在自用包里）。 */
@@ -177,13 +178,10 @@ public class CommentsAdminActivity extends BaseActivity {
     }
 
     private void confirmDelete(Comments.Item item) {
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("删除这条评论？")
-                .setMessage(item.name + "：" + (item.content.length() > 40
-                        ? item.content.substring(0, 40) + "…" : item.content))
-                .setNegativeButton("取消", null)
-                .setPositiveButton("删除", (d, w) -> doDelete(item))
-                .show();
+        AppDialog.confirm(this, "删除这条评论？",
+                item.name + "：" + (item.content.length() > 40
+                        ? item.content.substring(0, 40) + "…" : item.content),
+                "删除", true, () -> doDelete(item));
     }
 
     private void doDelete(Comments.Item item) {

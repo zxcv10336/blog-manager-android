@@ -34,6 +34,44 @@
         <item name="cInkFaint">@color/ink_faint</item>
         <item name="cLine">@color/line</item>
         <item name="cOnBrand">@color/on_brand</item>
+
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.BlogAdmin.Dialog</item>
+    </style>
+
+    <!-- 全局统一弹窗：纸卡圆角 + 朱红按钮，覆盖所有 MaterialAlertDialog -->
+    <style name="ShapeAppearance.BlogAdmin.Dialog" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerSize">20dp</item>
+    </style>
+
+    <style name="BlogAdmin.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="BlogAdmin.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textColor">@color/ink_soft</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style>
+
+    <style name="BlogAdmin.Dialog.Button" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/brand</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="ThemeOverlay.BlogAdmin.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/paper</item>
+        <item name="colorSurfaceContainerHigh">@color/paper</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorPrimary">@color/brand</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.BlogAdmin.Dialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/BlogAdmin.Dialog.Title</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/BlogAdmin.Dialog.Body</item>
+        <item name="buttonBarPositiveButtonStyle">@style/BlogAdmin.Dialog.Button</item>
+        <item name="buttonBarNegativeButtonStyle">@style/BlogAdmin.Dialog.Button</item>
+        <item name="buttonBarNeutralButtonStyle">@style/BlogAdmin.Dialog.Button</item>
     </style>
 
     <!-- 老版本按博客主题切换皮肤时留下的入口，统一指向纸墨朱红 -->
