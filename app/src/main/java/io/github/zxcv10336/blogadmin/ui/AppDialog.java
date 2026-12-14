@@ -106,7 +106,7 @@ public final class AppDialog {
         return dialog;
     }
 
-    private static Dialog base(Context ctx) {
+    static Dialog base(Context ctx) {
         Dialog d = new Dialog(ctx);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         Window w = d.getWindow();
@@ -120,7 +120,7 @@ public final class AppDialog {
         return d;
     }
 
-    private static void show(Dialog dialog) {
+    static void show(Dialog dialog) {
         dialog.show();
         Window w = dialog.getWindow();
         if (w == null) return;

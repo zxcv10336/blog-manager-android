@@ -121,7 +121,10 @@ public class ReadActivity extends BaseActivity {
         commentsList.removeAllViews();
         int count = items.size();
         commentsTitle.setText(count > 0 ? "评论 · " + count : "评论");
-        commentsStatus.setText(count == 0 ? "还没有评论，来写第一条。昵称和邮箱填一次就会记住。" : "");
+        String who = Account.loggedIn()
+                ? "已登录 · " + Account.displayName() + "，评论会带上这个名字。"
+                : "还没有评论，来写第一条。昵称和邮箱填一次就会记住。";
+        commentsStatus.setText(count == 0 ? who : (Account.loggedIn() ? "以 " + Account.displayName() + " 身份评论" : ""));
         List<Comments.Item> sorted = new java.util.ArrayList<>(items);
         sorted.sort((a, b) -> {
             if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
@@ -177,7 +180,7 @@ public class ReadActivity extends BaseActivity {
         lp.topMargin = dp(10);
         box.addView(line, lp);
 
-        if (!Comments.ADMIN_TOKEN.isEmpty()) {
+        if (Comments.hasAdmin()) {
             box.setOnLongClickListener(v -> {
                 showCommentActions(item);
                 return true;
@@ -221,7 +224,7 @@ public class ReadActivity extends BaseActivity {
             Toast.makeText(this, "先写点内容", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (!Prefs.get(this).hasCommentIdentity()) {
+        if (!Account.loggedIn() && !Prefs.get(this).hasCommentIdentity()) {
             askIdentity(() -> doSend(text));
             return;
         }
@@ -232,7 +235,9 @@ public class ReadActivity extends BaseActivity {
         commentSend.setEnabled(false);
         commentsStatus.setText("正在发送…");
         Prefs p = Prefs.get(this);
-        Comments.post(this, page, p.commentName(), p.commentEmail(), text, new Comments.OneCb() {
+        String name = Account.loggedIn() ? Account.name() : p.commentName();
+        String mail = Account.loggedIn() ? Account.email() : p.commentEmail();
+        Comments.post(this, page, name, mail, text, new Comments.OneCb() {
             @Override public void ok(Comments.Item item) {
                 commentSend.setEnabled(true);
                 commentInput.setText("");

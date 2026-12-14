@@ -14,14 +14,19 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+import io.github.zxcv10336.blogadmin.ui.AccountDialog;
 import io.github.zxcv10336.blogadmin.ui.AppDialog;
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
 
-/** 评论管理：查看全站评论，按 id 删除（管理令牌编译在自用包里）。 */
+/** 评论管理：登录博主账号后查看、置顶、删除全站评论。 */
 public class CommentsAdminActivity extends BaseActivity {
 
     private LinearLayout list;
     private TextView status;
+    private TextView acctState;
+    private TextView acctLogin;
+    private TextView acctLogout;
+    private TextView acctPass;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,7 +41,99 @@ public class CommentsAdminActivity extends BaseActivity {
         list = findViewById(R.id.admin_list);
         status = findViewById(R.id.admin_status);
         status.setOnClickListener(v -> load());
+
+        acctState = findViewById(R.id.acct_state);
+        acctLogin = findViewById(R.id.acct_login);
+        acctLogout = findViewById(R.id.acct_logout);
+        acctPass = findViewById(R.id.acct_pass);
+        acctLogin.setOnClickListener(v -> pickAuthMode());
+        acctLogout.setOnClickListener(v -> {
+            Account.logout(this);
+            paintAccount();
+            toast("已退出");
+        });
+        acctPass.setOnClickListener(v -> changePassword());
+
+        Account.init(this);
+        paintAccount();
+        if (Account.loggedIn()) {
+            Account.refresh(this, new Account.Done() {
+                @Override public void ok() { paintAccount(); load(); }
+                @Override public void fail(String message) {
+                    paintAccount();
+                    status.setText("登录已过期，请重新登录。");
+                }
+            });
+        }
         load();
+    }
+
+    private void paintAccount() {
+        boolean in = Account.loggedIn();
+        if (in) {
+            acctState.setText("已登录 · " + Account.displayName() + (Account.isAdmin() ? " · 博主" : ""));
+            acctLogin.setVisibility(View.GONE);
+            acctLogout.setVisibility(View.VISIBLE);
+            acctPass.setVisibility(View.VISIBLE);
+        } else {
+            acctState.setText(Comments.ADMIN_TOKEN.isEmpty() ? "未登录 · 登录后可管理评论" : "未登录 · 可先用内置令牌");
+            acctLogin.setVisibility(View.VISIBLE);
+            acctLogout.setVisibility(View.GONE);
+            acctPass.setVisibility(View.GONE);
+        }
+    }
+
+    private void pickAuthMode() {
+        AppDialog.sheet(this, "账号", "站点与 App 共用同一个账号", new String[]{"登录", "注册新账号"}, -1, index -> {
+            if (index == 0) openAuth(AccountDialog.LOGIN);
+            else openAuth(AccountDialog.REGISTER);
+        });
+    }
+
+    private void openAuth(int mode) {
+        final android.app.Dialog dlg = AccountDialog.show(this, mode,
+                (d, name, account, password, newPassword) -> {
+                    Account.Done done = new Account.Done() {
+                        @Override public void ok() {
+                            AccountDialog.close(d);
+                            paintAccount();
+                            toast(mode == AccountDialog.REGISTER ? "注册成功，已登录" : "登录成功");
+                            load();
+                        }
+
+                        @Override public void fail(String message) {
+                            AccountDialog.error(d, message);
+                        }
+                    };
+                    if (mode == AccountDialog.REGISTER) Account.register(this, name, account, password, done);
+                    else Account.login(this, account, password, done);
+                });
+        if (mode == AccountDialog.REGISTER) dlg.setTitle("注册账号");
+    }
+
+    private void changePassword() {
+        final android.app.Dialog dlg = AccountDialog.show(this, AccountDialog.PASSWORD,
+                (d, name, account, password, newPassword) -> {
+                    if (newPassword.length() < 6) {
+                        AccountDialog.error(d, "新密码至少 6 位");
+                        return;
+                    }
+                    Account.changePassword(this, password, newPassword, new Account.Done() {
+                        @Override public void ok() {
+                            AccountDialog.close(d);
+                            toast("密码已更新");
+                        }
+
+                        @Override public void fail(String message) {
+                            AccountDialog.error(d, message);
+                        }
+                    });
+                });
+        dlg.setTitle("修改密码");
+    }
+
+    private void toast(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
     }
 
     private void load() {

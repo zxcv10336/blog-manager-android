@@ -9,7 +9,10 @@ public class App extends Application {
     public void onCreate() {
         super.onCreate();
         I = this;
+        Account.init(this);
     }
+
+    public static android.content.Context ctx() { return I; }
 
     public static String siteBase() {
         return Prefs.get(I).site();

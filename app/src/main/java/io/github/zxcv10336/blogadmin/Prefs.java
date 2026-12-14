@@ -52,6 +52,26 @@ public final class Prefs {
                 .putString("comment_email", email == null ? "" : email.trim()).apply();
     }
 
+    // ---------- 站点账号（与博客后台同一套账号） ----------
+    public String accountToken() { return Crypto.decrypt(sp.getString("acct_token_enc", "")); }
+    public String accountName() { return sp.getString("acct_name", ""); }
+    public String accountEmail() { return sp.getString("acct_email", ""); }
+    public String accountRole() { return sp.getString("acct_role", "user"); }
+
+    public void saveAccount(String token, String name, String email, String role) {
+        sp.edit()
+                .putString("acct_token_enc", Crypto.encrypt(token == null ? "" : token))
+                .putString("acct_name", name == null ? "" : name)
+                .putString("acct_email", email == null ? "" : email)
+                .putString("acct_role", role == null || role.isEmpty() ? "user" : role)
+                .apply();
+    }
+
+    public void clearAccount() {
+        sp.edit().remove("acct_token_enc").remove("acct_name")
+                .remove("acct_email").remove("acct_role").apply();
+    }
+
     public boolean hasCommentIdentity() {
         return !commentName().isEmpty() && commentEmail().contains("@");
     }
