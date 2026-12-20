@@ -4,122 +4,173 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/cPaper"
+    android:background="@drawable/bg_ambient"
     android:orientation="vertical">
 
-    <!-- 纸面抬头：SHENGQING + 升卿 + 朱红落款印 -->
+    <!-- 顶栏罩子：状态栏 + 头像行 + 分类胶囊都压在同一块玻璃上，边界只画一次 -->
     <LinearLayout
-        android:id="@+id/header"
+        android:id="@+id/header_shell"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_glass_header_flat"
         android:orientation="vertical"
-        android:paddingStart="22dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="10dp"
         android:paddingBottom="6dp">
 
+        <!-- 头像行 + 文章/动态切换 + 分类胶囊：只在首页出现 -->
         <LinearLayout
+            android:id="@+id/header_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+
+        <LinearLayout
+            android:id="@+id/header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="18dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="2dp">
 
             <LinearLayout
+                android:id="@+id/header_who"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="bottom"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        style="@style/BlogEyebrow"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="SHENGQING" />
-
-                    <TextView
-                        android:id="@+id/header_site"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:gravity="end"
-                        android:letterSpacing="0.03"
-                        android:maxLines="1"
-                        android:text="zxcv10336.github.io"
-                        android:textColor="?attr/cInkFaint"
-                        android:textSize="9.5sp" />
-                </LinearLayout>
+                <TextView
+                    android:id="@+id/header_avatar"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_avatar"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:textColor="?attr/cBrand"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="0dp"
-                    android:gravity="bottom"
-                    android:orientation="horizontal">
+                    android:layout_marginStart="8dp"
+                    android:orientation="vertical">
 
                     <TextView
-                        android:id="@+id/hero_name"
-                        style="@style/BlogHero"
+                        android:id="@+id/header_name"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="升卿" />
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:maxWidth="108dp"
+                        android:text="未登录"
+                        android:textColor="?attr/cInk"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
 
                     <View
-                        android:layout_width="7dp"
-                        android:layout_height="7dp"
-                        android:layout_marginStart="7dp"
-                        android:layout_marginBottom="8dp"
-                        android:background="@drawable/bg_seal" />
+                        android:id="@+id/role_dot"
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:layout_marginTop="1dp"
+                        android:background="@drawable/bg_dot_reader" />
                 </LinearLayout>
             </LinearLayout>
 
-            <ImageButton
-                android:id="@+id/btn_comments"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="评论管理"
-                android:padding="10dp"
-                android:src="@drawable/ic_comment"
-                android:tint="?attr/cInkSoft" />
+
+            <TextView
+                android:id="@+id/header_login"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_pill_brand"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="登录"
+                android:textColor="?attr/cBrand"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
 
             <ImageButton
-                android:id="@+id/btn_refresh"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="刷新"
-                android:padding="10dp"
-                android:src="@drawable/ic_refresh"
+                android:id="@+id/btn_search"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_round_icon"
+                android:contentDescription="搜索"
+                android:padding="8dp"
+                android:src="@drawable/ic_search"
                 android:tint="?attr/cInkSoft" />
+        </LinearLayout>
 
-            <ImageButton
-                android:id="@+id/btn_settings"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:layout_marginStart="2dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="设置"
-                android:padding="10dp"
-                android:src="@drawable/ic_settings"
-                android:tint="?attr/cInkSoft" />
+            <!-- 文章 / 动态：两个模块的入口，压在同一块顶栏玻璃上 -->
+            <LinearLayout
+                android:id="@+id/seg"
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:layout_marginStart="18dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="18dp"
+                android:background="@drawable/bg_glass_outline"
+                android:orientation="horizontal"
+                android:padding="3dp">
+
+                <TextView
+                    android:id="@+id/seg_posts"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_brand"
+                    android:gravity="center"
+                    android:text="文章"
+                    android:textColor="?attr/cOnBrand"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/seg_moments"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="动态"
+                    android:textColor="@color/ink_faint"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- 分类胶囊：挂在文章/动态切换下面，属于文章模块 -->
+            <HorizontalScrollView
+                android:id="@+id/chips_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
+                android:layout_marginStart="18dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="4dp"
+                android:clipToPadding="false"
+                android:fadingEdge="horizontal"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    app:chipSpacingHorizontal="6dp"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true" />
+            </HorizontalScrollView>
+
         </LinearLayout>
     </LinearLayout>
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginStart="22dp"
-        android:layout_marginEnd="22dp"
-        android:background="?attr/cLine" />
-
+    <!-- 内容与底栏叠在同一层，底栏半透明，能看见下面滚过的内容 -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -135,14 +186,134 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
-            android:layout_marginEnd="18dp"
-            android:layout_marginBottom="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginBottom="104dp"
             android:text="写文章"
             android:textColor="?attr/cOnBrand"
             app:backgroundTint="?attr/cBrand"
-            app:elevation="6dp"
+            app:cornerRadius="18dp"
+            app:elevation="8dp"
             app:icon="@drawable/ic_add"
             app:iconTint="?attr/cOnBrand" />
+
+        <LinearLayout
+            android:id="@+id/nav"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:orientation="vertical"
+            android:paddingStart="56dp"
+            android:paddingEnd="56dp"
+            android:paddingBottom="14dp">
+
+            <io.github.zxcv10336.blogadmin.GlassNavBar
+                android:id="@+id/nav_bar"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
+
+                <LinearLayout
+                    android:id="@+id/nav_posts"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iv_posts"
+                        android:layout_width="19dp"
+                        android:layout_height="19dp"
+                        android:contentDescription="文章"
+                        android:src="@drawable/ic_book" />
+
+                    <TextView
+                        android:id="@+id/tv_posts"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:letterSpacing="0.02"
+                        android:text="文章"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <LinearLayout
+                        android:id="@+id/nav_dm"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <ImageView
+                            android:id="@+id/iv_dm"
+                            android:layout_width="19dp"
+                            android:layout_height="19dp"
+                            android:contentDescription="消息"
+                            android:src="@drawable/ic_bell" />
+
+                        <TextView
+                            android:id="@+id/tv_dm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:letterSpacing="0.02"
+                            android:text="消息"
+                            android:textSize="10.5sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/nav_dm_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="16dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginStart="26dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_dm_badge"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:minWidth="16dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:text=""
+                        android:textColor="?attr/cOnBrand"
+                        android:textSize="9sp"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/nav_me"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iv_me"
+                        android:layout_width="19dp"
+                        android:layout_height="19dp"
+                        android:contentDescription="我的"
+                        android:src="@drawable/ic_person" />
+
+                    <TextView
+                        android:id="@+id/tv_me"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:letterSpacing="0.02"
+                        android:text="我的"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+            </io.github.zxcv10336.blogadmin.GlassNavBar>
+        </LinearLayout>
     </FrameLayout>
 
 </LinearLayout>

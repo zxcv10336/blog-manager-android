@@ -13,7 +13,7 @@ public class ThemeActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_host);
-        padTop(findViewById(R.id.root));
+        padTop(findViewById(R.id.toolbar));
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setTitle("主题");

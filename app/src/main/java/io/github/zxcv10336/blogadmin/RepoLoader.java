@@ -24,6 +24,42 @@ public final class RepoLoader {
         void fail(String msg);
     }
 
+    /** 目录名带序号（01-guqin…），按目录名排序，书架顺序才稳定 */
+    /**
+     * 目录名兜底：文集少了 index.md 时别把「20-cixiu」当标题摆出来，
+     * 序号去掉、拼音换成中文，列表和分组标题都读得懂。
+     */
+    private static String bookName(String dir) {
+        if (dir == null) return "";
+        String slug = dir.replaceAll("^\\d+[-_ ]*", "").toLowerCase(java.util.Locale.ROOT);
+        String cn = BOOK_CN.get(slug);
+        return cn != null ? cn : slug;
+    }
+
+    private static final java.util.HashMap<String, String> BOOK_CN = new java.util.HashMap<>();
+
+    static {
+        String[][] m = {
+                {"ruanjian", "软件"}, {"guqin", "古琴"}, {"fazi", "法资"}, {"kaogong", "考公"},
+                {"bizhi", "壁纸"}, {"redian", "热点"}, {"xinwen", "新闻"}, {"hangye", "行业"},
+                {"jishu", "技术"}, {"renwu", "人物"}, {"caijing", "财经"},
+                {"yanjiusheng", "研究生"}, {"kaogu", "考古"}, {"shufa", "书法"},
+                {"sheying", "摄影"}, {"guohua", "国画"}, {"zhuanke", "篆刻"},
+                {"jianzhi", "剪纸"}, {"nisu", "泥塑"}, {"cixiu", "刺绣"}, {"taoyi", "陶艺"}
+        };
+        for (String[] e : m) BOOK_CN.put(e[0], e[1]);
+    }
+
+    private static void sortBooks(LinkedHashMap<String, String> books) {
+        if (books.size() < 2) return;
+        java.util.List<String> keys = new ArrayList<>(books.keySet());
+        java.util.Collections.sort(keys);
+        LinkedHashMap<String, String> copy = new LinkedHashMap<>();
+        for (String k : keys) copy.put(k, books.get(k));
+        books.clear();
+        books.putAll(copy);
+    }
+
     private static final ExecutorService POOL = Executors.newFixedThreadPool(5);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -43,11 +79,13 @@ public final class RepoLoader {
                     books.put(k, b.optString(k));
                 }
             }
+            sortBooks(books);
             JSONArray arr = o.optJSONArray("posts");
             for (int i = 0; arr != null && i < arr.length(); i++) {
                 JSONObject p = arr.getJSONObject(i);
-                String book = books.containsKey(p.optString("book_dir"))
-                        ? books.get(p.optString("book_dir")) : p.optString("book");
+                String dir = p.optString("book_dir");
+                String book = books.containsKey(dir) ? books.get(dir)
+                        : (p.optString("book").isEmpty() ? bookName(dir) : bookName(p.optString("book")));
                 Post post = Post.from(p.optString("path"), p.optString("raw"), p.optString("sha"), book);
                 posts.add(post);
             }
@@ -100,7 +138,7 @@ public final class RepoLoader {
                         synchronized (books) {
                             t = books.get(dir);
                         }
-                        return Post.from(p, c.text, c.sha, t == null ? dir : t);
+                        return Post.from(p, c.text, c.sha, t == null ? bookName(dir) : t);
                     });
                 }
                 List<Post> posts = new ArrayList<>();
@@ -119,6 +157,7 @@ public final class RepoLoader {
                     }
                 }
                 sort(posts);
+                sortBooks(books);
                 cache(ctx, posts, books);
                 MAIN.post(() -> cb.ok(posts, books));
             } catch (Exception e) {

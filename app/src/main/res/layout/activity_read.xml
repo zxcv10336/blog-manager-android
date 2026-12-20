@@ -4,7 +4,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/cPaper"
+    android:background="@drawable/bg_ambient"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="52dp"
-        android:background="?attr/cPaper"
+        android:background="@drawable/bg_glass_header_flat"
         app:navigationContentDescription="返回"
         app:navigationIcon="@drawable/ic_back"
         app:navigationIconTint="?attr/cInk"
@@ -119,6 +119,17 @@
                     android:layout_marginTop="10dp"
                     android:orientation="vertical" />
 
+                <CheckBox
+                    android:id="@+id/comment_anon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:paddingStart="0dp"
+                    android:minHeight="0dp"
+                    android:text="匿名评论（只显示昵称，不挂账号）"
+                    android:textColor="?attr/cInkSoft"
+                    android:textSize="11.5sp" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -131,7 +142,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_field"
+                        android:background="@drawable/bg_glass_field"
                         android:gravity="top|start"
                         android:hint="写评论…"
                         android:inputType="textMultiLine|textCapSentences"

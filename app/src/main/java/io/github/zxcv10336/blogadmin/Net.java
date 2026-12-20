@@ -20,8 +20,10 @@ public final class Net {
     /** 下载大文件用：不设整体 callTimeout，只限制单次读写等待。 */
     public static OkHttpClient downloadClient(Context c) {
         OkHttpClient.Builder b = new OkHttpClient.Builder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
+                .connectTimeout(12, TimeUnit.SECONDS)
+                .readTimeout(25, TimeUnit.SECONDS)
+                // 分段下载要同时开多条连接，池子小了会排队重连
+                .connectionPool(new okhttp3.ConnectionPool(12, 5, TimeUnit.MINUTES))
                 .followRedirects(true)
                 .followSslRedirects(true)
                 .retryOnConnectionFailure(true);

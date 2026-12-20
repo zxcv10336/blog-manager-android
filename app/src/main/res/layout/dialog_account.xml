@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@drawable/bg_dialog"
+    android:background="@drawable/bg_glass_sheet"
     android:paddingStart="22dp"
     android:paddingEnd="22dp"
     android:paddingTop="22dp"
@@ -34,7 +34,7 @@
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:layout_marginTop="12dp"
-        android:background="@drawable/bg_field"
+        android:background="@drawable/bg_glass_field"
         android:hint="昵称（2–20 字）"
         android:inputType="text"
         android:maxLength="20"
@@ -50,7 +50,7 @@
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:layout_marginTop="10dp"
-        android:background="@drawable/bg_field"
+        android:background="@drawable/bg_glass_field"
         android:hint="邮箱或昵称"
         android:inputType="textEmailAddress"
         android:maxLength="80"
@@ -66,7 +66,7 @@
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:layout_marginTop="10dp"
-        android:background="@drawable/bg_field"
+        android:background="@drawable/bg_glass_field"
         android:hint="密码（至少 6 位）"
         android:inputType="textPassword"
         android:maxLength="64"
@@ -82,7 +82,7 @@
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:layout_marginTop="10dp"
-        android:background="@drawable/bg_field"
+        android:background="@drawable/bg_glass_field"
         android:hint="新密码（至少 6 位）"
         android:inputType="textPassword"
         android:maxLength="64"
@@ -100,7 +100,7 @@
         android:layout_height="wrap_content"
         android:paddingTop="8dp"
         android:minHeight="18dp"
-        android:textColor="@color/brand"
+        android:textColor="?attr/cBrand"
         android:textSize="12sp" />
 
     <LinearLayout
@@ -120,7 +120,7 @@
             android:text="取消"
             android:textColor="@color/ink_soft"
             android:textSize="14sp"
-            android:background="@drawable/bg_dialog_btn_outline" />
+            android:background="@drawable/bg_glass_btn_outline" />
 
         <TextView
             android:id="@+id/acc_submit"
@@ -131,9 +131,9 @@
             android:paddingEnd="20dp"
             android:layout_marginStart="10dp"
             android:text="登录"
-            android:textColor="@color/on_brand"
+            android:textColor="?attr/cOnBrand"
             android:textSize="14sp"
             android:textStyle="bold"
-            android:background="@drawable/bg_dialog_btn_filled" />
+            android:background="@drawable/bg_glass_btn_filled" />
     </LinearLayout>
 </LinearLayout>

@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -22,10 +24,15 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 import io.github.zxcv10336.blogadmin.ui.AppDialog;
+import io.github.zxcv10336.blogadmin.ui.Av;
+import io.github.zxcv10336.blogadmin.ui.UserCard;
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
 
 /** 已发布文章的阅读页：原生渲染正文，顶部和底部都能进「修改文章」。 */
 public class ReadActivity extends BaseActivity {
+
+    /** meta 行的原始文案，右下角接阅读数用 */
+    private String metaBase = "";
 
     private MaterialToolbar toolbar;
     private TextView meta, titleView, tagsView;
@@ -34,6 +41,7 @@ public class ReadActivity extends BaseActivity {
     private LinearLayout commentsList;
     private TextView commentsTitle, commentsStatus;
     private EditText commentInput;
+    private CheckBox anonBox;
     private MaterialButton commentSend;
 
     private String path = "";
@@ -42,6 +50,7 @@ public class ReadActivity extends BaseActivity {
     private String date = "";
     private boolean edited;
     private boolean loadedOnce;
+    private int loadSeq;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,6 +76,14 @@ public class ReadActivity extends BaseActivity {
         if (title == null) title = "";
         if (date == null) date = "";
         page = Comments.pageOf(path, null);
+        // 记一笔阅读足迹：下次从「我的 → 阅读足迹」直接接着看
+        if (!path.isEmpty()) Prefs.get(this).pushRead(path, title, date);
+
+        // 站点只读模式读的是静态页面，没有仓库里的 Markdown，改稿入口收起来
+        if (path.startsWith("/")) {
+            MenuItem editItem = toolbar.getMenu().findItem(R.id.action_edit);
+            if (editItem != null) editItem.setVisible(false);
+        }
 
         titleView.setText(title);
         meta.setText(date);
@@ -76,6 +93,10 @@ public class ReadActivity extends BaseActivity {
         commentsList = findViewById(R.id.comments_list);
         commentInput = findViewById(R.id.comment_input);
         commentSend = findViewById(R.id.comment_send);
+        anonBox = findViewById(R.id.comment_anon);
+        anonBox.setChecked(Prefs.get(this).commentAnon());
+        anonBox.setOnCheckedChangeListener((CompoundButton b, boolean on) ->
+                Prefs.get(this).setCommentAnon(on));
         commentSend.setOnClickListener(v -> sendComment());
 
         load();
@@ -87,16 +108,16 @@ public class ReadActivity extends BaseActivity {
         if (edited) {
             edited = false;
             load();
-            loadComments();
-            return;
         }
-        if (!loadedOnce) {
-            loadedOnce = true;
-            loadComments();
-        }
+        // 每次回到页面都刷新一次，别人新发的评论、自己刚发的都能看到
+        loadComments();
     }
 
     private void loadComments() {
+        loadComments(1);
+    }
+
+    private void loadComments(final int attemptNo) {
         if (page.isEmpty()) {
             commentsStatus.setText("这篇文章没有可用的页面路径，无法关联评论");
             commentInput.setEnabled(false);
@@ -105,12 +126,26 @@ public class ReadActivity extends BaseActivity {
         }
         commentsStatus.setText("正在读取评论…");
         commentsStatus.setOnClickListener(null);
+        final int attempt = ++loadSeq;
+        // 兜底：回调没回来（网络刚起、连接被掐断等）时先静默重试一次，再给手动重试
+        commentsStatus.postDelayed(() -> {
+            if (attempt != loadSeq) return;
+            if (!"正在读取评论…".contentEquals(commentsStatus.getText())) return;
+            if (attemptNo < 2) {
+                loadComments(attemptNo + 1);
+            } else {
+                commentsStatus.setText("还没读到评论\n点这里重试");
+                commentsStatus.setOnClickListener(v -> loadComments());
+            }
+        }, 7000);
         Comments.load(this, page, new Comments.ListCb() {
             @Override public void ok(List<Comments.Item> items) {
+                loadSeq++;
                 renderComments(items);
             }
 
             @Override public void fail(String message) {
+                loadSeq++;
                 commentsStatus.setText("评论读取失败：" + message + "\n点这里重试");
                 commentsStatus.setOnClickListener(v -> loadComments());
             }
@@ -144,37 +179,113 @@ public class ReadActivity extends BaseActivity {
         headRow.setOrientation(LinearLayout.HORIZONTAL);
         headRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
-        TextView head = new TextView(this);
-        head.setText(item.name + " · " + prettyTime(item.createdAt));
-        head.setTextSize(12f);
-        head.setTextColor(0xFF8A8279);
-        headRow.addView(head);
+        // 头像：点它看名片（注册天数 / 简介 / 私信）
+        TextView av = new TextView(this);
+        av.setGravity(android.view.Gravity.CENTER);
+        av.setIncludeFontPadding(false);
+        int avSize = item.isReply() ? dp(30) : dp(34);
+        Av.bind(av, item.name, item.avatar, item.isReply() ? 12f : 13.5f);
+        LinearLayout.LayoutParams avLp = new LinearLayout.LayoutParams(avSize, avSize);
+        avLp.rightMargin = dp(9);
+        av.setOnClickListener(v -> UserPageActivity.open(this, item.uid, item.name));
+        headRow.addView(av, avLp);
+
+        LinearLayout headCol = new LinearLayout(this);
+        headCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        headRow.addView(headCol, colLp);
+
+        LinearLayout nameRow = new LinearLayout(this);
+        nameRow.setOrientation(LinearLayout.HORIZONTAL);
+        nameRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+        TextView name = new TextView(this);
+        name.setText(item.name);
+        name.setTextSize(item.isReply() ? 11.5f : 12.5f);
+        name.setTextColor(Skin.brandDeep(this));
+        name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
+        name.setPadding(0, 0, 0, 0);
+        name.setOnClickListener(v -> UserPageActivity.open(this, item.uid, item.name));
+        nameRow.addView(name);
+
+        if (item.isReply() && item.replyToName != null && !item.replyToName.isEmpty()) {
+            TextView at = new TextView(this);
+            at.setText(" 回复 @" + item.replyToName);
+            at.setTextSize(10.5f);
+            at.setTextColor(Skin.inkSoft(this));
+            nameRow.addView(at);
+        }
+
+        if (item.anon) {
+            TextView anon = new TextView(this);
+            anon.setText("匿名");
+            anon.setTextSize(9.5f);
+            anon.setTextColor(Skin.inkSoft(this));
+            anon.setBackgroundResource(R.drawable.bg_chip_line);
+            anon.setPadding(dp(4), dp(1), dp(4), dp(1));
+            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            alp.leftMargin = dp(6);
+            nameRow.addView(anon, alp);
+        }
 
         if (item.pinned) {
             TextView badge = new TextView(this);
             badge.setText("置顶");
             badge.setTextSize(9.5f);
             badge.setTextColor(0xFFFFFFFF);
-            badge.setBackgroundColor(0xFF9E3B2E);
+            badge.setBackgroundColor(Skin.brand(this));
             badge.setPadding(dp(4), dp(1), dp(4), dp(1));
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             blp.leftMargin = dp(6);
-            headRow.addView(badge, blp);
+            nameRow.addView(badge, blp);
         }
+        headCol.addView(nameRow);
+
+        TextView time = new TextView(this);
+        time.setText(prettyTime(item.createdAt));
+        time.setTextSize(10.5f);
+        time.setTextColor(Skin.inkFaint(this));
+        time.setPadding(0, dp(2), 0, 0);
+        headCol.addView(time);
+
         box.addView(headRow);
 
         TextView text = new TextView(this);
         text.setText(item.content);
         text.setTextSize(14f);
-        text.setTextColor(0xFF2B2B2E);
+        text.setTextColor(Skin.ink(this));
         text.setLineSpacing(dp(3), 1f);
         text.setTextIsSelectable(true);
-        text.setPadding(0, dp(4), 0, 0);
+        text.setPadding(dp(item.isReply() ? 39 : 43), dp(6), 0, 0);
         box.addView(text);
 
+        // 一条评论一排操作，和站点同一顺序：回复 · 私信 · 置顶 · 删除
+        boolean isMe = Account.loggedIn() && item.name.equals(Account.name());
+        LinearLayout acts = new LinearLayout(this);
+        acts.setOrientation(LinearLayout.HORIZONTAL);
+        acts.setPadding(dp(item.isReply() ? 39 : 43), dp(7), 0, 0);
+
+        acts.addView(chip("回复", Skin.brandDeep(this), v -> replyTo(item)));
+        if (!item.uid.isEmpty() && !item.anon && !isMe) {
+            acts.addView(chip("私信", Skin.ok(this), v -> {
+                if (!Account.loggedIn()) {
+                    Toast.makeText(this, "登录后才能私信", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                DmChatActivity.open(this, item.uid, item.name);
+            }));
+        }
+        if (Comments.hasAdmin()) {
+            acts.addView(chip(item.pinned ? "取消置顶" : "置顶", Skin.warn(this), v -> togglePin(item)));
+            acts.addView(chip("删除", Skin.brand(this), v -> askDelete(item)));
+        }
+        box.addView(acts);
+
         View line = new View(this);
-        line.setBackgroundColor(0xFFEDEAE3);
+        line.setBackgroundColor(Skin.line(this));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
         lp.topMargin = dp(10);
@@ -187,6 +298,49 @@ public class ReadActivity extends BaseActivity {
             });
         }
         return box;
+    }
+
+    private TextView chip(String text, int color, View.OnClickListener onClick) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(10.5f);
+        t.setTextColor(color);
+        t.setPadding(dp(10), dp(3), dp(10), dp(3));
+        t.setBackgroundResource(R.drawable.bg_chip_line);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = dp(8);
+        t.setLayoutParams(lp);
+        t.setOnClickListener(onClick);
+        return t;
+    }
+
+    private void replyTo(Comments.Item item) {
+        AppDialog.prompt(this, "回复 " + item.name, "", "写回复…", null, (d, text) -> {
+            d.dismiss();
+            send(text, item.id);
+        });
+    }
+
+    private void togglePin(Comments.Item item) {
+        Comments.setPinned(item.id, !item.pinned, new Comments.DoneCb() {
+            @Override public void ok() { loadComments(); }
+            @Override public void fail(String message) {
+                Toast.makeText(ReadActivity.this, message, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void askDelete(Comments.Item item) {
+        String preview = item.content.length() > 40
+                ? item.content.substring(0, 40) + "…" : item.content;
+        AppDialog.confirm(this, "删除这条评论？", preview, "删除", true, () ->
+                Comments.delete(item.id, new Comments.DoneCb() {
+                    @Override public void ok() { loadComments(); }
+                    @Override public void fail(String message) {
+                        Toast.makeText(ReadActivity.this, message, Toast.LENGTH_SHORT).show();
+                    }
+                }));
     }
 
     private void showCommentActions(Comments.Item item) {
@@ -224,20 +378,24 @@ public class ReadActivity extends BaseActivity {
             Toast.makeText(this, "先写点内容", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (!Account.loggedIn() && !Prefs.get(this).hasCommentIdentity()) {
-            askIdentity(() -> doSend(text));
+        boolean anon = !Account.loggedIn() || anonBox.isChecked();
+        if (anon && Prefs.get(this).commentName().isEmpty()) {
+            askIdentity(() -> send(text, null));
             return;
         }
-        doSend(text);
+        send(text, null);
     }
 
-    private void doSend(String text) {
+    private void doSend(String text) { send(text, null); }
+
+    private void send(String text, String parentId) {
+        boolean anon = !Account.loggedIn() || anonBox.isChecked();
         commentSend.setEnabled(false);
         commentsStatus.setText("正在发送…");
         Prefs p = Prefs.get(this);
-        String name = Account.loggedIn() ? Account.name() : p.commentName();
-        String mail = Account.loggedIn() ? Account.email() : p.commentEmail();
-        Comments.post(this, page, name, mail, text, new Comments.OneCb() {
+        String name = anon ? p.commentName() : Account.name();
+        String mail = anon ? p.commentEmail() : Account.email();
+        Comments.post(this, page, name, mail, text, parentId, anon, new Comments.OneCb() {
             @Override public void ok(Comments.Item item) {
                 commentSend.setEnabled(true);
                 commentInput.setText("");
@@ -267,21 +425,21 @@ public class ReadActivity extends BaseActivity {
         box.addView(name);
 
         EditText email = new EditText(this);
-        email.setHint("邮箱（不会公开，只用于识别）");
+        email.setHint("邮箱（可选，只用来收回复提醒，不会公开）");
         email.setSingleLine(true);
         email.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         email.setText(Prefs.get(this).commentEmail());
         box.addView(email);
 
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle("留个称呼")
+                .setTitle("留个昵称就能发")
                 .setView(box)
                 .setNegativeButton("取消", null)
                 .setPositiveButton("保存并发送", (d, w) -> {
                     String n = name.getText().toString().trim();
                     String e = email.getText().toString().trim();
-                    if (n.isEmpty() || !e.contains("@")) {
-                        Toast.makeText(this, "昵称和邮箱都要填", Toast.LENGTH_SHORT).show();
+                    if (n.isEmpty()) {
+                        Toast.makeText(this, "昵称不能为空", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     Prefs.get(this).saveCommentIdentity(n, e);
@@ -320,10 +478,32 @@ public class ReadActivity extends BaseActivity {
             meta.setText("没有文章路径");
             return;
         }
+        if (path.startsWith("/")) {
+            loadSite();
+            return;
+        }
         if (!loadedOnce) {
             meta.setText(date.isEmpty() ? "读取中…" : date + " · 读取中…");
         }
         new Thread(() -> {
+            // 上次读过的正文先铺上去，再问 GitHub 要最新的：回头翻同一篇不用再等一次接口
+            String cacheKey = "doc_" + path;
+            if (!loadedOnce) {
+                String cached = Cache.get(cacheKey);
+                if (!cached.isEmpty()) {
+                    try {
+                        org.json.JSONObject o = new org.json.JSONObject(cached);
+                        List<String> ct = new java.util.ArrayList<>();
+                        org.json.JSONArray ctArr = o.optJSONArray("tags");
+                        for (int i = 0; ctArr != null && i < ctArr.length(); i++) ct.add(ctArr.optString(i, ""));
+                        final String ctTitle = o.optString("title", title);
+                        final String ctDate = o.optString("date", date);
+                        final String ctBody = o.optString("body", "");
+                        if (!ctBody.isEmpty()) U.ui(() -> bind(ctTitle, ctDate, ct, ctBody));
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
             try {
                 Api.Content c = new Api(Prefs.get(this)).content(path);
                 Doc d = Doc.parse(c.text);
@@ -334,6 +514,15 @@ public class ReadActivity extends BaseActivity {
                 final String finalTitle = t.isEmpty() ? title : t;
                 final String finalDate = dt.isEmpty() ? date : dt;
                 final String finalBody = bodyText;
+                try {
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    o.put("title", finalTitle).put("date", finalDate).put("body", finalBody);
+                    org.json.JSONArray ta = new org.json.JSONArray();
+                    for (String g : tags) ta.put(g);
+                    o.put("tags", ta);
+                    Cache.put(cacheKey, o.toString());
+                } catch (Exception ignored) {
+                }
                 U.ui(() -> bind(finalTitle, finalDate, tags, finalBody));
             } catch (Exception e) {
                 U.ui(() -> {
@@ -342,6 +531,50 @@ public class ReadActivity extends BaseActivity {
                 });
             }
         }, "read-load").start();
+    }
+
+    /** 站点模式：正文直接从 feed 缓存里取，取不到就现拉一次 atom.xml。 */
+    private void loadSite() {
+        Post cached = SiteFeed.find(path);
+        if (cached != null) {
+            renderSite(cached);
+            return;
+        }
+        SiteFeed.load(this, new SiteFeed.Cb() {
+            @Override public void ok(java.util.List<Post> posts, boolean fromCache) {
+                Post p = SiteFeed.find(path);
+                if (p != null) {
+                    renderSite(p);
+                } else {
+                    U.toast(ReadActivity.this, "站点里没有这篇文章");
+                }
+            }
+
+            @Override public void fail(String msg) {
+                U.toast(ReadActivity.this, "读取失败：" + msg);
+            }
+        });
+    }
+
+    private void renderSite(Post p) {
+        String md = Html2Md.convert(p.html, Prefs.get(this).site());
+        List<String> tags = p.tags == null ? new java.util.ArrayList<>() : p.tags;
+        bind(p.title.isEmpty() ? title : p.title, p.date.isEmpty() ? date : p.date, tags, md);
+    }
+
+    /** 这篇的阅读数：第一次打开计一次，回头再看只读不动。 */
+    private void countView() {
+        final String p = path;
+        Views.hitOnce(p, new Views.Cb() {
+            @Override public void ok(int count) {
+                if (isFinishing() || count <= 0) return;
+                meta.setText(metaBase + "   ·   阅读 "
+                        + String.format(java.util.Locale.CHINA, "%,d", count));
+            }
+
+            @Override public void fail(String message) {
+            }
+        });
     }
 
     private void bind(String t, String dt, List<String> tags, String bodyText) {
@@ -356,7 +589,8 @@ public class ReadActivity extends BaseActivity {
         if (!dt.isEmpty()) m.append(dt.length() >= 10 ? dt.substring(0, 10) : dt).append("   ·   ");
         m.append(String.format(java.util.Locale.CHINA, "%,d", chars)).append(" 字   ·   ")
                 .append(minutes).append(" 分钟");
-        meta.setText(m.toString());
+        metaBase = m.toString();
+        meta.setText(metaBase);
 
         if (tags == null || tags.isEmpty()) {
             tagsView.setVisibility(android.view.View.GONE);
@@ -369,6 +603,8 @@ public class ReadActivity extends BaseActivity {
             }
             tagsView.setText(sb.toString());
         }
+
+        countView();
 
         Md.render(this, body, bodyText, App.siteBase());
     }

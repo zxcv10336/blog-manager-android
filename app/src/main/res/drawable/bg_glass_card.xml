@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 玻璃卡：霜面渐变 + 1dp 冷白边 + 顶部一道高光 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/glass_card"
+                android:endColor="@color/glass_card_deep" />
+            <corners android:radius="24dp" />
+            <stroke android:width="1dp" android:color="@color/glass_line" />
+        </shape>
+    </item>
+    <item android:bottom="18dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/glass_gloss"
+                android:endColor="#00FFFFFF" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+</layer-list>

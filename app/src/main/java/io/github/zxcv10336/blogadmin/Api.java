@@ -234,7 +234,43 @@ public final class Api {
         return arr.getJSONObject(0).optString("id", "");
     }
 
-    public void dispatch(String workflowId) throws Exception {
-        exec("POST", repoPath() + "/actions/workflows/" + workflowId + "/dispatches", new JSONObject(), true);
+    /** 触发工作流：ref 必填，缺了 GitHub 直接 422。 */
+    public void dispatch(String workflowId, String ref) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("ref", ref == null || ref.trim().isEmpty() ? branch : ref.trim());
+        exec("POST", repoPath() + "/actions/workflows/" + workflowId + "/dispatches", body, true);
+    }
+
+    /** 挑一个能手动触发的工作流：优先部署类，其次任意 active 的。 */
+    public String pickWorkflow(String preferId) throws Exception {
+        JSONArray arr = workflows();
+        String firstActive = "";
+        String deploy = "";
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject w = arr.getJSONObject(i);
+            String id = String.valueOf(w.optLong("id"));
+            String state = w.optString("state", "active");
+            String path = w.optString("path", "");
+            String low = (w.optString("name", "") + " " + path).toLowerCase();
+            boolean active = "active".equals(state);
+            if (!active) continue;
+            // 跳过 dynamic/ 下的内置工作流（如 pages-build-deployment），它们不允许 dispatch，调了必 404
+            if (path.startsWith("dynamic/")) continue;
+            if (firstActive.isEmpty()) firstActive = id;
+            if (deploy.isEmpty() && (low.contains("deploy") || low.contains("pages") || low.contains("hexo"))) deploy = id;
+        }
+        // 记住的那个 id 还在列表里才用，否则一律重新挑（旧 id 会 404）
+        if (preferId != null && !preferId.trim().isEmpty()) {
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject w = arr.getJSONObject(i);
+                if (String.valueOf(w.optLong("id")).equals(preferId.trim())
+                        && !w.optString("path", "").startsWith("dynamic/")
+                        && "active".equals(w.optString("state", "active"))) {
+                    return preferId.trim();
+                }
+            }
+        }
+        if (!deploy.isEmpty()) return deploy;
+        return firstActive;
     }
 }

@@ -7,12 +7,21 @@ import android.os.Looper;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 
-/** 依次检查 DNS、443 端口、HTTPS，帮助判断是域名被拦、端口不通还是代理没生效。 */
+/**
+ * 依次检查 DNS、443 端口、HTTPS，帮助判断是域名被拦、端口不通还是代理没生效。
+ * 全部并发跑、每项都有硬超时：以前串行等 DNS，一步就能卡二十秒，点上去像没反应。
+ */
 public final class NetDiag {
 
     public interface Cb {
@@ -23,14 +32,62 @@ public final class NetDiag {
 
     private NetDiag() {}
 
+    private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .build();
+
+    private static final String[] HOSTS = {"github.com", "api.github.com"};
+    private static final String[] URLS = {"https://github.com/", "https://api.github.com/rate_limit"};
+
     public static void run(Context ctx, Cb cb) {
         final Context app = ctx.getApplicationContext();
         new Thread(() -> {
+            final String[][] rows = new String[HOSTS.length][];
+            ExecutorService pool = Executors.newFixedThreadPool(HOSTS.length * 3);
+            final CountDownLatch latch = new CountDownLatch(HOSTS.length * 3);
+            for (int i = 0; i < HOSTS.length; i++) {
+                final int idx = i;
+                final String host = HOSTS[i];
+                final String url = URLS[i];
+                rows[idx] = new String[]{"查询中", "连接中", "请求中"};
+                pool.execute(() -> {
+                    try {
+                        rows[idx][0] = dns(host);
+                    } finally {
+                        latch.countDown();
+                    }
+                });
+                pool.execute(() -> {
+                    try {
+                        rows[idx][1] = tcp(host);
+                    } finally {
+                        latch.countDown();
+                    }
+                });
+                pool.execute(() -> {
+                    try {
+                        rows[idx][2] = https(app, url);
+                    } finally {
+                        latch.countDown();
+                    }
+                });
+            }
+            try {
+                latch.await(14, TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+            pool.shutdownNow();
+
             StringBuilder sb = new StringBuilder();
             sb.append("代理：").append(Net.describe(app)).append("\n\n");
-            check(app, sb, "github.com", "https://github.com/");
-            sb.append('\n');
-            check(app, sb, "api.github.com", "https://api.github.com/rate_limit");
+            for (int i = 0; i < HOSTS.length; i++) {
+                sb.append(HOSTS[i]).append('\n');
+                sb.append("  DNS：").append(rows[i][0]).append('\n');
+                sb.append("  443：").append(rows[i][1]).append('\n');
+                sb.append("  HTTPS：").append(rows[i][2]).append('\n');
+                if (i + 1 < HOSTS.length) sb.append('\n');
+            }
             sb.append('\n');
             if (Prefs.get(app).proxy().isEmpty()) {
                 sb.append("提示：两项都失败时，先在「部署 → 高级设置」填代理地址。\n")
@@ -44,41 +101,33 @@ public final class NetDiag {
         }, "net-diag").start();
     }
 
-    private static void check(Context app, StringBuilder sb, String host, String url) {
-        sb.append(host).append('\n');
-        sb.append("  DNS：").append(dns(host)).append('\n');
-        sb.append("  443：").append(tcp(host)).append('\n');
-        sb.append("  HTTPS：").append(https(app, url)).append('\n');
-    }
-
+    /** DNS 放进带超时的线程：系统解析器被拦时会卡住，不能让它拖死整个检测。 */
     private static String dns(String host) {
-        final String[] out = {"查询中"};
+        final String[] out = {"超时"};
         Thread t = new Thread(() -> {
             try {
                 InetAddress[] all = InetAddress.getAllByName(host);
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < Math.min(all.length, 3); i++) {
-                    if (i > 0) sb.append(", ");
-                    sb.append(all[i].getHostAddress());
-                }
-                out[0] = sb.length() == 0 ? "无结果" : sb.toString();
+                List<String> ips = new ArrayList<>();
+                for (int i = 0; i < Math.min(all.length, 3); i++) ips.add(all[i].getHostAddress());
+                out[0] = ips.isEmpty() ? "无结果" : String.join(", ", ips);
             } catch (Exception e) {
                 out[0] = "失败（" + e.getClass().getSimpleName() + "）";
             }
-        });
+        }, "diag-dns");
+        t.setDaemon(true);
         t.start();
         try {
-            t.join(6000);
+            t.join(4000);
         } catch (InterruptedException ignored) {
         }
-        return t.isAlive() ? "超时" : out[0];
+        return out[0];
     }
 
     private static String tcp(String host) {
         long start = System.currentTimeMillis();
         try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, 443), 6000);
-            return "通（" + (System.currentTimeMillis() - start) + "ms）";
+            socket.connect(new InetSocketAddress(host, 443), 4000);
+            return "通，耗时 " + (System.currentTimeMillis() - start) + " ms";
         } catch (Exception e) {
             return "不通（" + e.getClass().getSimpleName() + "）";
         }
@@ -86,10 +135,8 @@ public final class NetDiag {
 
     private static String https(Context app, String url) {
         long start = System.currentTimeMillis();
-        OkHttpClient client = Net.client(app);
-        Request req = new Request.Builder().url(url).header("User-Agent", "BlogManager-Diag").build();
-        try (Response r = client.newCall(req).execute()) {
-            return "HTTP " + r.code() + "（" + (System.currentTimeMillis() - start) + "ms）";
+        try (Response resp = CLIENT.newCall(new Request.Builder().url(url).get().build()).execute()) {
+            return "HTTP " + resp.code() + "，耗时 " + (System.currentTimeMillis() - start) + " ms";
         } catch (Exception e) {
             return "失败（" + e.getClass().getSimpleName() + "）";
         }

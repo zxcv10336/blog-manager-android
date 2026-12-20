@@ -89,7 +89,7 @@ public class PostsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                 if (a.post == null) return a.count == b.count && a.book.equals(b.book);
                 Post x = a.post, y = b.post;
                 return eq(x.sha, y.sha) && eq(x.title, y.title) && eq(x.bookTitle, y.bookTitle)
-                        && eq(x.desc, y.desc) && eq(x.date, y.date);
+                        && eq(x.desc, y.desc) && eq(x.date, y.date) && x.views == y.views;
             }
         });
 
@@ -141,6 +141,10 @@ public class PostsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         StringBuilder meta = new StringBuilder();
         if (chars > 0) {
             meta.append(String.format(Locale.CHINA, "%,d", chars)).append(" 字 · ").append(minutes).append(" 分钟");
+        }
+        if (p.views > 0) {
+            if (meta.length() > 0) meta.append("   ");
+            meta.append(String.format(Locale.CHINA, "%,d", p.views)).append(" 阅读");
         }
         for (int i = 0; i < Math.min(2, p.tags.size()); i++) {
             if (meta.length() > 0) meta.append("   ");

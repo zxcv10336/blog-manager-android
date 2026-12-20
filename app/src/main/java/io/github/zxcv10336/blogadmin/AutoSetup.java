@@ -59,6 +59,19 @@ public final class AutoSetup {
                 return;
             }
 
+            // 单包里仓库信息默认是空的：给了 Token 就先自己认出来，不用手填 owner/repo
+            if (p.owner().isEmpty() || p.repo().isEmpty()) {
+                cb.onStep(STEP_REPO, 0, "正在识别你的 Pages 仓库…");
+                String[] found = discover(p, saved);
+                if (found != null) {
+                    p.save(found[0], found[1], p.branch(), saved, p.site(), p.api());
+                } else {
+                    cb.onStep(STEP_REPO, 2, "没找到 Pages 仓库，去「站点与仓库」手填仓库名");
+                    cb.onFinish(false, "授权成功，但仓库要手动填一次");
+                    return;
+                }
+            }
+
             Api api = new Api(p);
             JSONObject repo = api.repoInfo();
             full = repo.optString("full_name", p.owner() + "/" + p.repo());
@@ -143,6 +156,61 @@ public final class AutoSetup {
             }
         } catch (Exception e) {
             return "打不开";
+        }
+    }
+
+    /** 同步版识别（在后台线程直接调用）：返回 {owner, repo}，识别不出返回 null。 */
+    public static String[] resolve(Prefs p) {
+        String t = p.token();
+        if (t.isEmpty()) return null;
+        return discover(p, t);
+    }
+
+    /** 用 Token 认领博客仓库：优先 <login>.github.io，其次开过 Pages 的仓库。 */
+    private static String[] discover(Prefs p, String token) {
+        try {
+            OkHttpClient http = Net.client(p.context());
+            Request me = new Request.Builder()
+                    .url("https://api.github.com/user")
+                    .header("Authorization", "Bearer " + token)
+                    .header("Accept", "application/vnd.github+json")
+                    .header("User-Agent", "Yunshangyi-BlogAdmin")
+                    .build();
+            Response r1 = http.newCall(me).execute();
+            String b1 = r1.body() == null ? "" : r1.body().string();
+            if (!r1.isSuccessful()) return null;
+            String login = new JSONObject(b1).optString("login", "");
+            if (login.isEmpty()) return null;
+
+            Request list = new Request.Builder()
+                    .url("https://api.github.com/user/repos?per_page=100&sort=updated&affiliation=owner")
+                    .header("Authorization", "Bearer " + token)
+                    .header("Accept", "application/vnd.github+json")
+                    .header("User-Agent", "Yunshangyi-BlogAdmin")
+                    .build();
+            Response r2 = http.newCall(list).execute();
+            String b2 = r2.body() == null ? "" : r2.body().string();
+            if (!r2.isSuccessful()) return null;
+            JSONArray arr = new JSONArray(b2);
+
+            String want = login.toLowerCase() + ".github.io";
+            String pages = "";
+            String blog = "";
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                String name = o.optString("name", "");
+                String low = name.toLowerCase();
+                if (low.equals(want)) return new String[]{login, name};
+                boolean hasPages = o.optBoolean("has_pages", false);
+                if (hasPages && pages.isEmpty()) pages = name;
+                if (blog.isEmpty() && hasPages
+                        && (low.contains("blog") || low.contains("hexo") || low.contains("site"))) blog = name;
+            }
+            if (!blog.isEmpty()) return new String[]{login, blog};
+            if (!pages.isEmpty()) return new String[]{login, pages};
+            return null;
+        } catch (Exception e) {
+            return null;
         }
     }
 }

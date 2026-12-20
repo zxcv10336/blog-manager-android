@@ -4,14 +4,15 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/cPaper"
+    android:background="@drawable/bg_ambient"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="?attr/cPaper"
+        android:layout_height="wrap_content"
+        android:minHeight="52dp"
+        android:background="@drawable/bg_glass_header_flat"
         app:navigationIcon="@drawable/ic_back"
         app:title="主题"
         app:titleTextAppearance="@style/TextAppearance.Material3.TitleLarge" />

@@ -12,10 +12,10 @@
         android:layout_marginStart="16dp"
         android:layout_marginTop="14dp"
         android:layout_marginEnd="16dp"
-        app:cardBackgroundColor="?attr/cSurface"
+        app:cardBackgroundColor="@color/glass_card"
         app:cardCornerRadius="18dp"
         app:cardElevation="0dp"
-        app:strokeColor="?attr/cLine"
+        app:strokeColor="@color/glass_line"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -45,7 +45,7 @@
                         android:layout_height="54dp"
                         app:cardCornerRadius="27dp"
                         app:cardElevation="0dp"
-                        app:strokeColor="?attr/cLine"
+                        app:strokeColor="@color/glass_line"
                         app:strokeWidth="1dp">
 
                         <ImageView
@@ -239,10 +239,10 @@
         android:layout_marginTop="10dp"
         android:layout_marginEnd="16dp"
         android:visibility="gone"
-        app:cardBackgroundColor="?attr/cSurface"
+        app:cardBackgroundColor="@color/glass_card"
         app:cardCornerRadius="22dp"
         app:cardElevation="0dp"
-        app:strokeColor="?attr/cLine"
+        app:strokeColor="@color/glass_line"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -368,10 +368,10 @@
             android:layout_marginStart="16dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="16dp"
-            app:cardBackgroundColor="?attr/cSurface"
+            app:cardBackgroundColor="@color/glass_card"
             app:cardCornerRadius="22dp"
             app:cardElevation="0dp"
-            app:strokeColor="?attr/cLine"
+            app:strokeColor="@color/glass_line"
             app:strokeWidth="1dp">
 
             <LinearLayout

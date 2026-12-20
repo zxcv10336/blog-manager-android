@@ -70,13 +70,18 @@ public class EditActivity extends BaseActivity {
                 if (uri != null) uploadMedia(uri, KIND_VIDEO);
             });
 
+    private final ActivityResultLauncher<String> pickFile =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) uploadFile(uri);
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_edit);
 
         toolbar = findViewById(R.id.toolbar);
-        padTop(findViewById(R.id.root));
+        padTop(findViewById(R.id.toolbar));
         padBottom(findViewById(R.id.bottom_bar));
         toolbar.setNavigationOnClickListener(v -> finish());
 
@@ -141,6 +146,7 @@ public class EditActivity extends BaseActivity {
         imageBtn.setOnClickListener(v -> pickImage.launch("image/*"));
         audioBtn.setOnClickListener(v -> pickAudio.launch("audio/*"));
         videoBtn.setOnClickListener(v -> pickVideo.launch("video/*"));
+        findViewById(R.id.md_file).setOnClickListener(v -> pickFile.launch("*/*"));
 
         draftBtn.setOnClickListener(v -> saveDraft(true));
         publishBtn.setOnClickListener(v -> publish());
@@ -533,6 +539,53 @@ public class EditActivity extends BaseActivity {
                 });
             }
         }).start();
+    }
+
+    private static final long FILE_LIMIT = 40L * 1024 * 1024;
+
+    /** 附件（pdf、压缩包、表格、字体……）：原样上传到 source/files/，正文插一条下载链接。 */
+    private void uploadFile(Uri uri) {
+        String raw = fileNameOf(uri);
+        setBusy(true, "上传附件…");
+        new Thread(() -> {
+            try {
+                String ext = extOf(uri, "bin");
+                byte[] data = readBytes(uri, FILE_LIMIT);
+                String base = raw == null ? "file" : raw.replaceAll("\\.[^.]*$", "");
+                base = base.replaceAll("[\\\\/:*?\"<>|\\s]+", "-");
+                if (base.length() > 40) base = base.substring(0, 40);
+                if (base.isEmpty()) base = "file";
+                String name = base + "-" + new SimpleDateFormat("yyMMdd-HHmmss", Locale.ROOT)
+                        .format(new java.util.Date()) + "." + ext;
+                new Api(Prefs.get(this)).putBinary("source/files/" + name, data, "上传附件：" + name);
+                String label = raw == null || raw.isEmpty() ? name : raw;
+                String tag = "[" + label + "](/files/" + name + ")";
+                U.ui(() -> {
+                    setBusy(false, null);
+                    insert("\n" + tag + "\n", "");
+                    U.toast(this, "附件已插入");
+                });
+            } catch (Exception e) {
+                U.ui(() -> {
+                    setBusy(false, null);
+                    U.toast(this, "上传失败：" + e.getMessage());
+                });
+            }
+        }).start();
+    }
+
+    private String fileNameOf(Uri uri) {
+        String name = null;
+        try (android.database.Cursor c = getContentResolver()
+                .query(uri, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) name = c.getString(idx);
+            }
+        } catch (Exception ignored) {
+        }
+        if (name == null) name = uri.getLastPathSegment();
+        return name;
     }
 
     private byte[] readBytes(Uri uri, long limit) throws Exception {

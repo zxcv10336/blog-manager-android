@@ -15,10 +15,17 @@ public class Post {
     public String raw = "";
     public Doc doc = new Doc();
 
+    /** 站点只读模式：正文是站点 feed 里的 HTML，没有 GitHub 路径。 */
+    public boolean siteMode;
+    public String html = "";
+    public String url = "";
+
     public String title = "";
     public String date = "";
     public String desc = "";
     public String permalink = "";
+    /** 站点浏览量，列表里显示「N 阅读」。 */
+    public int views = 0;
     public List<String> tags = new ArrayList<>();
 
     public static Post from(String path, String raw, String sha, String bookTitle) {

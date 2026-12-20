@@ -13,7 +13,14 @@ public class DeployActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_host);
-        padTop(findViewById(R.id.root));
+
+        // 部署要动仓库和令牌，编辑与读者都进不来
+        if (!Account.canManageSite()) {
+            android.widget.Toast.makeText(this, "只有博主能部署", android.widget.Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+        padTop(findViewById(R.id.toolbar));
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setTitle("部署");

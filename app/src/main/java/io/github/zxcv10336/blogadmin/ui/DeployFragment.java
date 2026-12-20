@@ -43,6 +43,7 @@ import io.github.zxcv10336.blogadmin.DeviceLogin;
 import io.github.zxcv10336.blogadmin.MainActivity;
 import io.github.zxcv10336.blogadmin.Prefs;
 import io.github.zxcv10336.blogadmin.R;
+import io.github.zxcv10336.blogadmin.Skin;
 import io.github.zxcv10336.blogadmin.U;
 
 public class DeployFragment extends Fragment implements MainActivity.Refreshable {
@@ -153,34 +154,79 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         stopPolling();
     }
 
+    /**
+     * 有 Token 就算已授权。
+     * 仓库没识别出来只是"还没对上仓库"，不该把用户打回登录页——那张卡会提示补仓库。
+     */
+    private boolean ghReady() {
+        Prefs p = Prefs.get(requireContext());
+        if (p.token().isEmpty()) return false;
+        ensureRepo(p);
+        return true;
+    }
+
+    /** 仓库为空时，先从站点域名推（xxx.github.io），推不出来再留给自动识别。 */
+    private void ensureRepo(Prefs p) {
+        if (!p.owner().isEmpty() && !p.repo().isEmpty()) return;
+        String site = p.site();
+        try {
+            String host = Uri.parse(site).getHost();
+            if (host != null && host.endsWith(".github.io")) {
+                String owner = host.substring(0, host.length() - ".github.io".length());
+                if (owner.contains(".")) owner = owner.substring(owner.lastIndexOf('.') + 1);
+                p.save(owner, owner + ".github.io", p.branch(), null, site, p.api());
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     private void updateAccount() {
         Prefs p = Prefs.get(requireContext());
-        boolean ok = p.configured();
-        accountText.setText(ok ? (p.owner() + " / " + p.repo()) : "还没登录 GitHub");
-        accountSub.setText(ok ? (p.branch() + "  ·  " + p.site().replace("https://", ""))
-                : "登录后可自动识别仓库、分支和部署工作流");
-        switchBtn.setVisibility(ok ? View.VISIBLE : View.GONE);
-
-        if (ok) {
+        boolean gh = ghReady();
+        String savedToken = p.token();
+        if (!savedToken.isEmpty() && (token.getText() == null || token.getText().toString().trim().isEmpty())) {
+            token.setText(savedToken);
+        }
+        if (gh) {
+            accountText.setText(p.owner() + " / " + p.repo());
+            accountSub.setText(p.branch() + "  ·  " + p.site().replace("https://", ""));
+            switchBtn.setVisibility(View.VISIBLE);
             hideLogin();
             loadProfile();
-        } else {
-            profileBlock.setVisibility(View.GONE);
-            guestBlock.setVisibility(View.VISIBLE);
-            accountText.setText("还没登录 GitHub");
-            accountSub.setText("登录后可自动识别仓库、分支和部署工作流");
-            String saved = p.token();
-            if (!saved.isEmpty() && !autoTried) {
-                autoTried = true;
-                token.setText(saved);
-                showLogin();
-                status.setTextColor(getResources().getColor(R.color.ink_soft));
-                status.setText("已读取本机保存的 Token，正在自动配置…");
-                autoConfig();
-                return;
-            }
-            if (!loginOpen) showLogin();
+            return;
         }
+
+        profileBlock.setVisibility(View.GONE);
+        guestBlock.setVisibility(View.VISIBLE);
+        switchBtn.setVisibility(View.GONE);
+        if (!p.token().isEmpty()) {
+            String repoNow = (p.owner().isEmpty() || p.repo().isEmpty())
+                    ? "" : p.owner() + " / " + p.repo();
+            accountText.setText("已授权 GitHub");
+            accountSub.setText(repoNow.isEmpty()
+                    ? "还差一次仓库识别 · 点下面「自动配置」就好"
+                    : repoNow + "  ·  仓库信息还在补");
+            status.setTextColor(Skin.inkSoft(requireContext()));
+            status.setText("点了自动配置就会把仓库、分支、工作流对上");
+        } else {
+            accountText.setText("还没授权 GitHub");
+            accountSub.setText("发布、改稿要授权；只读文章不需要。");
+        }
+        statusValue.setText("—");
+        statusValue.setTextColor(Skin.inkSoft(requireContext()));
+        statusDesc.setText("授权后这里显示最近一次部署");
+
+        String saved = p.token();
+        if (!saved.isEmpty() && !autoTried) {
+            autoTried = true;
+            token.setText(saved);
+            showLogin();
+            status.setTextColor(Skin.inkSoft(requireContext()));
+            status.setText("已读取本机保存的授权，正在自动识别仓库…");
+            autoConfig();
+            return;
+        }
+        if (!loginOpen) showLogin();
     }
 
     private void loadProfile() {
@@ -309,9 +355,8 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         AlertDialog dlg = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("登录 GitHub")
                 .setView(dv)
-                .setNegativeButton("取消", null)
+                .setNegativeButton("取消", (d, w) -> login.cancel())
                 .create();
-        dlg.setOnDismissListener(d -> login.cancel());
 
         MaterialButton copy = dv.findViewById(R.id.btn_copy_code);
         MaterialButton open = dv.findViewById(R.id.btn_open_github);
@@ -342,8 +387,12 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
 
             @Override
             public void onToken(String t) {
+                // 先落盘：哪怕这个页面已经被系统回收，Token 也不会丢
+                Prefs.get(requireContext().getApplicationContext()).saveToken(t);
                 token.setText(t);
                 if (dlg.isShowing()) dlg.dismiss();
+                if (!isAdded()) return;
+                updateAccount();
                 autoConfig();
             }
 
@@ -351,7 +400,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
             public void onError(String msg) {
                 if (!isAdded()) return;
                 codeView.setText("— — — —");
-                loginStatus.setTextColor(0xFFC62828);
+                loginStatus.setTextColor(Skin.bad(requireContext()));
                 loginStatus.setText(msg);
             }
         });
@@ -375,7 +424,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         status.setText("");
         for (int i = 0; i < STEP_IDS.length; i++) {
             TextView tv = getView().findViewById(STEP_IDS[i]);
-            tv.setTextColor(getResources().getColor(R.color.ink_soft));
+            tv.setTextColor(Skin.inkSoft(requireContext()));
             tv.setText("○ " + AutoSetup.LABELS[i]);
         }
 
@@ -386,8 +435,8 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
                 TextView tv = getView().findViewById(STEP_IDS[step]);
                 String prefix = state == 0 ? "… " : (state == 1 ? "✓ " : "✕ ");
                 tv.setText(prefix + AutoSetup.LABELS[step] + (detail == null || detail.isEmpty() ? "" : "\n    " + detail));
-                tv.setTextColor(state == 1 ? getResources().getColor(R.color.ok)
-                        : (state == 2 ? getResources().getColor(R.color.bad) : getResources().getColor(R.color.ink_soft)));
+                tv.setTextColor(state == 1 ? Skin.ok(requireContext())
+                        : (state == 2 ? Skin.bad(requireContext()) : Skin.inkSoft(requireContext())));
             }
 
             @Override
@@ -396,7 +445,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
                 busy = false;
                 autoBtn.setEnabled(true);
                 autoBtn.setText("自动配置");
-                status.setTextColor(ok ? getResources().getColor(R.color.ok) : getResources().getColor(R.color.bad));
+                status.setTextColor(ok ? Skin.ok(requireContext()) : Skin.bad(requireContext()));
                 status.setText(message);
                 if (ok) {
                     U.toast(getContext(), "配置完成");
@@ -428,7 +477,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
     }
 
     private void refresh(boolean showSpinner) {
-        if (!Prefs.get(requireContext()).configured()) {
+        if (!ghReady()) {
             swipe.setRefreshing(false);
             if (!loginOpen) showLogin();
             return;
@@ -436,7 +485,26 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         if (showSpinner) swipe.setRefreshing(true);
         new Thread(() -> {
             try {
-                JSONArray runs = new Api(Prefs.get(requireContext())).runs();
+                Prefs pp = Prefs.get(requireContext());
+                // 仓库名没对上（或对错了）就先自己认一次，别把 404 甩给用户
+                if (pp.owner().isEmpty() || pp.repo().isEmpty()) {
+                    String[] f = AutoSetup.resolve(pp);
+                    if (f != null) pp.save(f[0], f[1], pp.branch(), null, pp.site(), pp.api());
+                }
+                JSONArray loaded;
+                try {
+                    loaded = new Api(pp).runs();
+                } catch (Api.ApiException ex) {
+                    if (ex.code != 404) throw ex;
+                    String[] f = AutoSetup.resolve(pp);
+                    if (f == null) {
+                        throw new Exception("读不到仓库 “" + pp.owner() + "/" + pp.repo()
+                                + "”（404）。请到「高级设置」确认仓库名");
+                    }
+                    pp.save(f[0], f[1], pp.branch(), null, pp.site(), pp.api());
+                    loaded = new Api(pp).runs();
+                }
+                final JSONArray runs = loaded;
                 U.ui(() -> {
                     if (!isAdded()) return;
                     swipe.setRefreshing(false);
@@ -470,15 +538,15 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
             String branch = r.optString("head_branch");
             if (!"completed".equals(st)) {
                 statusValue.setText("构建中…");
-                statusValue.setTextColor(0xFFEF6C00);
+                statusValue.setTextColor(Skin.warn(requireContext()));
                 statusDesc.setText(when + " · " + branch + " · " + r.optString("name", "部署"));
             } else if ("success".equals(conclusion)) {
                 statusValue.setText("部署成功");
-                statusValue.setTextColor(0xFF2E7D32);
+                statusValue.setTextColor(Skin.ok(requireContext()));
                 statusDesc.setText(when + " · " + branch + " · " + r.optString("name", "部署"));
             } else {
                 statusValue.setText("部署失败");
-                statusValue.setTextColor(0xFFC62828);
+                statusValue.setTextColor(Skin.bad(requireContext()));
                 statusDesc.setText(conclusion + " · " + when);
             }
             return !"completed".equals(st);
@@ -513,14 +581,13 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         swipe.setRefreshing(true);
         new Thread(() -> {
             try {
-                Api api = new Api(Prefs.get(requireContext()));
-                String wf = Prefs.get(requireContext()).lastWorkflow();
-                if (wf.isEmpty()) {
-                    wf = api.firstWorkflow();
-                    if (!wf.isEmpty()) Prefs.get(requireContext()).setWorkflow(wf);
-                }
-                if (wf.isEmpty()) throw new Exception("仓库里没找到 Actions 工作流");
-                api.dispatch(wf);
+                Prefs pp = Prefs.get(requireContext());
+                Api api = new Api(pp);
+                // 每次都重新核对一遍工作流 id：仓库里删过、改过名，旧 id 会直接 404
+                String wf = api.pickWorkflow(pp.lastWorkflow());
+                if (wf.isEmpty()) throw new Exception("仓库里没有可手动触发的工作流");
+                pp.setWorkflow(wf);
+                api.dispatch(wf, pp.branch());
                 U.ui(() -> {
                     U.toast(getContext(), "已触发，稍等 1 分钟");
                     refresh();

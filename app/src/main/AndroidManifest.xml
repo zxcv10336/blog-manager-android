@@ -2,8 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application
         android:name=".App"
@@ -14,6 +21,59 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.BlogAdmin"
         android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".DmActivity"
+            android:exported="false"
+            android:label="私信"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".DmChatActivity"
+            android:exported="false"
+            android:label="私信"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.SectionActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".GuideActivity"
+            android:exported="false"
+            android:label="须知" />
+
+        <activity
+            android:name=".FontActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".MomentEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".UserPageActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".FollowListActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".TrendActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".CallActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:showOnLockScreen="true"
+            android:turnScreenOn="true" />
+
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".MainActivity"
@@ -35,12 +95,36 @@
             android:exported="false" />
 
         <activity
-            android:name=".ui.SettingsActivity"
+            android:name=".ThemeActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".PrivacyActivity"
+            android:exported="false"
+            android:label="隐私设置"
+            android:theme="@style/Theme.BlogAdmin" />
+
+        <activity
+            android:name=".ProfileActivity"
+            android:exported="false"
+            android:label="个人信息"
+            android:theme="@style/Theme.BlogAdmin" />
+
+        <activity
+            android:name=".UsersActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".FriendsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".ThemeActivity"
+            android:name=".SubmitActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".SubmissionsActivity"
             android:exported="false" />
 
         <activity
@@ -48,7 +132,27 @@
             android:exported="false" />
 
         <activity
+            android:name=".MyCommentsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".StyleActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".DeployActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".DownloadsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".BackendsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".HistoryActivity"
             android:exported="false" />
 
         <provider
@@ -60,5 +164,22 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <receiver
+            android:name=".PollReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="io.github.zxcv10336.blogadmin.BG_POLL" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

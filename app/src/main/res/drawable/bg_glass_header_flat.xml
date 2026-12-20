@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 顶栏玻璃：上亮下透，不要圆角，底部一条 1dp 冷白细线把边界压出来 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/glass_card"
+                android:endColor="@color/glass_card_deep" />
+        </shape>
+    </item>
+    <item android:gravity="bottom" android:height="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_line" />
+        </shape>
+    </item>
+</layer-list>

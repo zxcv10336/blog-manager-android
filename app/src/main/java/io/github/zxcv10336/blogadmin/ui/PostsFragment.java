@@ -24,18 +24,23 @@ import android.widget.EditText;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 
+import io.github.zxcv10336.blogadmin.Account;
 import io.github.zxcv10336.blogadmin.Api;
+import io.github.zxcv10336.blogadmin.Comments;
 import io.github.zxcv10336.blogadmin.EditActivity;
 import io.github.zxcv10336.blogadmin.MainActivity;
 import io.github.zxcv10336.blogadmin.Post;
 import io.github.zxcv10336.blogadmin.Prefs;
 import io.github.zxcv10336.blogadmin.R;
 import io.github.zxcv10336.blogadmin.RepoLoader;
+import io.github.zxcv10336.blogadmin.SiteFeed;
 import io.github.zxcv10336.blogadmin.U;
+import io.github.zxcv10336.blogadmin.Views;
 
 public class PostsFragment extends Fragment implements MainActivity.Refreshable {
 
@@ -49,6 +54,65 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
     private String bookFilter = "";
     private final LinkedHashMap<String, String> books = new LinkedHashMap<>();
     private List<Post> all = new ArrayList<>();
+    private int totalViews = 0;
+
+    /** 仓库读不出来时退回站点直读，只读不写。 */
+    private void siteFallback(final String why) {
+        SiteFeed.load(requireContext(), new SiteFeed.Cb() {
+            @Override public void ok(List<Post> posts, boolean fromCache) {
+                if (!isAdded()) return;
+                all = posts;
+                books.clear();
+                applyFilter(search.getText() == null ? "" : search.getText().toString());
+                loadViews();
+                U.toast(getContext(), "仓库读取失败，已切到站点直读（暂时不能发帖）");
+                if (posts.isEmpty()) {
+                    empty.setText("没有读到文章");
+                    empty.setVisibility(View.VISIBLE);
+                }
+            }
+
+            @Override public void fail(String msg) {
+                if (!isAdded()) return;
+                empty.setText("加载失败\n" + why + "\n\n下拉重试，或到「我的 → 站点与仓库」检查 Token");
+                empty.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    /** 只读站点模式：读 atom.xml，一个请求拿全部文章，不用 GitHub。 */
+    private void loadSite() {
+        if (refreshing) return;
+        refreshing = true;
+        DIRTY = false;
+        swipe.setRefreshing(true);
+        SiteFeed.load(requireContext(), new SiteFeed.Cb() {
+            @Override public void ok(List<Post> posts, boolean fromCache) {
+                if (!isAdded()) return;
+                refreshing = false;
+                lastLoadedAt = System.currentTimeMillis();
+                all = posts;
+                books.clear();
+                applyFilter(search.getText() == null ? "" : search.getText().toString());
+                loadViews();
+                swipe.setRefreshing(false);
+                if (fromCache) U.toast(getContext(), "网络不稳，先用上次缓存的文章");
+            }
+
+            @Override public void fail(String msg) {
+                if (!isAdded()) return;
+                refreshing = false;
+                DIRTY = true;
+                swipe.setRefreshing(false);
+                if (all.isEmpty()) {
+                    empty.setText("读不到站点内容\n" + msg + "\n\n下拉重试，或到「我的 → 站点与仓库」改地址");
+                    empty.setVisibility(View.VISIBLE);
+                } else {
+                    U.toast(getContext(), "刷新失败：" + msg);
+                }
+            }
+        });
+    }
 
     /** 发布、删除、切主题之后置脏，回到首页时再拉一次，避免每次 onResume 都全量重载。 */
     private static volatile boolean DIRTY = true;
@@ -68,7 +132,7 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
         swipe = v.findViewById(R.id.swipe);
         empty = v.findViewById(R.id.empty);
         search = v.findViewById(R.id.search);
-        chips = v.findViewById(R.id.chips);
+        chips = requireActivity().findViewById(R.id.chips);
         stats = v.findViewById(R.id.stats);
         chips.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) {
@@ -110,10 +174,12 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
             @Override public void afterTextChanged(Editable s) {}
         });
 
-        List<Post> cached = RepoLoader.loadCache(requireContext(), books);
-        if (!cached.isEmpty()) {
-            all = cached;
-            applyFilter("");
+        if (!Prefs.get(requireContext()).siteOnly()) {
+            List<Post> cached = RepoLoader.loadCache(requireContext(), books);
+            if (!cached.isEmpty()) {
+                all = cached;
+                applyFilter("");
+            }
         }
         return v;
     }
@@ -127,6 +193,42 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
         if (DIRTY || all.isEmpty() || stale) refresh();
     }
 
+    /** 顶栏搜索按钮：展开/收起这一行搜索框，展开时自动聚焦弹键盘。 */
+    public void toggleSearch() {
+        View v = getView();
+        if (v == null) return;
+        View row = v.findViewById(R.id.search_row);
+        if (row == null) return;
+        boolean open = row.getVisibility() == View.VISIBLE;
+        if (open) {
+            if (search != null) search.setText("");
+            row.setVisibility(View.GONE);
+            hideKeyboard();
+        } else {
+            row.setVisibility(View.VISIBLE);
+            if (search != null) {
+                search.requestFocus();
+                search.setSelection(search.getText().length());
+                search.postDelayed(() -> {
+                    android.view.inputmethod.InputMethodManager im =
+                            (android.view.inputmethod.InputMethodManager)
+                                    requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+                    if (im != null) im.showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                }, 120);
+            }
+        }
+    }
+
+    private void hideKeyboard() {
+        View v = getView();
+        if (v == null) return;
+        android.view.inputmethod.InputMethodManager im =
+                (android.view.inputmethod.InputMethodManager)
+                        requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+        if (im != null && search != null) im.hideSoftInputFromWindow(search.getWindowToken(), 0);
+        if (search != null) search.clearFocus();
+    }
+
     @Override
     public void refresh() {
         if (refreshing) return;
@@ -134,6 +236,10 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
             swipe.setRefreshing(false);
             empty.setText("先到设置里填好仓库和 Token");
             empty.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (Prefs.get(requireContext()).siteOnly()) {
+            loadSite();
             return;
         }
         refreshing = true;
@@ -149,6 +255,7 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
                 books.clear();
                 books.putAll(b);
                 applyFilter(search.getText() == null ? "" : search.getText().toString());
+                loadViews();
                 swipe.setRefreshing(false);
             }
 
@@ -158,13 +265,46 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
                 refreshing = false;
                 DIRTY = true;
                 swipe.setRefreshing(false);
-                U.toast(getContext(), "加载失败：" + msg);
-                if (all.isEmpty()) {
-                    empty.setText("加载失败\n" + msg + "\n\n下拉重试，或检查设置里的 Token");
-                    empty.setVisibility(View.VISIBLE);
-                }
+                U.toast(getContext(), "仓库读取失败：" + msg);
+                // 令牌失效或没网时退回站点直读，至少先让文章能看
+                siteFallback(msg);
             }
         });
+    }
+
+    /** 拉一次浏览量，回填到各篇文章上，列表里就能看到「N 阅读」。 */
+    private void loadViews() {
+        final java.util.List<Post> snapshot = new ArrayList<>(all);
+        if (snapshot.isEmpty()) return;
+        new Thread(() -> {
+            final java.util.Map<String, Integer> pages =
+                    java.util.Collections.synchronizedMap(new java.util.HashMap<>());
+            // 十来篇文章，四条线一起问，别一篇文章等一次网络
+            java.util.concurrent.ExecutorService pool =
+                    java.util.concurrent.Executors.newFixedThreadPool(4);
+            for (Post p : snapshot) {
+                final Post one = p;
+                pool.execute(() -> {
+                    String page = Comments.pageOf(one.path, one.permalink);
+                    pages.put(Views.keyOf(page), Views.get(page));
+                });
+            }
+            pool.shutdown();
+            try {
+                pool.awaitTermination(8, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+            final int total = Views.getTotal();
+            U.ui(() -> {
+                if (!isAdded()) return;
+                totalViews = total;
+                for (Post p : all) {
+                    Integer v = pages.get(Views.keyOf(Comments.pageOf(p.path, p.permalink)));
+                    p.views = v == null ? 0 : v;
+                }
+                applyFilter(search.getText() == null ? "" : search.getText().toString());
+            });
+        }, "views-load").start();
     }
 
     private void applyFilter(String q) {
@@ -190,9 +330,16 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
 
     private void buildChips() {
         if (chips == null) return;
-        HashSet<String> names = new HashSet<>();
+        // 分类名从两处来：书架目录（作者端有）和文章自己的分类（读者端也能拿到）
+        LinkedHashSet<String> names = new LinkedHashSet<>();
         for (String title : books.values()) {
-            if (title != null && !title.isEmpty()) names.add(title);
+            if (title != null && !title.trim().isEmpty()) names.add(title.trim());
+        }
+        for (Post p : all) {
+            String t = p.bookTitle == null ? "" : p.bookTitle.trim();
+            if (t.isEmpty() || "未分类".equals(t)) continue;
+            if (t.equals(p.bookDir)) continue;   // 兜底成目录名的不算分类
+            names.add(t);
         }
         int want = names.size() + 1;
         if (chips.getChildCount() == want) return;
@@ -265,27 +412,33 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
         }
         booksCount = titles.size();
         String text = "共 " + all.size() + " 篇 · " + booksCount + " 个文集";
+        if (totalViews > 0) text += " · 累计浏览 " + String.format(Locale.CHINA, "%,d", totalViews);
         if (shown.size() != all.size()) text += " · 当前 " + shown.size() + " 篇";
         stats.setText(text);
     }
 
     private void showActions(Post post) {
-        String[] items = {"修改文章", "在浏览器打开", "复制链接", "删除文章"};
+        // 读者摸到长按也只给看和分享；修改、删除是博主与编辑（且不在读者视角）才有的
+        boolean manage = Account.canModerate() && !Prefs.get(requireContext()).readerMode();
+        String[] items = manage
+                ? new String[]{"修改文章", "在浏览器打开", "复制链接", "删除文章"}
+                : new String[]{"在浏览器打开", "复制链接"};
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(post.title)
                 .setItems(items, (d, which) -> {
-                    if (which == 0) {
+                    String pick = items[which];
+                    if ("修改文章".equals(pick)) {
                         if (getActivity() instanceof MainActivity) {
                             ((MainActivity) getActivity()).editPost(post);
                         }
-                    } else if (which == 1) {
+                    } else if ("在浏览器打开".equals(pick)) {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(post.webUrl())));
-                    } else if (which == 2) {
+                    } else if ("复制链接".equals(pick)) {
                         android.content.ClipboardManager cm = (android.content.ClipboardManager)
                                 requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("url", post.webUrl()));
                         U.toast(getContext(), "链接已复制");
-                    } else {
+                    } else if ("删除文章".equals(pick)) {
                         confirmDelete(post);
                     }
                 }).show();

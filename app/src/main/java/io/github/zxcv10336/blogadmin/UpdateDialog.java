@@ -34,7 +34,7 @@ public final class UpdateDialog {
         String sizeText = info.size > 0
                 ? String.format(Locale.CHINA, "%.1f MB", info.size / 1048576.0)
                 : "大小未知";
-        status.setText("安装包 " + sizeText + " · 四线程并行下载");
+        status.setText("安装包 " + sizeText + " · 八条连接并行 · 卡住会自动换线");
         bar.setVisibility(View.GONE);
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
@@ -52,18 +52,31 @@ public final class UpdateDialog {
                 bar.setVisibility(View.VISIBLE);
                 bar.setProgress(0);
 
+                status.setText("正在连接线路…");
                 UpdateManager.download(activity, info,
                         (downloaded, total, speed) -> {
                             int pct = total > 0 ? (int) (downloaded * 100 / total) : 0;
                             bar.setProgress(pct);
-                            status.setText(String.format(Locale.CHINA,
-                                    "%d%% · %.1f / %.1f MB · %.2f MB/s",
-                                    pct, downloaded / 1048576.0, total / 1048576.0,
-                                    speed / 1048576.0));
+                            if (downloaded <= 0) {
+                                status.setText("正在连接线路…");
+                            } else {
+                                status.setText(String.format(Locale.CHINA,
+                                        "%d%% · %.1f / %.1f MB · %.2f MB/s",
+                                        pct, downloaded / 1048576.0, total / 1048576.0,
+                                        speed / 1048576.0));
+                            }
                         },
                         new UpdateManager.Done() {
                             @Override public void onDone(File apk) {
                                 status.setText("下载完成，正在打开安装器…");
+                                if (!UpdateManager.canInstall(activity)) {
+                                    positive.setEnabled(true);
+                                    positive.setText("去授权");
+                                    positive.setOnClickListener(v2 -> UpdateManager.askInstallPermission(activity));
+                                    status.setText("已下载完成，先允许「博客管理器」安装应用");
+                                    dialog.setCancelable(true);
+                                    return;
+                                }
                                 dialog.dismiss();
                                 try {
                                     UpdateManager.install(activity, apk);

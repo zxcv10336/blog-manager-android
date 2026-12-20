@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.EditText;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
@@ -137,5 +138,39 @@ public final class AppDialog {
 
     private static int dp(Context ctx, int v) {
         return Math.round(ctx.getResources().getDisplayMetrics().density * v);
+    }
+
+    /** 带输入框的弹窗：回复评论、写短文本用，和纸墨弹窗同一套样式。 */
+    public static Dialog prompt(Context ctx, String title, String subtitle, String hint,
+                                String initial, java.util.function.BiConsumer<Dialog, String> onSend) {
+        final Dialog dialog = base(ctx);
+        View root = View.inflate(ctx, R.layout.dialog_prompt, null);
+        ((TextView) root.findViewById(R.id.dp_title)).setText(title);
+        TextView sub = root.findViewById(R.id.dp_sub);
+        sub.setText(subtitle == null ? "" : subtitle);
+        sub.setVisibility(subtitle == null || subtitle.isEmpty() ? View.GONE : View.VISIBLE);
+        EditText input = root.findViewById(R.id.dp_input);
+        input.setHint(hint == null ? "" : hint);
+        if (initial != null) input.setText(initial);
+        TextView error = root.findViewById(R.id.dp_error);
+        root.findViewById(R.id.dp_cancel).setOnClickListener(v -> dialog.dismiss());
+        root.findViewById(R.id.dp_send).setOnClickListener(v -> {
+            String text = input.getText().toString().trim();
+            if (text.isEmpty()) {
+                error.setText("内容不能为空。");
+                return;
+            }
+            error.setText("");
+            onSend.accept(dialog, text);
+        });
+        dialog.setContentView(root);
+        show(dialog);
+        input.requestFocus();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(
+                    WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+                            | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+        return dialog;
     }
 }
