@@ -50,6 +50,8 @@ public final class Recommend {
         public String at = "";
         /** 说说快照：作者头像（base64 头像太长就不存，详情页联网补）与配图地址。 */
         public String avatar = "";
+        /** 作者身份，决定头像右下角的金星/紫星；快照里没有就渲染时联网补。 */
+        public String role = "user";
         public final List<String> images = new ArrayList<>();
         /** 文章项在渲染时挂上原对象，找不到就是 null（文章被删了）。 */
         public Post post;
@@ -172,6 +174,7 @@ public final class Recommend {
             it.by = one.optString("by", "");
             it.at = one.optString("at", "");
             it.avatar = one.optString("avatar", "");
+            it.role = one.optString("role", "user");
             JSONArray imgs = one.optJSONArray("images");
             for (int k = 0; imgs != null && k < imgs.length() && k < 3; k++) {
                 String u = imgs.optString(k, "");
@@ -316,6 +319,7 @@ public final class Recommend {
                 one.put("title", it.title == null ? "" : it.title);
             }
             if (it.by != null && !it.by.isEmpty()) one.put("by", it.by);
+            if (it.role != null && !it.role.isEmpty() && !"user".equals(it.role)) one.put("role", it.role);
             one.put("at", it.at == null || it.at.isEmpty() ? at : it.at);
         } catch (Exception ignored) {
         }
@@ -339,6 +343,7 @@ public final class Recommend {
         it.text = m.text == null ? "" : m.text;
         if (it.text.length() > 120) it.text = it.text.substring(0, 120) + "…";
         it.by = by;
+        it.role = m.role == null || m.role.isEmpty() ? "user" : m.role;
         // 头像本身可能是几十 KB 的 base64，写进清单会把文件撑大；这种就留给详情页联网补
         it.avatar = m.avatar == null || m.avatar.startsWith("data:") ? "" : m.avatar;
         for (int i = 0; i < m.images.size() && i < 3; i++) {

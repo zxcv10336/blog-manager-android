@@ -216,14 +216,14 @@ public class DmChatActivity extends BaseActivity {
         load();
     }
 
-    /** 只有互关好友可以拨：陌生人连振铃都不该收到。 */
+    /**
+     * 拨语音：互关校验交给后端，客户端不拦。
+     * 本地这份关系是打开会话那一刻拍的快照，对方刚回关时很容易还是旧的，
+     * 拿旧快照拦人就会出现「明明互关了还说不能打」。
+     */
     private void startVoiceCall() {
         if (!Account.loggedIn()) {
             U.toast(this, "登录后才能打电话");
-            return;
-        }
-        if (!mutual) {
-            U.toast(this, "互关成为好友后才能语音通话");
             return;
         }
         if (VoiceCall.busy()) {

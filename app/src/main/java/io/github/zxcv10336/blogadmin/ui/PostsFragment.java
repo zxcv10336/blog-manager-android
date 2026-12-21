@@ -533,6 +533,11 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
                         it.by = m.name;
                         touched = true;
                     }
+                    // 清单快照可能没存身份，作者升级成编辑后要把星补上
+                    if (m.role != null && !m.role.isEmpty() && !m.role.equals(it.role)) {
+                        it.role = m.role;
+                        touched = true;
+                    }
                 }
                 if (touched) adapter.notifyDataSetChanged();
             }
@@ -751,6 +756,7 @@ private void updateStats(List<?> shown) {
         m.name = item.by == null ? "" : item.by;
         m.createdAt = parseAt(item.at);
         m.avatar = item.avatar == null ? "" : item.avatar;
+        m.role = item.role == null || item.role.isEmpty() ? "user" : item.role;
         m.images.addAll(item.images);
         MomentDetailActivity.open(requireContext(), m);
     }

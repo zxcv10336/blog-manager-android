@@ -221,7 +221,7 @@ public class PostsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             h.text.setText(text);
             io.github.zxcv10336.blogadmin.LinkCard.attach(h.link, it.text);
             h.meta.setText(meta(it.at, it.by));
-            Av.bind(h.av, it.by, fullAvatar(h.itemView, it.avatar), 13f);
+            Av.bind(h.av, it.by, fullAvatar(h.itemView, it.avatar), 13f, it.role);
             h.name.setText(it.by == null || it.by.isEmpty() ? "匿名" : it.by);
             h.who.setText(time(it.at) + " · 说说");
             if (it.images.isEmpty()) {
