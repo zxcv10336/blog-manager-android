@@ -197,6 +197,10 @@ public final class Prefs {
     public boolean callRing() { return sp.getBoolean("call_ring", true); }
     public void setCallRing(boolean v) { sp.edit().putBoolean("call_ring", v).apply(); }
 
+    /** 胶囊来新通知时给一声轻响 + 振一下；关掉就只剩画面上的脉冲。 */
+    public boolean ambientAlert() { return sp.getBoolean("ambient_alert", true); }
+    public void setAmbientAlert(boolean v) { sp.edit().putBoolean("ambient_alert", v).apply(); }
+
     public boolean commentAnon() { return sp.getBoolean("comment_anon", false); }
     public void setCommentAnon(boolean v) { sp.edit().putBoolean("comment_anon", v).apply(); }
 

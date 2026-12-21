@@ -67,7 +67,8 @@ public final class Notify {
             }
             Comments.notices(new Comments.NoticesCb() {
                 @Override public void ok(final List<Comments.Notice> items, final int unread) {
-                    feed(items);
+                    // 第一次拉到的都是历史未读：照样挂到胶囊和角标上，但不该把人吵一跳
+                    feed(items, !primed && Prefs.get(App.ctx()).lastNoticeAt() <= 0);
                     if (items == null || items.isEmpty()) {
                         primed = true;
                         return;
@@ -104,6 +105,13 @@ public final class Notify {
 
     /** 服务端推来的每一条未读都进通知栈：胶囊、面板、角标读同一份。 */
     public static void feed(List<Comments.Notice> items) {
+        feed(items, false);
+    }
+
+    /**
+     * quiet=true 的这批只记账不提醒：进 App 时补进来的历史未读，不该再响一遍。
+     */
+    public static void feed(List<Comments.Notice> items, boolean quiet) {
         if (items == null) return;
         for (Comments.Notice n : items) {
             if (n == null) continue;
@@ -119,6 +127,7 @@ public final class Notify {
             e.submissionId = n.submissionId;
             e.status = n.status;
             e.mid = n.mid;
+            e.quiet = quiet;
             Inbox.put(e);
         }
     }
@@ -221,6 +230,8 @@ public final class Notify {
                     .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
                     .setAutoCancel(true)
                     .setContentIntent(pi);
+            // 人正看着 App 的时候，提示音交给首页胶囊去响，通知栏这条只静静记着，不然会响两遍
+            if (App.foreground()) b.setSilent(true);
             nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
         } catch (Throwable ignored) {
         }

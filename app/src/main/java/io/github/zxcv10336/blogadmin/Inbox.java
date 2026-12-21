@@ -33,6 +33,8 @@ public final class Inbox {
         public String mid = "";
         public String submissionId = "";
         public String status = "";
+        /** 进 App 时补进来的那批历史未读：只挂数字，不提醒、不出声。 */
+        public boolean quiet;
     }
 
     private static final int MAX = 50;
@@ -149,6 +151,7 @@ public final class Inbox {
                 old.page = e.page;
                 old.name = e.name;
                 old.status = e.status;
+                old.quiet = e.quiet;
                 changed = !same;
             } else {
                 LIST.add(e);

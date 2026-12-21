@@ -78,14 +78,30 @@ public class MainActivity extends BaseActivity {
             updateAmbient();
         }
     };
-    /** 通知栈一变就重画胶囊与角标。 */
+    /** 通知栈一变就重画胶囊与角标；真来了新东西才抬头提醒。 */
     private final Runnable ambientWatcher = new Runnable() {
         @Override public void run() {
             ambientIdx = 0;
-            if (navBadge != null) paintBadge(Inbox.unread());
+            int now = Account.loggedIn() ? Inbox.unread() : 0;
+            if (navBadge != null) paintBadge(now);
             else updateAmbient();
+            java.util.List<Inbox.Ev> evs = Account.loggedIn() ? Inbox.list()
+                    : java.util.Collections.<Inbox.Ev>emptyList();
+            if (evs.isEmpty()) return;
+            Inbox.Ev top = evs.get(0);
+            if (top.at <= lastLoudAt) return;
+            boolean loud = !top.quiet;
+            lastLoudAt = top.at;
+            // 历史那批只记时间，不吵人；真新消息才响
+            if (loud) nudgeAmbient();
         }
     };
+    /** 已经提醒过的最大时间戳：比它新才算「来了新通知」。 */
+    private long lastLoudAt;
+    /** 提醒用的那声短音，响完要自己收掉。 */
+    private android.media.Ringtone ping;
+    private final android.os.Handler pingStop =
+            new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean prompted = false;
 
     /** 账号资料一变（登录/退出/改名/换头像），顶栏和列表就地重画。 */
@@ -151,6 +167,7 @@ public class MainActivity extends BaseActivity {
         ambientDot = findViewById(R.id.ambient_dot);
         if (ambient != null) ambient.setOnClickListener(v -> onAmbientTap());
         Inbox.ensure();
+        lastLoudAt = newestAt();
         Inbox.watch(ambientWatcher);
         updateAmbient();
         Notify.setOnNew(this::refreshDmBadge);
@@ -546,6 +563,82 @@ public class MainActivity extends BaseActivity {
         ambientDot.setAlpha(1f);
         ambientSpin.removeCallbacks(ambientSpinTick);
         if (evs.size() > 1 && cloud == null) ambientSpin.postDelayed(ambientSpinTick, 4200);
+    }
+
+    /**
+     * 胶囊抬头：来新通知时鼓一下、圆点闪两下，再配一声短提示 + 一下振动。
+     * 不打断手头的事，但余光能看见、耳朵能听见。
+     */
+    private void nudgeAmbient() {
+        // 退到后台时画面没人看，提示交给系统通知，别在这儿白响一声
+        if (!App.foreground()) return;
+        if (ambient == null || ambient.getVisibility() != View.VISIBLE) return;
+        ambient.animate().cancel();
+        ambient.setScaleX(1f);
+        ambient.setScaleY(1f);
+        ambient.animate().scaleX(1.07f).scaleY(1.07f).setDuration(110)
+                .withEndAction(() -> ambient.animate().scaleX(1f).scaleY(1f).setDuration(220).start())
+                .start();
+        if (ambientDot != null) {
+            ambientDot.animate().cancel();
+            ambientDot.setAlpha(1f);
+            android.animation.ObjectAnimator blink = android.animation.ObjectAnimator.ofFloat(
+                    ambientDot, "alpha", 1f, 0.18f, 1f, 0.18f, 1f);
+            blink.setDuration(900);
+            blink.start();
+        }
+        if (!Prefs.get(this).ambientAlert()) return;
+        // 用系统的通知音：手机静音或开了勿扰就自然不出声，不硬顶着来
+        boolean rang = false;
+        try {
+            android.net.Uri uri = android.media.RingtoneManager.getDefaultUri(
+                    android.media.RingtoneManager.TYPE_NOTIFICATION);
+            if (uri != null) {
+                pingStop.removeCallbacksAndMessages(null);
+                if (ping != null) {
+                    try { ping.stop(); } catch (Exception ignored) { }
+                }
+                ping = android.media.RingtoneManager.getRingtone(this, uri);
+                if (ping != null) {
+                    if (android.os.Build.VERSION.SDK_INT >= 28) ping.setLooping(false);
+                    ping.play();
+                    rang = true;
+                    // 有的机器通知音会一直哼，0.9 秒后统一收掉
+                    pingStop.postDelayed(() -> {
+                        try { if (ping != null) ping.stop(); } catch (Exception ignored) { }
+                    }, 900);
+                }
+            }
+        } catch (Exception ignored) { }
+        // 通知音被设成「无」时上面那声是哑的，用系统短音兜一下，别让胶囊白闪
+        if (!rang) {
+            try {
+                final android.media.ToneGenerator tone = new android.media.ToneGenerator(
+                        android.media.AudioManager.STREAM_NOTIFICATION, 80);
+                tone.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 180);
+                pingStop.postDelayed(() -> {
+                    try { tone.release(); } catch (Exception ignored) { }
+                }, 600);
+            } catch (Exception ignored) { }
+        }
+        try {
+            android.os.Vibrator vb = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (vb != null && vb.hasVibrator()) {
+                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    vb.vibrate(android.os.VibrationEffect.createOneShot(
+                            45, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    vb.vibrate(45);
+                }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** 栈里最新一条的时间：进页面时用来把已有的通知当成「看过了」。 */
+    private long newestAt() {
+        java.util.List<Inbox.Ev> evs = Account.loggedIn() ? Inbox.list()
+                : java.util.Collections.<Inbox.Ev>emptyList();
+        return evs.isEmpty() ? 0L : evs.get(0).at;
     }
 
     /** 按通知类型给胶囊文字上色：评论朱红、私信深朱、群聊墨绿、投稿橙。 */

@@ -152,6 +152,11 @@ public class SectionActivity extends BaseActivity {
         addRow(data, "清理缓存", Cache.sizeText(Cache.size()), v -> clearCache(), false);
 
         LinearLayout call = addGroup("通知与通话");
+        addSwitchRow(call, "胶囊提示音与振动", p.ambientAlert(), on -> {
+            p.setAmbientAlert(on);
+            Toast.makeText(this, on ? "已开启：首页胶囊来新消息会响一声、振一下"
+                    : "已关闭：只有画面上的脉冲，不出声", Toast.LENGTH_SHORT).show();
+        });
         addSwitchRow(call, "后台来电提醒", p.callRing(), on -> {
             p.setCallRing(on);
             if (on) {
