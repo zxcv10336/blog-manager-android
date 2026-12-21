@@ -51,13 +51,16 @@ public class MsgFeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         this.onConv = c;
     }
 
+    /** 单栏页面（全部通知）不需要「通知与互动」这种分栏标题，关掉即可 */
+    public boolean showHeads = true;
+
     /** 上次列表的指纹：内容没变就不重绘，20 秒一轮的轮询不再让列表一闪一闪。 */
     private String lastSig = "";
 
     public void set(List<Comments.Notice> notices, List<Comments.DmConv> convs) {
         java.util.ArrayList<Row> next = new java.util.ArrayList<>();
         if (notices != null && !notices.isEmpty()) {
-            next.add(head("通知与互动", notices.size() + " 条"));
+            if (showHeads) next.add(head("通知与互动", notices.size() + " 条"));
             for (Comments.Notice n : notices) {
                 Row r = new Row();
                 r.notice = n;
@@ -67,7 +70,7 @@ public class MsgFeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         if (convs != null && !convs.isEmpty()) {
             int unread = 0;
             for (Comments.DmConv c : convs) unread += c.unread;
-            next.add(head("私信", unread > 0 ? unread + " 条未读" : convs.size() + " 个会话"));
+            if (showHeads) next.add(head("私信", unread > 0 ? unread + " 条未读" : convs.size() + " 个会话"));
             for (Comments.DmConv c : convs) {
                 Row r = new Row();
                 r.conv = c;

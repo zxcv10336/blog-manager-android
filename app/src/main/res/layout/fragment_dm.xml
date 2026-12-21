@@ -40,33 +40,83 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/dm_groups"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_pill_brand"
-            android:gravity="center"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:text="群聊"
-            android:textColor="@color/on_brand"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 通知入口卡：所有评论、回复、点赞、关注、投稿审核都收在这条卡后面 -->
+    <LinearLayout
+        android:id="@+id/dm_notice_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_glass_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="12dp">
+
+        <ImageView
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_notice_icon"
+            android:contentDescription="通知"
+            android:padding="9dp"
+            android:src="@drawable/ic_bell"
+            android:tint="@color/on_brand" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="通知"
+                android:textColor="?attr/cInk"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/dm_notice_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="评论、回复、点赞、关注、审核结果都在这"
+                android:textColor="?attr/cInkFaint"
+                android:textSize="11.5sp" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/dm_read_all"
+            android:id="@+id/dm_notice_badge"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_glass_btn_outline"
+            android:layout_height="20dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_group_badge"
             android:gravity="center"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="全部已读"
-            android:textColor="?attr/cInk"
-            android:textSize="11.5sp"
+            android:minWidth="20dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:textColor="@color/on_brand"
+            android:textSize="11sp"
+            android:textStyle="bold"
             android:visibility="gone" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="›"
+            android:textColor="?attr/cInkFaint"
+            android:textSize="18sp" />
 
     </LinearLayout>
 

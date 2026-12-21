@@ -41,6 +41,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".NoticeActivity"
+            android:exported="false"
+            android:label="通知"
+            android:parentActivityName=".MainActivity" />
+        <activity
             android:name=".GroupListActivity"
             android:exported="false" />
 

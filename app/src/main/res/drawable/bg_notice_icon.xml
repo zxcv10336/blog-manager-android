@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通知入口的图标底盘：暖琥珀色，和群聊的蓝方块一眼分开 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="45"
+        android:startColor="@color/warn"
+        android:endColor="#F2B846" />
+    <corners android:radius="13dp" />
+</shape>
