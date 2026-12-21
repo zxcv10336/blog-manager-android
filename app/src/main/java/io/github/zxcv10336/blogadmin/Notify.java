@@ -85,15 +85,7 @@ public final class Notify {
                         String what = top.label();
                         String text = top.excerpt == null || top.excerpt.isEmpty()
                                 ? "点开消息看看" : top.excerpt;
-                        Banner b = banner.get();
-                        if (b != null) {
-                            b.show(what, text, () -> {
-                                Context c = App.ctx();
-                                Intent i = new Intent(c, MainActivity.class).putExtra("tab", 1);
-                                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                c.startActivity(i);
-                            });
-                        }
+                        // 应用内不再弹顶部悬浮横幅：提醒统一进首页胶囊，不再打断当前操作
                         pushNotification(what, text);
                         fireNew();
                     }
@@ -188,11 +180,7 @@ public final class Notify {
                 Prefs.get(App.ctx()).saveLastDmAt(latest.createdAt);
                 String who = latest.fromName.isEmpty() ? "有人" : latest.fromName;
                 feedDm(latest);
-                Banner b = banner.get();
-                if (b != null) {
-                    b.show(who + " 私信你", latest.excerpt, () ->
-                            DmChatActivity.open(App.ctx(), latest.fromUid, latest.fromName));
-                }
+                // 应用内不再弹顶部悬浮横幅：私信提醒走胶囊与系统通知
                 pushNotification(who + " 私信你", latest.excerpt, "dm", "私信");
                 fireNew();
             }

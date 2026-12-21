@@ -31,8 +31,8 @@ android {
         applicationId "io.github.zxcv10336.blogadmin"
         minSdk 24
         targetSdk 34
-        versionCode 207
-        versionName "1.96.1"
+        versionCode 208
+        versionName "1.96.2"
         buildConfigField "String", "DEFAULT_BRANCH", '"main"'
         buildConfigField "String", "DEFAULT_API", '"https://api.github.com"'
         buildConfigField "String", "UPDATE_OWNER", '"zxcv10336"'
