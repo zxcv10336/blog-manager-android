@@ -2108,10 +2108,14 @@ public final class Comments {
         return parseCall(r.optJSONObject("data"));
     }
 
-    /** 有人正在打给我：没有就返回 null。 */
+    /** 有人正在打给我：没有就返回 null。后端还没打通话接口时抛 backend_no_call。 */
     public static CallInfo callIncoming() throws Exception {
         JSONObject r = call(new JSONObject().put("action", "callincoming").put("token", authToken()));
-        if (!r.optBoolean("ok", false)) return null;
+        if (!r.optBoolean("ok", false)) {
+            // 后端那套没部署通话接口：别当成「没人打来」一直空转
+            if ("unknown_action".equals(r.optString("error", ""))) throw new Exception("backend_no_call");
+            return null;
+        }
         return parseCall(r.optJSONObject("data"));
     }
 

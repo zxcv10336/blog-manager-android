@@ -59,6 +59,11 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
 
     /** 来电：有人在拨给我。 */
     public static void incoming(Context ctx, Comments.CallInfo c) {
+        ctx.startActivity(intentOf(ctx, c));
+    }
+
+    /** 来电页面要用到的 Intent：来电看守（CallService）发通知时也照这份拼。 */
+    public static Intent intentOf(Context ctx, Comments.CallInfo c) {
         Intent i = new Intent(ctx, CallActivity.class);
         i.putExtra(EXTRA_MODE, "incoming");
         i.putExtra(EXTRA_ID, c.id);
@@ -67,7 +72,7 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
         i.putExtra(EXTRA_AVATAR, c.fromAvatar);
         i.putExtra(EXTRA_OFFER, c.offer);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        ctx.startActivity(i);
+        return i;
     }
 
     @Override
@@ -117,6 +122,7 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
 
         answer.setOnClickListener(v -> {
             stopRing();
+            CallService.reset();
             if (!micAllowed()) {
                 pendingAction = 1;
                 ActivityCompat.requestPermissions(this,
@@ -141,6 +147,8 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
         });
 
         if (incoming) {
+            // 后台看守可能已经先响了，这里接手，别两边一起响
+            CallService.silence();
             startRing();
             watchCallerHangup();
         } else {
@@ -341,6 +349,7 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
     private void finishQuietly(String reason) {
         if (ended) return;
         ended = true;
+        CallService.reset();
         leaveCallRecord(reason);
         stopRing();
         status.setText(reason);

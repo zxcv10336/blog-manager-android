@@ -193,6 +193,10 @@ public final class Prefs {
     public boolean readerMode() { return sp.getBoolean("reader_mode", false); }
     public void setReaderMode(boolean v) { sp.edit().putBoolean("reader_mode", v).apply(); }
 
+    /** 后台来电提醒：开着才有常驻的来电看守，关掉就退回「只在 App 里响」。 */
+    public boolean callRing() { return sp.getBoolean("call_ring", true); }
+    public void setCallRing(boolean v) { sp.edit().putBoolean("call_ring", v).apply(); }
+
     public boolean commentAnon() { return sp.getBoolean("comment_anon", false); }
     public void setCommentAnon(boolean v) { sp.edit().putBoolean("comment_anon", v).apply(); }
 

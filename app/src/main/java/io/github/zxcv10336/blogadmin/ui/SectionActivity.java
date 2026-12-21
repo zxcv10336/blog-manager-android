@@ -14,6 +14,7 @@ import com.google.android.material.appbar.MaterialToolbar;
 import io.github.zxcv10336.blogadmin.Account;
 import io.github.zxcv10336.blogadmin.BuildConfig;
 import io.github.zxcv10336.blogadmin.Cache;
+import io.github.zxcv10336.blogadmin.CallService;
 import io.github.zxcv10336.blogadmin.BackendsActivity;
 import io.github.zxcv10336.blogadmin.CommentsAdminActivity;
 import io.github.zxcv10336.blogadmin.FontActivity;
@@ -150,6 +151,26 @@ public class SectionActivity extends BaseActivity {
                 startActivity(new Intent(this, io.github.zxcv10336.blogadmin.HistoryActivity.class)), true);
         addRow(data, "清理缓存", Cache.sizeText(Cache.size()), v -> clearCache(), false);
 
+        LinearLayout call = addGroup("通知与通话");
+        addSwitchRow(call, "后台来电提醒", p.callRing(), on -> {
+            p.setCallRing(on);
+            if (on) {
+                CallService.start(this);
+                Toast.makeText(this, "已开启：退到后台也能收到语音通话", Toast.LENGTH_SHORT).show();
+                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    android.app.NotificationManager nm =
+                            (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                    if (nm != null && !nm.canUseFullScreenIntent()) {
+                        Toast.makeText(this, "系统没给全屏来电权限，来电会以横幅通知出现，点开照样能接",
+                                Toast.LENGTH_LONG).show();
+                    }
+                }
+            } else {
+                CallService.stop(this);
+                Toast.makeText(this, "已关闭：只有 App 打开着才响铃", Toast.LENGTH_SHORT).show();
+            }
+        });
+
         LinearLayout privacy = addGroup("隐私与网络");
         addRow(privacy, "隐私设置", "", v ->
                 startActivity(new Intent(this, io.github.zxcv10336.blogadmin.PrivacyActivity.class)), true);
@@ -243,6 +264,32 @@ public class SectionActivity extends BaseActivity {
         box.addView(card, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return card;
+    }
+
+    /** 带开关的一行：左边标题，右边自绘开关，整行都能点。 */
+    private void addSwitchRow(LinearLayout card, String title, boolean checked,
+                              java.util.function.Consumer<Boolean> onChange) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.bg_dm_row);
+        row.setPadding(dp(16), dp(12), dp(14), dp(12));
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(14f);
+        t.setTextColor(Skin.ink(this));
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        io.github.zxcv10336.blogadmin.Toggle sw = new io.github.zxcv10336.blogadmin.Toggle(this);
+        sw.setChecked(checked);
+        row.addView(sw, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setOnClickListener(v -> sw.setChecked(!sw.isChecked()));
+        sw.setOnCheckedChangeListener((b, on) -> onChange.accept(on));
+
+        card.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private void checkUpdate() {
