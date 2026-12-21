@@ -2281,7 +2281,8 @@ public final class Comments {
             if (b == null || b.url == null || !b.url.startsWith("https://")) return "";
             java.net.URL u = new java.net.URL(b.url);
             String host = u.getHost();
-            if (!host.endsWith(".supabase.co")) return "";
+            // 只有这份后端自带 Realtime 才直连 wss，其它后端退回中转
+            if (!host.contains("supabase")) return "";
             if (BuildConfig.SUPABASE_ANON.isEmpty()) return "";
             return "wss://" + host + "/realtime/v1/websocket?apikey="
                     + java.net.URLEncoder.encode(BuildConfig.SUPABASE_ANON, "UTF-8") + "&vsn=1.0.0";

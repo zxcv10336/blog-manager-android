@@ -179,6 +179,8 @@ public class MeFragment extends Fragment {
                     openSection(SectionActivity.SITE), true);
             addSection("我的");
             addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), false);
+            addRow("我的群聊", "建房、拉人、群里的消息都在这里", v ->
+                    io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()), false);
             addSection("外观");
             addRow("软件设置", "主题、字号、缓存、隐私与更新", v ->
                     openSection(SectionActivity.APP), false);
@@ -190,6 +192,8 @@ public class MeFragment extends Fragment {
             // 博主切到读者视角：投稿出现，管理入口收起
             addSection("读者");
             addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), true);
+            addRow("我的群聊", "建房、拉人、群里的消息都在这里", v ->
+                    io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()), false);
             addRow("评论", "收到的回复（含历史）和发出去的评论", v ->
                     startActivity(new Intent(requireContext(), MyCommentsActivity.class)), true);
             addSection("投稿");
@@ -204,6 +208,8 @@ public class MeFragment extends Fragment {
 
         addSection("我的");
         addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), true);
+        addRow("我的群聊", "建房、拉人、群里的消息都在这里", v ->
+                io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()), false);
         addRow("评论", "收到的回复（含历史）和发出去的评论", v ->
                 startActivity(new Intent(requireContext(), MyCommentsActivity.class)), false);
         addSection("外观");

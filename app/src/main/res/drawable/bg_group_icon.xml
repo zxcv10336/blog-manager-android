@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 群入口的图标底盘：品牌蓝圆角方块，和消息页其他卡片同一套圆角 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="45"
+        android:startColor="@color/brand"
+        android:endColor="@color/brand_grad_end" />
+    <corners android:radius="13dp" />
+</shape>

@@ -40,6 +40,11 @@ public class DmFragment extends Fragment {
     private TextView state;
     private TextView empty;
     private TextView readAll;
+    /** 消息页第一屏那张群入口卡：副标题写几个群，右边挂未读数 */
+    private TextView groupSub;
+    private TextView groupBadge;
+    /** 群的总数，用来写「3 个群」还是「建个群」 */
+    private int groupCount = 0;
     private MsgFeedAdapter adapter;
     private Unread unreadCb;
     private int seq = 0;
@@ -68,6 +73,10 @@ public class DmFragment extends Fragment {
         empty = root.findViewById(R.id.dm_empty);
         readAll = root.findViewById(R.id.dm_read_all);
         root.findViewById(R.id.dm_groups).setOnClickListener(v ->
+                io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()));
+        groupSub = root.findViewById(R.id.dm_group_sub);
+        groupBadge = root.findViewById(R.id.dm_group_badge);
+        root.findViewById(R.id.dm_group_card).setOnClickListener(v ->
                 io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()));
 
         list.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -235,6 +244,8 @@ public class DmFragment extends Fragment {
             @Override public void ok(List<Comments.Group> items, int unread) {
                 if (mine != seq || !isAdded()) return;
                 groupUnread = unread;
+                groupCount = items == null ? 0 : items.size();
+                paintGroupCard();
                 paint();
             }
 
@@ -242,8 +253,34 @@ public class DmFragment extends Fragment {
         });
     }
 
+    /**
+     * 群入口卡：有群就写「3 个群 · 2 条新消息」，没群就写「建个群…」，
+     * 未读数单独挂一个红色角标，扫一眼就知道要不要点进去。
+     */
+    private void paintGroupCard() {
+        if (!isAdded()) return;
+        if (groupSub != null) {
+            if (groupCount <= 0) {
+                groupSub.setText("建个群，把几个人拉进来一起聊");
+            } else if (groupUnread > 0) {
+                groupSub.setText(groupCount + " 个群 · " + groupUnread + " 条新消息");
+            } else {
+                groupSub.setText(groupCount + " 个群 · 都看完了");
+            }
+        }
+        if (groupBadge != null) {
+            if (groupUnread > 0) {
+                groupBadge.setVisibility(View.VISIBLE);
+                groupBadge.setText(groupUnread > 99 ? "99+" : String.valueOf(groupUnread));
+            } else {
+                groupBadge.setVisibility(View.GONE);
+            }
+        }
+    }
+
     private void paint() {
         if (!isAdded() || adapter == null) return;
+        paintGroupCard();
         boolean hasNotice = notices != null && !notices.isEmpty();
         boolean hasConv = convs != null && !convs.isEmpty();
         adapter.set(notices, convs);
