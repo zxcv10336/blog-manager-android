@@ -138,6 +138,10 @@ public class CallService extends Service {
                 main.post(this::stopSelf);
                 return;
             }
+            if (App.foreground()) {
+                // 有界面在眼前：CallWatch（2 秒一跳）会直接把通话页拉起来，这里不重复请求
+                continue;
+            }
             Comments.CallInfo c = null;
             if (!VoiceCall.busy()) {
                 try {
