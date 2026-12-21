@@ -1,0 +1,385 @@
+package io.github.zxcv10336.blogadmin.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import android.widget.CompoundButton;
+import androidx.fragment.app.Fragment;
+
+import io.github.zxcv10336.blogadmin.Account;
+import io.github.zxcv10336.blogadmin.BuildConfig;
+import io.github.zxcv10336.blogadmin.DownloadsActivity;
+import io.github.zxcv10336.blogadmin.GuideActivity;
+import io.github.zxcv10336.blogadmin.LoginActivity;
+import io.github.zxcv10336.blogadmin.MainActivity;
+import io.github.zxcv10336.blogadmin.MyCommentsActivity;
+import io.github.zxcv10336.blogadmin.Prefs;
+import io.github.zxcv10336.blogadmin.PrivacyActivity;
+import io.github.zxcv10336.blogadmin.ProfileActivity;
+import io.github.zxcv10336.blogadmin.R;
+import io.github.zxcv10336.blogadmin.Skin;
+import io.github.zxcv10336.blogadmin.SubmitActivity;
+import io.github.zxcv10336.blogadmin.UpdateDialog;
+import io.github.zxcv10336.blogadmin.UpdateManager;
+
+/**
+ * 我的。自用版按「站点设置 / 软件设置 / 投稿」分组；
+ * 读者版只有「评论 / 软件设置 / 检查更新」，底栏消息仍是阅后即消失的那一列。
+ */
+public class MeFragment extends Fragment {
+
+    private TextView av;
+    private TextView name;
+    private TextView sub;
+    private TextView bio;
+    private TextView loginBtn;
+    private TextView registerBtn;
+    private View actions;
+    private CompoundButton viewSwitch;
+    private View viewBox;
+    /** 程序里回填开关状态时，别让它反过来再保存一次 */
+    private boolean syncing;
+    private TextView viewDesc;
+    private LinearLayout rows;
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        View root = inflater.inflate(R.layout.fragment_me, container, false);
+        av = root.findViewById(R.id.me_av);
+        name = root.findViewById(R.id.me_name);
+        sub = root.findViewById(R.id.me_sub);
+        bio = root.findViewById(R.id.me_bio);
+        loginBtn = root.findViewById(R.id.me_login);
+        registerBtn = root.findViewById(R.id.me_register);
+        actions = root.findViewById(R.id.me_actions);
+        viewSwitch = root.findViewById(R.id.me_view_switch);
+        viewBox = root.findViewById(R.id.me_view_box);
+        viewDesc = root.findViewById(R.id.me_view_desc);
+        rows = root.findViewById(R.id.me_rows);
+
+        loginBtn.setOnClickListener(v -> auth(false));
+        registerBtn.setOnClickListener(v -> auth(true));
+        root.findViewById(R.id.me_profile).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), ProfileActivity.class)));
+        root.findViewById(R.id.me_password).setOnClickListener(v -> changePassword());
+        root.findViewById(R.id.me_logout).setOnClickListener(v ->
+                AppDialog.confirm(requireContext(), "退出登录？", "退出后评论会变成匿名身份。", "退出", true, () -> {
+                    Account.logout(requireContext());
+                    paint();
+                    if (requireActivity() instanceof MainActivity) {
+                        ((MainActivity) requireActivity()).refreshRoleUi();
+                        ((MainActivity) requireActivity()).refreshDmBadge();
+                    }
+                }));
+
+        viewSwitch.setOnCheckedChangeListener((b, on) -> {
+            if (syncing) return;
+            Prefs.get(requireContext()).setReaderMode(on);
+            paintViewMode();
+            paintRows();
+            if (requireActivity() instanceof MainActivity) {
+                ((MainActivity) requireActivity()).onViewModeChanged();
+            }
+            Toast.makeText(requireContext(), on ? "已切到读者视角" : "已切回博主视角",
+                    Toast.LENGTH_SHORT).show();
+        });
+        if (viewBox != null) {
+            viewBox.setOnClickListener(v -> {
+                if (viewSwitch.isEnabled()) viewSwitch.toggle();
+            });
+        }
+
+        return root;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        Account.init(requireContext());
+        paint();
+    }
+
+    private void paint() {
+        if (name == null) return;
+        boolean in = Account.loggedIn();
+        if (in) {
+            Av.bind(av, Account.name(), Account.avatar(), 19f, Account.role());
+            name.setText(Account.roleLabel().isEmpty()
+                    ? Account.name() : Account.name() + " · " + Account.roleLabel());
+            sub.setText(Account.email());
+            String b = Account.bio();
+            bio.setVisibility(b == null || b.isEmpty() ? View.GONE : View.VISIBLE);
+            bio.setText(b);
+        } else {
+            av.setText("未");
+            av.setBackgroundResource(R.drawable.bg_avatar);
+            name.setText("还没登录");
+            sub.setText("用博客注册的账号登录，评论和私信都带身份");
+            bio.setVisibility(View.GONE);
+        }
+        loginBtn.setVisibility(in ? View.GONE : View.VISIBLE);
+        registerBtn.setVisibility(in ? View.GONE : View.VISIBLE);
+        actions.setVisibility(in ? View.VISIBLE : View.GONE);
+        syncing = true;
+        viewSwitch.setChecked(Prefs.get(requireContext()).readerMode());
+        syncing = false;
+        paintViewMode();
+        paintRows();
+    }
+
+    private void paintViewMode() {
+        boolean reader = Prefs.get(requireContext()).readerMode();
+        // 只有博主账号能切视角；普通账号默认就是读者端
+        boolean boss = Account.isAdmin();
+        if (viewBox != null) viewBox.setVisibility(boss ? View.VISIBLE : View.GONE);
+        if (viewSwitch != null) {
+            viewSwitch.setEnabled(boss);
+            viewSwitch.setClickable(boss);
+        }
+        if (!boss) return;
+        viewDesc.setText(reader
+                ? "读者视角：站点设置收起，出现投稿入口"
+                : "博主视角：可管评论、置顶、删除、发私信");
+    }
+
+    /** 我的只留三行：站点设置 / 博客管理 / 软件设置，具体选项进二级页。 */
+    private void paintRows() {
+        if (rows == null) return;
+        rows.removeAllViews();
+        boolean reader = Prefs.get(requireContext()).readerMode();
+        boolean admin = Account.isAdmin();
+        boolean editor = Account.isEditor();
+
+        if (admin && !reader) {
+            addSection("管理");
+            addRow("站点设置", "", v ->
+                    openSection(SectionActivity.SITE), true);
+            addRow("软件设置", "主题、字号、缓存、隐私与更新", v ->
+                    openSection(SectionActivity.APP), false);
+            addGuideRows();
+            return;
+        }
+
+        if (editor && !reader) {
+            // 编辑只开放审稿、评论管理（含拉黑禁言）与写文章，账号库和站点设置不给
+            addSection("编辑后台");
+            // 编辑的站点管理里只有内容侧三件事，后端/友链/部署由 SectionActivity 按角色裁掉
+            addRow("站点管理", "评论、投稿审核、读者账号（按权限开放）", v ->
+                    openSection(SectionActivity.SITE), true);
+            addSection("我的");
+            addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), false);
+            addSection("外观");
+            addRow("软件设置", "主题、字号、缓存、隐私与更新", v ->
+                    openSection(SectionActivity.APP), false);
+            addGuideRows();
+            return;
+        }
+
+        if (admin) {
+            // 博主切到读者视角：投稿出现，管理入口收起
+            addSection("读者");
+            addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), true);
+            addRow("评论", "收到的回复（含历史）和发出去的评论", v ->
+                    startActivity(new Intent(requireContext(), MyCommentsActivity.class)), true);
+            addSection("投稿");
+            addRow("写稿投稿", "写好交博主审核，不用 GitHub", v ->
+                    startActivity(new Intent(requireContext(), SubmitActivity.class)), false);
+            addSection("外观");
+            addRow("软件设置", "主题、字号、缓存、隐私与更新", v ->
+                    openSection(SectionActivity.APP), false);
+            addGuideRows();
+            return;
+        }
+
+        addSection("我的");
+        addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), true);
+        addRow("评论", "收到的回复（含历史）和发出去的评论", v ->
+                startActivity(new Intent(requireContext(), MyCommentsActivity.class)), false);
+        addSection("外观");
+        addRow("软件设置", "主题、字号、缓存、隐私与更新", v ->
+                openSection(SectionActivity.APP), false);
+        addGuideRows();
+    }
+
+    /** 「我的」里的须知入口：按身份给对应的那份，博主三份都能翻。 */
+    private void addGuideRows() {
+        addSection("须知");
+        addRow("使用手册", "从进软件到发说说、投稿、审稿、网页端加友链", v ->
+                io.github.zxcv10336.blogadmin.ManualActivity.open(requireContext(), false), true);
+        if (Account.isAdmin()) {
+            addRow("告博主书", "用法、审核安全边界、出事了怎么办", v ->
+                    GuideActivity.open(requireContext(), "admin", false), true);
+            addRow("告编辑书", "编辑能做什么、不能做什么，可转给编辑", v ->
+                    GuideActivity.open(requireContext(), "editor", false), true);
+            addRow("告读者书", "欢迎与软件用法，可转给新读者", v ->
+                    GuideActivity.open(requireContext(), "reader", false), false);
+        } else if (Account.isEditor()) {
+            addRow("告编辑书", "你的权限、审稿责任与安全红线", v ->
+                    GuideActivity.open(requireContext(), "editor", false), true);
+            addRow("告读者书", "欢迎与软件用法", v ->
+                    GuideActivity.open(requireContext(), "reader", false), false);
+        } else {
+            addRow("告读者书", "欢迎、用法与社区约定", v ->
+                    GuideActivity.open(requireContext(), "reader", false), false);
+        }
+    }
+
+    private void openMyPage() {
+        if (!Account.loggedIn() || Account.uid().isEmpty()) {
+            Toast.makeText(requireContext(), "登录后才有主页", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        io.github.zxcv10336.blogadmin.UserPageActivity.open(requireContext(),
+                Account.uid(), Account.name());
+    }
+
+    private void openDownloads() {
+        startActivity(new Intent(requireContext(), DownloadsActivity.class));
+    }
+
+    private void openSection(String section) {
+        Intent i = new Intent(requireContext(), SectionActivity.class);
+        i.putExtra(SectionActivity.EXTRA, section);
+        startActivity(i);
+    }
+
+    private void addSection(String title) {
+        TextView t = new TextView(requireContext());
+        t.setText(title);
+        t.setTextSize(10.5f);
+        t.setLetterSpacing(0.16f);
+        t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        t.setTextColor(Skin.inkFaint(requireContext()));
+        int pad = Math.round(getResources().getDisplayMetrics().density * 16);
+        t.setPadding(pad, Math.round(pad * 0.7f), pad, Math.round(pad * 0.35f));
+        rows.addView(t);
+    }
+
+    private void addRow(String title, String desc, View.OnClickListener onClick, boolean divider) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = Math.round(getResources().getDisplayMetrics().density * 16);
+        row.setPadding(pad, pad, pad, pad);
+        android.util.TypedValue tv = new android.util.TypedValue();
+        requireContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
+        row.setBackgroundResource(tv.resourceId);
+
+        LinearLayout col = new LinearLayout(requireContext());
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(requireContext());
+        t.setText(title);
+        t.setTextSize(13.5f);
+        t.setTextColor(Skin.ink(requireContext()));
+        col.addView(t);
+        // 说明小字去掉：只留一行标题，列表更干净
+        row.addView(col, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView arrow = new TextView(requireContext());
+        arrow.setText("›");
+        arrow.setTextSize(16f);
+        arrow.setTextColor(Skin.inkSoft(requireContext()));
+        row.addView(arrow);
+
+        row.setOnClickListener(onClick);
+        io.github.zxcv10336.blogadmin.Press.tap(row);
+        rows.addView(row);
+
+        if (divider) {
+            View line = new View(requireContext());
+            line.setBackgroundColor(Skin.line(requireContext()));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    Math.round(getResources().getDisplayMetrics().density));
+            int m = Math.round(getResources().getDisplayMetrics().density * 16);
+            lp.leftMargin = m;
+            lp.rightMargin = m;
+            rows.addView(line, lp);
+        }
+    }
+
+    private void auth(boolean register) {
+        if (!register) {
+            startActivity(new Intent(requireContext(), LoginActivity.class));
+            return;
+        }
+        int mode = AccountDialog.REGISTER;
+        final android.app.Dialog dlg = AccountDialog.show(requireContext(), mode,
+                (d, nick, account, password, newPassword) -> {
+                    Account.Done done = new Account.Done() {
+                        @Override public void ok() {
+                            AccountDialog.close(d);
+                            Account.init(requireContext());
+                            paint();
+                            Toast.makeText(requireContext(),
+                                    register ? "注册成功，已登录" : "登录成功", Toast.LENGTH_SHORT).show();
+                            if (requireActivity() instanceof MainActivity) {
+                                ((MainActivity) requireActivity()).refreshDmBadge();
+                            }
+                        }
+
+                        @Override public void fail(String message) {
+                            AccountDialog.error(d, message);
+                        }
+                    };
+                    if (register) Account.register(requireContext(), nick, account, password, done);
+                    else Account.login(requireContext(), account, password, done);
+                });
+        if (register) dlg.setTitle("注册账号");
+    }
+
+    private void changePassword() {
+        final android.app.Dialog dlg = AccountDialog.show(requireContext(), AccountDialog.PASSWORD,
+                (d, n, account, password, newPassword) -> {
+                    if (newPassword.length() < 6) {
+                        AccountDialog.error(d, "新密码至少 6 位");
+                        return;
+                    }
+                    Account.changePassword(requireContext(), password, newPassword, new Account.Done() {
+                        @Override public void ok() {
+                            AccountDialog.close(d);
+                            Toast.makeText(requireContext(), "密码已更新", Toast.LENGTH_SHORT).show();
+                        }
+
+                        @Override public void fail(String message) {
+                            AccountDialog.error(d, message);
+                        }
+                    });
+                });
+        dlg.setTitle("修改密码");
+    }
+
+    private void checkUpdate() {
+        AppDialog.sheet(requireContext(), "检查更新", "正在问 GitHub 要最新版本…",
+                new String[]{"知道了"}, -1, i -> {});
+        UpdateManager.check(requireContext(), new UpdateManager.CheckCallback() {
+            @Override public void onUpdate(UpdateManager.Info info) {
+                if (!isAdded()) return;
+                UpdateDialog.show(requireActivity(), info);
+            }
+
+            @Override public void onLatest() {
+                if (!isAdded()) return;
+                Toast.makeText(requireContext(), "已经是最新版 v" + BuildConfig.VERSION_NAME,
+                        Toast.LENGTH_SHORT).show();
+            }
+
+            @Override public void onError(String message) {
+                if (!isAdded()) return;
+                Toast.makeText(requireContext(), "检查失败：" + message, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+}

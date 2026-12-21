@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 底部停靠区：整条平铺到屏幕底边，只靠一条极淡的顶边线分区。
+     不画圆角、不叠高光，省得玻璃亮一层、页面蓝一层，出现两条颜色的缝。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/glass_card_deep"
+                android:endColor="@color/glass_card" />
+        </shape>
+    </item>
+    <item android:gravity="top" android:height="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_line_soft" />
+        </shape>
+    </item>
+</layer-list>

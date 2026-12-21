@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 石墨 · 云蓝：冷灰底 + 电光蓝。大圆角卡片、无衬线字，和旧版纸墨完全两套 -->
+    <style name="Theme.BlogAdmin" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/brand</item>
+        <item name="colorOnPrimary">@color/on_brand</item>
+        <item name="colorPrimaryContainer">@color/brand_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_dark</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorSurfaceVariant">@color/surface_alt</item>
+        <item name="colorOnSurfaceVariant">@color/ink_soft</item>
+        <item name="colorOutline">@color/line</item>
+        <item name="colorOutlineVariant">@color/line</item>
+        <item name="colorError">@color/bad</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:windowBackground">@drawable/bg_ambient</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
+        <item name="android:fontFamily">sans-serif</item>
+
+        <item name="cBrand">@color/brand</item>
+        <item name="cBrandDeep">@color/brand_deep</item>
+        <item name="cBrandSoft">@color/brand_soft</item>
+        <item name="cBrandTint">@color/brand_tint</item>
+        <item name="cPaper">@color/paper</item>
+        <item name="cSurface">@color/surface</item>
+        <item name="cInk">@color/ink</item>
+        <item name="cInkSoft">@color/ink_soft</item>
+        <item name="cInkFaint">@color/ink_faint</item>
+        <item name="cLine">@color/line</item>
+        <item name="cOnBrand">@color/on_brand</item>
+
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.BlogAdmin.Dialog</item>
+        <item name="android:windowAnimationStyle">@style/AnimFade</item>
+    </style>
+
+    <!-- 统一弹窗：白卡 + 26dp 圆角 + 蓝字按钮 -->
+    <style name="ShapeAppearance.BlogAdmin.Dialog" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerSize">26dp</item>
+    </style>
+
+    <style name="BlogAdmin.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="BlogAdmin.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textColor">@color/ink_soft</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+    </style>
+
+    <style name="BlogAdmin.Dialog.Button" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/brand</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="ThemeOverlay.BlogAdmin.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorSurfaceContainerHigh">@color/surface</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorPrimary">@color/brand</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.BlogAdmin.Dialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/BlogAdmin.Dialog.Title</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/BlogAdmin.Dialog.Body</item>
+        <item name="buttonBarPositiveButtonStyle">@style/BlogAdmin.Dialog.Button</item>
+        <item name="buttonBarNegativeButtonStyle">@style/BlogAdmin.Dialog.Button</item>
+        <item name="buttonBarNeutralButtonStyle">@style/BlogAdmin.Dialog.Button</item>
+    </style>
+
+    <!-- 预置主题：薄荷 / 暮紫。只覆盖主色这一支 -->
+    <style name="Theme.BlogAdmin.Jade" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_jade</item>
+        <item name="colorPrimaryContainer">@color/brand_jade_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_jade_dark</item>
+        <item name="cBrand">@color/brand_jade</item>
+        <item name="cBrandDeep">@color/brand_jade_dark</item>
+        <item name="cBrandSoft">@color/brand_jade_soft</item>
+        <item name="cBrandTint">@color/brand_jade_tint</item>
+    </style>
+
+    <style name="Theme.BlogAdmin.Indigo" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_indigo</item>
+        <item name="colorPrimaryContainer">@color/brand_indigo_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_indigo_dark</item>
+        <item name="cBrand">@color/brand_indigo</item>
+        <item name="cBrandDeep">@color/brand_indigo_dark</item>
+        <item name="cBrandSoft">@color/brand_indigo_soft</item>
+        <item name="cBrandTint">@color/brand_indigo_tint</item>
+    </style>
+
+    <style name="Theme.BlogAdmin.Dreamland" parent="Theme.BlogAdmin" />
+
+    <style name="StepText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingTop">5dp</item>
+        <item name="android:paddingBottom">5dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">?attr/cInkSoft</item>
+    </style>
+
+    <style name="SectionLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/cInkSoft</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.12</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 首屏眉标 -->
+    <style name="BlogEyebrow">
+        <item name="android:textSize">10sp</item>
+        <item name="android:letterSpacing">0.24</item>
+        <item name="android:textColor">?attr/cInkFaint</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- 站名：不再用手写体，粗黑体压住版面 -->
+    <style name="BlogHero">
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/cInk</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <style name="BlogCardTitle">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/cInk</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+        <item name="android:letterSpacing">0.008</item>
+    </style>
+
+    <!-- 页面转场：淡入 + 轻微上浮，回退时反向，比系统横向滑动更贴玻璃语言 -->
+    <style name="AnimFade" parent="">
+        <item name="android:activityOpenEnterAnimation">@anim/act_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/act_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/act_back_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/act_back_exit</item>
+    </style>
+</resources>

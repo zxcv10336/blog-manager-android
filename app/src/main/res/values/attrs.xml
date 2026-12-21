@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="cBrand" format="color" />
+    <attr name="cBrandDeep" format="color" />
+    <attr name="cBrandSoft" format="color" />
+    <attr name="cBrandTint" format="color" />
+    <attr name="cPaper" format="color" />
+    <attr name="cSurface" format="color" />
+    <attr name="cInk" format="color" />
+    <attr name="cInkSoft" format="color" />
+    <attr name="cInkFaint" format="color" />
+    <attr name="cLine" format="color" />
+    <attr name="cOnBrand" format="color" />
+</resources>

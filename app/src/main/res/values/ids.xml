@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 微交互挂载标记：同一个 View 只挂一次按压/扫光，列表复用不会重复叠加 -->
+    <item name="press_tag" type="id" />
+</resources>

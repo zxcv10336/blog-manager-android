@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#6E9BFF</color>
+    <color name="brand_dark">#4B79E6</color>
+    <color name="brand_deep">#EAF0FA</color>
+    <color name="brand_soft">#17233C</color>
+    <color name="brand_tint">#22314F</color>
+    <color name="accent">#2BD4C0</color>
+
+    <color name="paper">#0B0F16</color>
+    <color name="surface">#141A24</color>
+    <color name="surface_alt">#1B2230</color>
+    <color name="ink">#EAF0FA</color>
+    <color name="ink_soft">#97A3B8</color>
+    <color name="ink_faint">#66738A</color>
+    <color name="line">#232C3B</color>
+
+    <color name="ok">#34C89A</color>
+    <color name="warn">#F0B429</color>
+    <color name="bad">#FF6B6B</color>
+
+    <color name="on_brand">#FFFFFF</color>
+    <color name="hdr_start">#0B0F16</color>
+    <color name="hdr_mid">#0B0F16</color>
+    <color name="hdr_end">#0B0F16</color>
+    <color name="avatar_bg">#33FFFFFF</color>
+    <color name="cover_one">#6E9BFF</color>
+    <color name="cover_two">#2BD4C0</color>
+    <color name="cover_three">#8E7DFF</color>
+    <color name="cover_four">#F3B455</color>
+    <color name="cover_five">#7C90A8</color>
+
+    <color name="seal">#6E9BFF</color>
+    <color name="card_solid">#141A24</color>
+    <color name="search_solid">#1B2230</color>
+
+    <color name="brand_jade">#35CBB8</color>
+    <color name="brand_jade_dark">#7FE3D4</color>
+    <color name="brand_jade_soft">#102B29</color>
+    <color name="brand_jade_tint">#183A36</color>
+    <color name="brand_indigo">#9B8CFF</color>
+    <color name="brand_indigo_dark">#C0B4FF</color>
+    <color name="brand_indigo_soft">#1B1830</color>
+    <color name="brand_indigo_tint">#262242</color>
+
+    <!-- 液体玻璃（夜间）：深色霜面 + 冷白边 -->
+    <color name="glass_card">#99141A26</color>
+    <color name="glass_card_deep">#5910151F</color>
+    <color name="glass_line">#33FFFFFF</color>
+    <color name="glass_line_soft">#1AFFFFFF</color>
+    <color name="glass_gloss">#14FFFFFF</color>
+    <color name="glass_shadow">#33000000</color>
+    <color name="glass_lens">#1FFFFFFF</color>
+    <color name="ambient_a">#3D3F6DFF</color>
+    <color name="ambient_b">#331F9E92</color>
+    <color name="ambient_c">#2E6C5BE0</color>
+    <color name="ambient_base">#0B0F16</color>
+</resources>
