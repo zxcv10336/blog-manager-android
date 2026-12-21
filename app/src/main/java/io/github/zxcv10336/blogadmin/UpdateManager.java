@@ -33,9 +33,12 @@ import okhttp3.Response;
  */
 public final class UpdateManager {
 
-    public static final String REPO_URL = "https://github.com/" + BuildConfig.UPDATE_OWNER + "/" + BuildConfig.UPDATE_REPO;
+    /** 带后端配置的包走站点仓库，纯客户端包走开源仓库，两条渠道互不串包。 */
+    public static final String REPO_NAME = BuildConfig.COMMENTS_API.isEmpty()
+            ? BuildConfig.UPDATE_REPO_OSS : BuildConfig.UPDATE_REPO;
+    public static final String REPO_URL = "https://github.com/" + BuildConfig.UPDATE_OWNER + "/" + REPO_NAME;
     private static final String LATEST_API = "https://api.github.com/repos/"
-            + BuildConfig.UPDATE_OWNER + "/" + BuildConfig.UPDATE_REPO + "/releases/latest";
+            + BuildConfig.UPDATE_OWNER + "/" + REPO_NAME + "/releases/latest";
     private static final String UA = "BlogManager-Android";
     // 8 条连接足够吃满家宽，片越小越平滑，但不能小到多付握手成本
     private static final int THREADS = 8;
@@ -143,7 +146,10 @@ public final class UpdateManager {
                                 }
                                 if (plain == null) plain = a;
                             }
-                            if (pick == null) pick = plain != null ? plain : other;
+                            if (pick == null) {
+                                // 带后端版绝不退到 no-backend 包，否则装完就是个空壳
+                                pick = plain;
+                            }
                         }
                         if (pick != null) {
                             apkUrl = pick.optString("browser_download_url", "");
@@ -213,7 +219,7 @@ public final class UpdateManager {
     private static List<Source> sources(Info info) {
         List<Source> list = new ArrayList<>();
         String owner = BuildConfig.UPDATE_OWNER;
-        String repo = BuildConfig.UPDATE_REPO;
+        String repo = REPO_NAME;
         if (repo.endsWith(".github.io")) {
             String base = BuildConfig.DEFAULT_SITE == null ? "" : BuildConfig.DEFAULT_SITE.trim();
             while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
