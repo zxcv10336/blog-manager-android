@@ -157,11 +157,12 @@ public class SectionActivity extends BaseActivity {
             Toast.makeText(this, on ? "已开启：首页胶囊来新消息会响一声、振一下"
                     : "已关闭：只有画面上的脉冲，不出声", Toast.LENGTH_SHORT).show();
         });
-        addSwitchRow(call, "后台来电提醒", p.callRing(), on -> {
+        addSwitchRow(call, "后台收语音来电", p.callRing(), on -> {
             p.setCallRing(on);
             if (on) {
                 CallService.start(this);
-                Toast.makeText(this, "已开启：退到后台也能收到语音通话", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "已开启：退到后台也能接到电话，通知栏会挂一条「语音来电待命中」",
+                        Toast.LENGTH_LONG).show();
                 if (android.os.Build.VERSION.SDK_INT >= 34) {
                     android.app.NotificationManager nm =
                             (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -172,7 +173,9 @@ public class SectionActivity extends BaseActivity {
                 }
             } else {
                 CallService.stop(this);
-                Toast.makeText(this, "已关闭：只有 App 打开着才响铃", Toast.LENGTH_SHORT).show();
+                CallService.cancelFgNotice(this);
+                Toast.makeText(this, "已关闭：通知栏那条已撤掉，之后只有 App 开着才能接到电话",
+                        Toast.LENGTH_LONG).show();
             }
         });
 

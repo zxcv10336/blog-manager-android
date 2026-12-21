@@ -21,8 +21,18 @@ public class App extends Application implements Application.ActivityLifecycleCal
         // 归属地查询放到开屏 8 秒后：别和首屏那几个请求抢连接，冷启动能快一截
         new android.os.Handler(android.os.Looper.getMainLooper())
                 .postDelayed(Comments::warmGeo, 8000);
+        // 后台来电默认关着：先做一次性关停，再把上一版留下的那条常驻通知收掉
+        Prefs.get(this).migrateCallRingOff();
+        final boolean ring = Prefs.get(this).callRing();
         new android.os.Handler(android.os.Looper.getMainLooper())
-                .postDelayed(() -> CallService.start(this), 1200);
+                .postDelayed(() -> {
+                    if (ring) {
+                        CallService.start(this);
+                    } else {
+                        CallService.stop(this);
+                        CallService.cancelFgNotice(this);
+                    }
+                }, 1200);
     }
 
     public static android.content.Context ctx() { return I; }

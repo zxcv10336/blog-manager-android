@@ -193,9 +193,21 @@ public final class Prefs {
     public boolean readerMode() { return sp.getBoolean("reader_mode", false); }
     public void setReaderMode(boolean v) { sp.edit().putBoolean("reader_mode", v).apply(); }
 
-    /** 后台来电提醒：开着才有常驻的来电看守，关掉就退回「只在 App 里响」。 */
-    public boolean callRing() { return sp.getBoolean("call_ring", true); }
+    /**
+     * 后台来电提醒：默认关。开着才起常驻的来电看守，系统强制它挂一条通知栏常驻条目；
+     * 关掉就退回「App 打开着才响」，通知栏一条不留。
+     */
+    public boolean callRing() { return sp.getBoolean("call_ring", false); }
     public void setCallRing(boolean v) { sp.edit().putBoolean("call_ring", v).apply(); }
+
+    /**
+     * 老版本里「后台来电」默认是开的，升级上来会接着挂一条常驻通知。
+     * 这里做一次性关停：跑过一次就不再动用户后来手动打开的设置。
+     */
+    public void migrateCallRingOff() {
+        if (sp.getBoolean("call_ring_off_once", false)) return;
+        sp.edit().putBoolean("call_ring", false).putBoolean("call_ring_off_once", true).apply();
+    }
 
     /** 胶囊来新通知时给一声轻响 + 振一下；关掉就只剩画面上的脉冲。 */
     public boolean ambientAlert() { return sp.getBoolean("ambient_alert", true); }

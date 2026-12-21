@@ -67,6 +67,19 @@ public class CallService extends Service {
         }
     }
 
+    /** 把那条「来电提醒已开启」从通知栏撤掉（服务没起也会清一次，防呆）。 */
+    public static void cancelFgNotice(Context ctx) {
+        if (ctx == null) return;
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.cancel(ID_FG);
+                nm.cancel(ID_CALL);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static boolean alive() {
         return live != null;
     }
@@ -309,7 +322,7 @@ public class CallService extends Service {
     private Notification fg() {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel ch = new NotificationChannel(CH_FG, "来电提醒",
+            NotificationChannel ch = new NotificationChannel(CH_FG, "来电待命",
                     NotificationManager.IMPORTANCE_MIN);
             ch.setDescription("后台待命，用来接语音通话；这行通知不出声、不打扰");
             ch.setShowBadge(false);
@@ -321,8 +334,8 @@ public class CallService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, CH_FG)
                 .setSmallIcon(R.drawable.ic_phone)
-                .setContentTitle("来电提醒已开启")
-                .setContentText("退到后台也能收到语音通话")
+                .setContentTitle("语音来电待命中")
+                .setContentText("系统要求挂着这条，退到后台才能接到电话；可在设置里关")
                 .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setOngoing(true)
                 .setContentIntent(pi)
