@@ -28,6 +28,9 @@ public class NoticeActivity extends BaseActivity {
     private TextView empty;
     private TextView readAll;
     private MsgFeedAdapter adapter;
+    private androidx.swiperefreshlayout.widget.SwipeRefreshLayout swipe;
+    /** 一次只拉一份，下拉和返回触发撞在一起时别打两遍 */
+    private boolean busy = false;
 
     private List<Comments.Notice> data = null;
     private int unread = 0;
@@ -51,6 +54,9 @@ public class NoticeActivity extends BaseActivity {
         state = findViewById(R.id.nt_state);
         empty = findViewById(R.id.nt_empty);
         readAll = findViewById(R.id.nt_read_all);
+        swipe = findViewById(R.id.nt_swipe);
+        swipe.setOnRefreshListener(this::load);
+        swipe.setColorSchemeColors(0xFF2F6BFF);
 
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new MsgFeedAdapter(this::openNotice, null);
@@ -92,12 +98,19 @@ public class NoticeActivity extends BaseActivity {
         } else {
             state.setText("读取中…");
         }
-        load();
+        // 真正的请求交给 onResume：生命周期一定会走到那里，也不用在这里拉两遍
     }
 
     private void load() {
+        if (busy) {
+            if (swipe != null) swipe.setRefreshing(false);
+            return;
+        }
+        busy = true;
         Comments.notices(new Comments.NoticesCb() {
             @Override public void ok(List<Comments.Notice> items, int unreadIn) {
+                busy = false;
+                if (swipe != null) swipe.setRefreshing(false);
                 if (isFinishing()) return;
                 List<Comments.Notice> kept = new ArrayList<>();
                 Set<String> onServer = new HashSet<>();
@@ -114,6 +127,8 @@ public class NoticeActivity extends BaseActivity {
             }
 
             @Override public void fail(String message) {
+                busy = false;
+                if (swipe != null) swipe.setRefreshing(false);
                 if (isFinishing()) return;
                 if (data == null) {
                     state.setText("通知读取失败：" + message);
@@ -122,6 +137,13 @@ public class NoticeActivity extends BaseActivity {
                 }
             }
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 从详情页、审稿页回来，或者停在这一页时又来了通知：进来就重拉一遍
+        if (Account.loggedIn()) load();
     }
 
     private void paint() {

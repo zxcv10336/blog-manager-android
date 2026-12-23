@@ -45,8 +45,8 @@ public class DmFragment extends Fragment {
     /** 消息页第一屏那张群入口卡：副标题写几个群，右边挂未读数 */
     private TextView groupSub;
     private TextView groupBadge;
-    /** 群的总数，用来写「3 个群」还是「建个群」 */
-    private int groupCount = 0;
+    /** 群的总数，用来写「3 个群」还是「建个群」；-1 表示还没读到，别急着下结论 */
+    private int groupCount = -1;
     private MsgFeedAdapter adapter;
     private Unread unreadCb;
     private int seq = 0;
@@ -116,6 +116,11 @@ public class DmFragment extends Fragment {
             convs = convsIn;
             dmUnread = cu;
             painted = true;
+        }
+        // 群未读跟着同一条轮询回来，不用等切页签才刷
+        if (MsgWatch.groupsKnown()) {
+            groupUnread = MsgWatch.groupUnread();
+            groupCount = MsgWatch.groupCount();
         }
         paint();
     };
@@ -274,7 +279,9 @@ public class DmFragment extends Fragment {
     private void paintGroupCard() {
         if (!isAdded()) return;
         if (groupSub != null) {
-            if (groupCount <= 0) {
+            if (groupCount < 0) {
+                // 还没读到群列表，先不动文案，别让人以为群没了
+            } else if (groupCount == 0) {
                 groupSub.setText("建个群，把几个人拉进来一起聊");
             } else if (groupUnread > 0) {
                 groupSub.setText(groupCount + " 个群 · " + groupUnread + " 条新消息");

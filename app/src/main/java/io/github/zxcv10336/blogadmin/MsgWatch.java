@@ -71,6 +71,15 @@ public final class MsgWatch {
         }
     };
 
+    // 群未读也跟着一起轮：消息页那张「我的群聊」卡和底栏数字都读这里
+    private static int lastGroupUnread = 0;
+    private static int lastGroupCount = 0;
+    private static boolean groupKnown = false;
+
+    public static int groupUnread() { return lastGroupUnread; }
+    public static int groupCount() { return lastGroupCount; }
+    public static boolean groupsKnown() { return groupKnown; }
+
     private static void poll() {
         if (busy || !Account.loggedIn() || !Comments.configured()) return;
         busy = true;
@@ -89,14 +98,25 @@ public final class MsgWatch {
                 cu = Comments.lastThreadsUnread;
             } catch (Exception ignored) {
             }
+            int gu = 0, gc = 0;
+            boolean gk = false;
+            try {
+                int[] g = Comments.groupListSync();
+                gu = g[0];
+                gc = g[1];
+                gk = true;
+            } catch (Exception ignored) {
+            }
             busy = false;
-            if (notices == null && convs == null) return;
+            if (notices == null && convs == null && !gk) return;
             final List<Comments.Notice> fn = notices;
             final List<Comments.DmConv> fc = convs;
-            final int fnu = nu, fcu = cu;
+            final int fnu = nu, fcu = cu, fgu = gu, fgc = gc;
+            final boolean fgk = gk;
             MAIN.post(() -> {
                 if (fn != null) { lastNotices = fn; lastNoticeUnread = fnu; }
                 if (fc != null) { lastConvs = fc; lastConvUnread = fcu; }
+                if (fgk) { lastGroupUnread = fgu; lastGroupCount = fgc; groupKnown = true; }
                 for (OnData l : LISTENERS) l.onData(fn, fnu, fc, fcu);
             });
         }, "msg-watch").start();

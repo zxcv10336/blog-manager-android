@@ -1044,6 +1044,21 @@ public final class Comments {
         }, "group-list").start();
     }
 
+    /**
+     * 同步版群列表：只给后台轮询线程用，返回 {未读总数, 群个数}。
+     * 消息页那张群卡要跟着别人发来的群消息实时跳数字，不能等用户切页签才刷。
+     */
+    public static int[] groupListSync() throws Exception {
+        String auth = Account.token();
+        if (auth.isEmpty()) throw new Exception("未登录");
+        JSONObject res = call(new JSONObject().put("action", "grouplist").put("token", auth));
+        JSONObject data = res.optJSONObject("data");
+        JSONArray arr = data == null ? null : data.optJSONArray("items");
+        int unread = data == null ? 0 : data.optInt("unread", 0);
+        int count = arr == null ? 0 : arr.length();
+        return new int[]{unread, count};
+    }
+
     /** 建群：自己 + uids。 */
     public static void groupCreate(String name, List<String> uids, GidCb cb) {
         final String auth = Account.token();

@@ -33,9 +33,14 @@ import okhttp3.Response;
  */
 public final class UpdateManager {
 
-    /** 带后端配置的包走站点仓库，纯客户端包走开源仓库，两条渠道互不串包。 */
-    public static final String REPO_NAME = BuildConfig.COMMENTS_API.isEmpty()
-            ? BuildConfig.UPDATE_REPO_OSS : BuildConfig.UPDATE_REPO;
+    /**
+     * 带后端配置的包走自己的私有仓库（只放带后端包，陌生人看不到也下不到），
+     * 去后端包走公开的开源仓库。两条渠道互不串包。
+     */
+    public static final boolean SELF_USE = !BuildConfig.COMMENTS_API.isEmpty();
+    public static final String REPO_NAME = SELF_USE
+            ? BuildConfig.UPDATE_REPO_SELFUSE : BuildConfig.UPDATE_REPO_OSS;
+    private static final String GITHUB_API = "https://api.github.com/";
     public static final String REPO_URL = "https://github.com/" + BuildConfig.UPDATE_OWNER + "/" + REPO_NAME;
     private static final String LATEST_API = "https://api.github.com/repos/"
             + BuildConfig.UPDATE_OWNER + "/" + REPO_NAME + "/releases/latest";
@@ -112,7 +117,9 @@ public final class UpdateManager {
                 try {
                     String body = r.body() == null ? "" : r.body().string();
                     if (r.code() == 404) {
-                        err = "还没有发布版本";
+                        err = SELF_USE
+                                ? "自用渠道还没发布版本，或本机没登录 GitHub"
+                                : "还没有发布版本";
                     } else if (!r.isSuccessful()) {
                         err = "检查失败（HTTP " + r.code() + "）";
                     } else {
@@ -154,6 +161,13 @@ public final class UpdateManager {
                         if (pick != null) {
                             apkUrl = pick.optString("browser_download_url", "");
                             size = pick.optLong("size", 0);
+                            if (SELF_USE) {
+                                long aid = pick.optLong("id", 0);
+                                if (aid > 0) {
+                                    apkUrl = GITHUB_API + "repos/" + BuildConfig.UPDATE_OWNER + "/"
+                                            + REPO_NAME + "/releases/assets/" + aid;
+                                }
+                            }
                         }
                         if (tag.isEmpty() || apkUrl == null || apkUrl.isEmpty()) {
                             err = "这个版本没有附带 APK";
@@ -211,6 +225,17 @@ public final class UpdateManager {
         }
     }
 
+    /** 私有仓库的接口和资产都要带 GitHub 登录令牌；公开仓库一律不带，别把 token 撒出去。 */
+    private static Request.Builder auth(Request.Builder b, String url) {
+        b.header("User-Agent", UA);
+        if (SELF_USE && url.startsWith(GITHUB_API)) {
+            b.header("Accept", "application/octet-stream");
+            String token = Prefs.get(App.ctx()).token();
+            if (!token.isEmpty()) b.header("Authorization", "token " + token);
+        }
+        return b;
+    }
+
     private static final class Probe {
         long speed = -1;   // 字节/秒，-1 表示连不上
         long total = -1;   // 服务器报出的文件总长，-1 表示未知
@@ -218,6 +243,11 @@ public final class UpdateManager {
 
     private static List<Source> sources(Info info) {
         List<Source> list = new ArrayList<>();
+        if (SELF_USE) {
+            // 私有仓库的资产只能带令牌直连，任何镜像/代理都会 404
+            list.add(new Source("github", "自用", info.url, false));
+            return list;
+        }
         String owner = BuildConfig.UPDATE_OWNER;
         String repo = REPO_NAME;
         if (repo.endsWith(".github.io")) {
@@ -353,9 +383,7 @@ public final class UpdateManager {
     /** 只取头 1 个字节，用 Content-Range 判断这条线路上是不是同一份文件。 */
     private static boolean fits(OkHttpClient http, String url, long total) {
         try {
-            Request req = new Request.Builder()
-                    .url(url)
-                    .header("User-Agent", UA)
+            Request req = auth(new Request.Builder().url(url), url)
                     .header("Accept-Encoding", "identity")
                     .header("Range", "bytes=0-0")
                     .build();
@@ -380,9 +408,7 @@ public final class UpdateManager {
         Probe pr = new Probe();
         long t0 = System.currentTimeMillis();
         try {
-            Request req = new Request.Builder()
-                    .url(url)
-                    .header("User-Agent", UA)
+            Request req = auth(new Request.Builder().url(url), url)
                     .header("Accept-Encoding", "identity")
                     .header("Range", "bytes=0-" + (PROBE_BYTES - 1))
                     .build();
@@ -472,9 +498,7 @@ public final class UpdateManager {
                 boolean ok = false;
                 for (int attempt = 0; attempt < 3 && !ok && !bad.get(); attempt++) {
                     try (RandomAccessFile raf = new RandomAccessFile(out, "rw")) {
-                        Request req = new Request.Builder()
-                                .url(url)
-                                .header("User-Agent", UA)
+                        Request req = auth(new Request.Builder().url(url), url)
                                 .header("Accept-Encoding", "identity")
                                 .header("Range", "bytes=" + start + "-" + end)
                                 .build();
@@ -559,10 +583,7 @@ public final class UpdateManager {
     }
 
     private static void singleDownload(OkHttpClient http, String url, File out, Progress progress) throws Exception {
-        Request req = new Request.Builder()
-                .url(url)
-                .header("User-Agent", UA)
-                .build();
+        Request req = auth(new Request.Builder().url(url), url).build();
         Response r = http.newCall(req).execute();
         try (InputStream in = r.body().byteStream();
              FileOutputStream fos = new FileOutputStream(out)) {
