@@ -69,6 +69,8 @@ public final class Notify {
                 @Override public void ok(final List<Comments.Notice> items, final int unread) {
                     // 第一次拉到的都是历史未读：照样挂到胶囊和角标上，但不该把人吵一跳
                     feed(items, !primed && Prefs.get(App.ctx()).lastNoticeAt() <= 0);
+                    // 顺手把同一份数据转给界面，消息页那条轮询就不用再拉一遍通知了
+                    MsgWatch.publishNotices(items, unread);
                     if (items == null || items.isEmpty()) {
                         primed = true;
                         return;

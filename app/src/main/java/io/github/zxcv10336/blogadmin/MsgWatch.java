@@ -45,6 +45,19 @@ public final class MsgWatch {
         LISTENERS.remove(l);
     }
 
+    /**
+     * 别处（通知轮询）已经拉过一遍通知了，直接把结果转给界面，
+     * 省掉这条路每 20 秒再拉一次同样的接口。
+     */
+    public static void publishNotices(List<Comments.Notice> items, int unread) {
+        if (items == null) return;
+        lastNotices = items;
+        lastNoticeUnread = unread;
+        MAIN.post(() -> {
+            for (OnData l : LISTENERS) l.onData(items, unread, null, 0);
+        });
+    }
+
     public static void start() {
         if (running) return;
         running = true;
@@ -87,15 +100,11 @@ public final class MsgWatch {
         if (busy || !Account.loggedIn() || !Comments.configured()) return;
         busy = true;
         new Thread(() -> {
+            // 通知不在这里拉：Notify 那条线每 25 秒拉一次，拉完 publishNotices 给过来
             List<Comments.Notice> notices = null;
             int nu = 0;
             List<Comments.DmConv> convs = null;
             int cu = 0;
-            try {
-                notices = Comments.noticesSync();
-                nu = Comments.lastNoticeUnread;
-            } catch (Exception ignored) {
-            }
             try {
                 convs = Comments.threadsSync();
                 cu = Comments.lastThreadsUnread;

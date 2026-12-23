@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  * 其中一套不在本机源码里，新字段它不认。写进正文，两套后端都当普通文本存，
  * 新旧版本混用也不会报错，只有认这个标记的客户端才把它画成卡片。
  *
- * 标记长这样：[[ref:<编码串>]]，解码出来是一小段 JSON。
+ * 标记长这样：[[ref:eyJrIjoicG9zdCIs...]]，解码出来是一小段 JSON。
  */
 public final class RefCodec {
 
