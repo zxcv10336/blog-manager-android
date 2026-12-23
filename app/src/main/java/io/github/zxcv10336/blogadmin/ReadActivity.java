@@ -485,11 +485,53 @@ public class ReadActivity extends BaseActivity {
             toggleVoice();
             return true;
         }
+        if (item.getItemId() == R.id.action_share) {
+            sharePost();
+            return true;
+        }
         if (item.getItemId() == R.id.action_edit) {
             openEdit();
             return true;
         }
         return false;
+    }
+
+    /**
+     * 把文章分享出去：交给系统分享面板（微信、QQ、备忘录都在里面），
+     * 链接按站点真实路径拼，不带本地路径出去。
+     */
+    private void sharePost() {
+        String link = shareLink();
+        if (link.isEmpty()) {
+            U.toast(this, "还没设置站点地址，先去设置里填一下");
+            return;
+        }
+        String name = title == null ? "" : title.trim();
+        String text = name.isEmpty() ? link : name + "\n" + link;
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, name)
+                .putExtra(Intent.EXTRA_TEXT, text);
+        try {
+            startActivity(Intent.createChooser(send, "分享这篇文章"));
+        } catch (Exception e) {
+            // 没有能收文本的应用（极简 ROM 常见）：退回复制，别让人点了没反应
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("link", text));
+            U.toast(this, "没有可分享的应用，链接已复制");
+        }
+    }
+
+    /** 站内路径加站点域名；page 为空时按来源文件推一个。 */
+    private String shareLink() {
+        String pagePath = page == null || page.isEmpty() ? Comments.pageOf(path, null) : page;
+        String base = Prefs.get(this).site();
+        if (base == null) base = "";
+        base = base.trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        if (base.isEmpty() || pagePath == null || pagePath.isEmpty()) return "";
+        return base + pagePath;
     }
 
     /** 朗读 / 收起：正文为空时给个提示，别静默。 */

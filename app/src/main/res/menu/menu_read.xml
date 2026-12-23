@@ -6,6 +6,10 @@
         android:title="朗读"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/action_share"
+        android:title="分享"
+        app:showAsAction="ifRoom" />
+    <item
         android:id="@+id/action_edit"
         android:title="修改"
         app:showAsAction="ifRoom" />
