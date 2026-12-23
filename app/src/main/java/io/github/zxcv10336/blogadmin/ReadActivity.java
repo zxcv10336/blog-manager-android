@@ -1,6 +1,7 @@
 package io.github.zxcv10336.blogadmin;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MenuItem;
@@ -17,6 +18,7 @@ import androidx.annotation.NonNull;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -25,6 +27,8 @@ import java.util.Locale;
 import io.github.zxcv10336.blogadmin.ui.AppDialog;
 import io.github.zxcv10336.blogadmin.ui.Av;
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
+import io.github.zxcv10336.blogadmin.ui.Photos;
+import io.github.zxcv10336.blogadmin.ui.ShareCard;
 
 /** 已发布文章的阅读页：原生渲染正文，顶部和底部都能进「修改文章」。 */
 public class ReadActivity extends BaseActivity {
@@ -46,6 +50,8 @@ public class ReadActivity extends BaseActivity {
     private String page = "";
     private String title = "";
     private String date = "";
+    /** 第一个标签，分享卡底部当话题用。 */
+    private String firstTag = "";
     private boolean edited;
     private boolean loadedOnce;
     private int loadSeq;
@@ -497,8 +503,8 @@ public class ReadActivity extends BaseActivity {
     }
 
     /**
-     * 把文章分享出去：交给系统分享面板（微信、QQ、备忘录都在里面），
-     * 链接按站点真实路径拼，不带本地路径出去。
+     * 分享：先挑一套卡片配色，把文章画成图发出去；
+     * 想省事也可以只发标题和链接。
      */
     private void sharePost() {
         String link = shareLink();
@@ -506,6 +512,18 @@ public class ReadActivity extends BaseActivity {
             U.toast(this, "还没设置站点地址，先去设置里填一下");
             return;
         }
+        int n = ShareCard.THEME_NAMES.length;
+        String[] labels = new String[n + 1];
+        System.arraycopy(ShareCard.THEME_NAMES, 0, labels, 0, n);
+        labels[n] = "只发标题和链接";
+        AppDialog.sheet(this, "分享这篇文章", "挑一套配色，生成一张能直接发的图", labels, -1, i -> {
+            if (i >= n) shareText(link);
+            else shareCard(link, i);
+        });
+    }
+
+    /** 纯文字：标题 + 站内链接，交给系统分享面板。 */
+    private void shareText(String link) {
         String name = title == null ? "" : title.trim();
         String text = name.isEmpty() ? link : name + "\n" + link;
         Intent send = new Intent(Intent.ACTION_SEND)
@@ -515,11 +533,165 @@ public class ReadActivity extends BaseActivity {
         try {
             startActivity(Intent.createChooser(send, "分享这篇文章"));
         } catch (Exception e) {
-            // 没有能收文本的应用（极简 ROM 常见）：退回复制，别让人点了没反应
-            android.content.ClipboardManager cm =
-                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("link", text));
-            U.toast(this, "没有可分享的应用，链接已复制");
+            copyText(text, "没有可分享的应用，链接已复制");
+        }
+    }
+
+    /** 生成分享卡：后台画图、写缓存目录，再通过 FileProvider 把图片交给别的应用。 */
+    private void shareCard(String link, int theme) {
+        final String name = title == null ? "" : title.trim();
+        final String excerpt = ShareCard.clean(voiceBody);
+        final String when = date == null ? "" : date.trim();
+        final String host = hostOf(link);
+        final String tag = firstTag;
+        final String body = name.isEmpty() ? link : name + "\n" + link;
+        U.toast(this, "正在生成分享卡…");
+        new Thread(() -> {
+            final Bitmap bmp;
+            try {
+                bmp = ShareCard.render(name, excerpt, "", when, host, tag, theme);
+            } catch (Throwable t) {
+                runOnUiThread(() -> U.toast(this, "卡片生成失败，再试一次"));
+                return;
+            }
+            File dir = new File(getCacheDir(), "share");
+            if (!dir.exists() && !dir.mkdirs()) {
+                runOnUiThread(() -> U.toast(this, "卡片存不下，检查下存储空间"));
+                return;
+            }
+            File file = new File(dir, "card-" + System.currentTimeMillis() + ".png");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+            } catch (Exception e) {
+                runOnUiThread(() -> U.toast(this, "卡片生成失败，再试一次"));
+                return;
+            }
+            android.net.Uri uri;
+            try {
+                uri = androidx.core.content.FileProvider.getUriForFile(
+                        this, getPackageName() + ".fileprovider", file);
+            } catch (Exception e) {
+                runOnUiThread(() -> U.toast(this, "卡片路径没配上，先用文字分享"));
+                return;
+            }
+            runOnUiThread(() -> previewCard(bmp, uri, theme, body));
+        }, "share-card").start();
+    }
+
+    /**
+     * 卡片预览：先让人看一眼再决定，四条出路——换一套配色、存相册、分享、关掉。
+     */
+    private void previewCard(final Bitmap bmp, final android.net.Uri uri, final int theme, final String body) {
+        if (isFinishing() || bmp == null) return;
+        final android.app.Dialog dlg = new android.app.Dialog(this);
+        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+
+        int pad = Math.round(18 * getResources().getDisplayMetrics().density);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad, pad, pad);
+        android.graphics.drawable.GradientDrawable bgShape = new android.graphics.drawable.GradientDrawable();
+        bgShape.setColor(getColor(R.color.paper));
+        bgShape.setCornerRadius(pad * 1.4f);
+        box.setBackground(bgShape);
+
+        TextView label = new TextView(this);
+        label.setText("分享卡预览 · " + ShareCard.THEME_NAMES[theme].split(" · ")[0]);
+        label.setTextSize(13f);
+        label.setTextColor(getColor(R.color.ink));
+        label.setPadding(0, 0, 0, pad / 2);
+        box.addView(label);
+
+        android.widget.ImageView iv = new android.widget.ImageView(this);
+        iv.setAdjustViewBounds(true);
+        iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        iv.setImageBitmap(bmp);
+        box.addView(iv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, pad, 0, 0);
+
+        MaterialButton again = new MaterialButton(this);
+        again.setText("换一套");
+        again.setInsetTop(0);
+        again.setInsetBottom(0);
+        again.setTextSize(13f);
+        again.setOnClickListener(v -> {
+            dlg.dismiss();
+            shareCard(shareLink(), (theme + 1) % ShareCard.THEME_NAMES.length);
+        });
+
+        MaterialButton save = new MaterialButton(this);
+        save.setText("存相册");
+        save.setInsetTop(0);
+        save.setInsetBottom(0);
+        save.setTextSize(13f);
+        save.setOnClickListener(v -> {
+            String name = "share-" + System.currentTimeMillis() + ".png";
+            boolean ok = Photos.saveBitmap(ReadActivity.this, bmp, name);
+            U.toast(this, ok ? "已存到相册/升卿" : "没存进去，检查下存储权限");
+        });
+
+        MaterialButton share = new MaterialButton(this);
+        share.setText("分享");
+        share.setInsetTop(0);
+        share.setInsetBottom(0);
+        share.setTextSize(13f);
+        share.setOnClickListener(v -> {
+            dlg.dismiss();
+            Intent send = new Intent(Intent.ACTION_SEND)
+                    .setType("image/png")
+                    .putExtra(Intent.EXTRA_STREAM, uri)
+                    .putExtra(Intent.EXTRA_TEXT, body)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try {
+                startActivity(Intent.createChooser(send, "分享这张卡片"));
+            } catch (Exception e) {
+                copyText(body, "没有可分享的应用，文字已复制");
+            }
+        });
+
+        LinearLayout.LayoutParams even = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        even.rightMargin = Math.round(8 * getResources().getDisplayMetrics().density);
+        row.addView(again, even);
+        LinearLayout.LayoutParams even2 = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        even2.rightMargin = Math.round(8 * getResources().getDisplayMetrics().density);
+        row.addView(save, even2);
+        row.addView(share, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(row);
+
+        dlg.setContentView(box);
+        dlg.setCanceledOnTouchOutside(true);
+        dlg.show();
+        // 窗口尺寸要在 show 之后设，之前设会被 show 重排覆盖
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(
+                    new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            int w = (int) (getResources().getDisplayMetrics().widthPixels * 0.88f);
+            dlg.getWindow().setLayout(w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
+    private void copyText(String text, String tip) {
+        android.content.ClipboardManager cm =
+                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("share", text));
+        U.toast(this, tip);
+    }
+
+    /** 从完整链接里取域名，卡片底部只放这个，不写长网址。 */
+    private static String hostOf(String link) {
+        try {
+            java.net.URI uri = java.net.URI.create(link);
+            String h = uri.getHost();
+            return h == null ? "" : h;
+        } catch (Exception e) {
+            return "";
         }
     }
 
@@ -776,6 +948,7 @@ public class ReadActivity extends BaseActivity {
 
         countView();
 
+        firstTag = (tags == null || tags.isEmpty() || tags.get(0) == null) ? "" : tags.get(0);
         voiceBody = bodyText;
         Md.render(this, body, bodyText, App.siteBase());
     }

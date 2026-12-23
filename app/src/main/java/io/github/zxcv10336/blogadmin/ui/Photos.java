@@ -475,6 +475,22 @@ public final class Photos {
         return "相册/升卿";
     }
 
+    /**
+     * 把内存里的位图直接写进相册（分享卡用）：不经过网络，也不重编码两次。
+     * 低版本系统没有存储权限时会失败，返回 false 让调用方提示。
+     */
+    public static boolean saveBitmap(Activity act, Bitmap bmp, String name) {
+        if (act == null || bmp == null) return false;
+        try {
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, bos);
+            write(act, bos.toByteArray(), name.endsWith(".png") ? name : name + ".png");
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /** 后端偶尔回相对路径，这里补成站点绝对地址再下载。 */
     private static String abs(Context ctx, String url) {
         if (url.startsWith("http://") || url.startsWith("https://")) return url;
