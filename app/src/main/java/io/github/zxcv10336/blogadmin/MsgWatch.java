@@ -75,10 +75,13 @@ public final class MsgWatch {
     private static int lastGroupUnread = 0;
     private static int lastGroupCount = 0;
     private static boolean groupKnown = false;
+    /** 上一次真正同步完的时间：别的页面进来时别在 2 秒内再打一遍接口 */
+    private static long lastSyncAt = 0;
 
     public static int groupUnread() { return lastGroupUnread; }
     public static int groupCount() { return lastGroupCount; }
     public static boolean groupsKnown() { return groupKnown; }
+    public static long lastSyncAt() { return lastSyncAt; }
 
     private static void poll() {
         if (busy || !Account.loggedIn() || !Comments.configured()) return;
@@ -117,6 +120,7 @@ public final class MsgWatch {
                 if (fn != null) { lastNotices = fn; lastNoticeUnread = fnu; }
                 if (fc != null) { lastConvs = fc; lastConvUnread = fcu; }
                 if (fgk) { lastGroupUnread = fgu; lastGroupCount = fgc; groupKnown = true; }
+                if (fn != null || fc != null) lastSyncAt = System.currentTimeMillis();
                 for (OnData l : LISTENERS) l.onData(fn, fnu, fc, fcu);
             });
         }, "msg-watch").start();

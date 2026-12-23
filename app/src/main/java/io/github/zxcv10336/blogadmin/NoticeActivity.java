@@ -76,6 +76,7 @@ public class NoticeActivity extends BaseActivity {
             Comments.saveNotices(new ArrayList<>(), 0);
             paint();
             MsgWatch.kick();
+            io.github.zxcv10336.blogadmin.U.toast(NoticeActivity.this, "已全部标为已读");
             Comments.noticeRead("", new Comments.DoneCb() {
                 @Override public void ok() { }
                 @Override public void fail(String message) { io.github.zxcv10336.blogadmin.U.toast(NoticeActivity.this, message); }
@@ -143,7 +144,10 @@ public class NoticeActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         // 从详情页、审稿页回来，或者停在这一页时又来了通知：进来就重拉一遍
-        if (Account.loggedIn()) load();
+        if (!Account.loggedIn()) return;
+        // 轮询刚同步过、手上又有缓存，就别再来一遍；没缓存时无论如何要拉
+        if (data != null && System.currentTimeMillis() - MsgWatch.lastSyncAt() < 4000) return;
+        load();
     }
 
     private void paint() {

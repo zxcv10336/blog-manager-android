@@ -33,6 +33,7 @@ public class GroupListActivity extends BaseActivity {
     private TextView empty;
     private final List<Comments.Group> data = new ArrayList<>();
     private Adapter adapter;
+    private androidx.swiperefreshlayout.widget.SwipeRefreshLayout swipe;
 
     public static void open(android.content.Context ctx) {
         ctx.startActivity(new Intent(ctx, GroupListActivity.class));
@@ -52,6 +53,9 @@ public class GroupListActivity extends BaseActivity {
         empty = findViewById(R.id.gl_empty);
         TextView newBtn = findViewById(R.id.gl_new);
         newBtn.setVisibility(View.VISIBLE);
+        swipe = findViewById(R.id.gl_swipe);
+        swipe.setOnRefreshListener(this::load);
+        swipe.setColorSchemeColors(0xFF2F6BFF);
 
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new Adapter();
@@ -80,6 +84,7 @@ public class GroupListActivity extends BaseActivity {
         if (data.isEmpty()) state.setText("读取中…");
         Comments.groupList(new Comments.GroupListCb() {
             @Override public void ok(List<Comments.Group> groups, int unread) {
+                if (swipe != null) swipe.setRefreshing(false);
                 data.clear();
                 data.addAll(groups);
                 adapter.notifyDataSetChanged();
@@ -88,6 +93,7 @@ public class GroupListActivity extends BaseActivity {
             }
 
             @Override public void fail(String message) {
+                if (swipe != null) swipe.setRefreshing(false);
                 state.setText("读取失败：" + message);
                 empty.setVisibility(data.isEmpty() ? View.VISIBLE : View.GONE);
                 empty.setText("读取失败\n" + message);

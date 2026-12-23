@@ -46,6 +46,7 @@
     <LinearLayout
         android:id="@+id/dm_notice_card"
         android:layout_width="match_parent"
+        android:foreground="?attr/selectableItemBackground"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginTop="2dp"
@@ -124,6 +125,7 @@
     <LinearLayout
         android:id="@+id/dm_group_card"
         android:layout_width="match_parent"
+        android:foreground="?attr/selectableItemBackground"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
