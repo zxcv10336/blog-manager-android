@@ -7,6 +7,9 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 分享卡片：把一篇文章画成一张能直接发出去的图，而不是一段「标题 + 链接」。
  *
@@ -103,30 +106,44 @@ public final class ShareCard {
             c.drawText(stamp, W - PAD - p.measureText(stamp), PAD + 44, p);
         }
 
-        // 标题：最多 4 行，76 号
-        float y = PAD + 44 + 150;
+        // 先把标题和摘要折好行，再按总高度把这一块在版心里垂直居中：
+        // 短文章不会挤在上半页、下半页空一大片。
         Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
         tp.setColor(ink);
         tp.setTextSize(76f);
         tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         String safeTitle = title == null || title.trim().isEmpty() ? "无题" : title.trim();
-        int lines = drawWrapped(c, safeTitle, tp, PAD, y, W - PAD * 2, 108f, 4);
+        List<String> titleLines = wrap(safeTitle, tp, W - PAD * 2, 4);
+
+        Paint ep = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ep.setColor(soft);
+        ep.setTextSize(36f);
+        ep.setTypeface(Typeface.DEFAULT);
+        String body = clean(excerpt);
+        List<String> bodyLines = body.isEmpty()
+                ? new ArrayList<>() : wrap(body, ep, W - PAD * 2, 5);
+
+        float titleH = titleLines.size() * 108f;
+        float blockH = titleH + 62f + (bodyLines.isEmpty() ? 0 : 78f + bodyLines.size() * 60f);
+        float top = PAD + 190f;           // 顶部站点行之下
+        float bottom = H - PAD - 150f;     // 底部署名之上
+        float y = top + Math.max(0f, (bottom - top - blockH) / 2f);
+
+        for (int i = 0; i < titleLines.size(); i++) {
+            c.drawText(titleLines.get(i), PAD, y + i * 108f, tp);
+        }
 
         // 标题下的朱红短线
-        float lineY = y + (lines - 1) * 108f + 62f;
+        float lineY = y + titleH + 14f;
         Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
         bar.setColor(hint);
         c.drawRoundRect(new RectF(PAD, lineY, PAD + 132, lineY + 6), 3, 3, bar);
 
-        // 摘要：最多 4 行，36 号
-        float ey = lineY + 78f;
-        String body = clean(excerpt);
-        if (!body.isEmpty()) {
-            Paint ep = new Paint(Paint.ANTI_ALIAS_FLAG);
-            ep.setColor(soft);
-            ep.setTextSize(36f);
-            ep.setTypeface(Typeface.DEFAULT);
-            drawWrapped(c, body, ep, PAD, ey, W - PAD * 2, 60f, 4);
+        if (!bodyLines.isEmpty()) {
+            float ey = lineY + 78f;
+            for (int i = 0; i < bodyLines.size(); i++) {
+                c.drawText(bodyLines.get(i), PAD, ey + i * 60f, ep);
+            }
         }
 
         // 底部：作者 · 域名，右侧印章
@@ -168,45 +185,39 @@ public final class ShareCard {
         return bmp;
     }
 
-    /** 逐字换行，返回实际行数；超出行数补省略号。 */
-    private static int drawWrapped(Canvas c, String text, Paint p, float x, float y,
-                                   float maxWidth, float lineHeight, int maxLines) {
+    /** 逐字折行，最多 maxLines 行，最后一行超长补省略号。 */
+    private static List<String> wrap(String text, Paint p, float maxWidth, int maxLines) {
+        List<String> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
-        int used = 0;
-        float cy = y;
         for (int i = 0; i < text.length(); i++) {
             char ch = text.charAt(i);
             if (ch == '\n') {
-                if (used + 1 >= maxLines) {
-                    c.drawText(ellipsize(line.toString(), p, maxWidth), x, cy, p);
-                    return used + 1;
-                }
-                c.drawText(line.toString(), x, cy, p);
+                out.add(line.toString());
                 line.setLength(0);
-                used++;
-                cy += lineHeight;
+                if (out.size() >= maxLines) break;
                 continue;
             }
             String next = line.toString() + ch;
             if (p.measureText(next) > maxWidth && line.length() > 0) {
-                if (used + 1 >= maxLines) {
-                    c.drawText(ellipsize(line.toString(), p, maxWidth), x, cy, p);
-                    return used + 1;
-                }
-                c.drawText(line.toString(), x, cy, p);
+                out.add(line.toString());
                 line.setLength(0);
-                used++;
-                cy += lineHeight;
+                if (out.size() >= maxLines) {
+                    // 已经满了：把多出来的字并回最后一行，交给下面截断
+                    line.append(ch);
+                    break;
+                }
                 line.append(ch);
             } else {
                 line.append(ch);
             }
         }
-        if (line.length() > 0 && used < maxLines) {
-            c.drawText(line.toString(), x, cy, p);
-            used++;
+        if (out.size() < maxLines && line.length() > 0) out.add(line.toString());
+        if (out.size() > maxLines) out = new ArrayList<>(out.subList(0, maxLines));
+        if (!out.isEmpty()) {
+            int last = out.size() - 1;
+            out.set(last, ellipsize(out.get(last), p, maxWidth));
         }
-        return Math.max(1, used);
+        return out;
     }
 
     private static String ellipsize(String text, Paint p, float maxWidth) {
@@ -214,7 +225,7 @@ public final class ShareCard {
         while (t.length() > 1 && p.measureText(t + "…") > maxWidth) {
             t = t.substring(0, t.length() - 1);
         }
-        return t + "…";
+        return p.measureText(text) > maxWidth ? t + "…" : text;
     }
 
     /** 正文转摘要：去掉 Markdown 记号、图片、代码块，压空白，取前 95 字。 */
