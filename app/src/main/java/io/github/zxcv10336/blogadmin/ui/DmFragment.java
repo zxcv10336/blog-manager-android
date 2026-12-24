@@ -340,6 +340,7 @@ public class DmFragment extends Fragment {
         gone.add(n.id);
         n.read = true;
         Prefs().addReadNotice(n.id);
+        io.github.zxcv10336.blogadmin.Inbox.dropNoticeFromElsewhere(n.id, n.createdAt);
         if (noticeUnread > 0) noticeUnread--;
         if (notices != null && notices.isEmpty()) noticeUnread = 0;
         Comments.saveNotices(notices == null ? new java.util.ArrayList<>() : notices, noticeUnread);

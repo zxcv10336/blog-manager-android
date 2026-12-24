@@ -781,16 +781,47 @@ public final class Comments {
                 n.excerpt = o.optString("e", "");
                 n.createdAt = o.optLong("t2", 0L);
                 n.read = o.optBoolean("r", false);
+                if (n.read || n.id.isEmpty()) continue;
                 snap.items.add(n);
             }
+            // 旧版本可能把已读的一起存过：这里再按本地已读集合过一遍
+            java.util.Set<String> gone = readGone();
+            snap.items.removeIf(x -> gone.contains(x.id));
+            if (snap.unread > snap.items.size()) snap.unread = snap.items.size();
         } catch (Exception ignored) {
         }
         return snap;
     }
 
+    /** 本地记下的「点过哪些通知」；拿不到就当空集，不让它打断流程。 */
+    private static java.util.Set<String> readGone() {
+        try {
+            return Prefs.get(App.ctx()).readNotices();
+        } catch (Throwable t) {
+            return new java.util.HashSet<>();
+        }
+    }
+
+    /**
+     * 存通知快照。只存「还没点开的」：服务端标了已读的、本地记过点过的都剔掉。
+     *
+     * 快照是给界面开场铺底用的，如果连已读的一起存，冷启动先把已读的铺出来、
+     * 网络回来之前就一直挂着，看起来就是「看过的通知不消失」。未读数同理，按剔完的算。
+     */
     public static void saveNotices(List<Notice> items, int unread) {
+        List<Notice> kept = new ArrayList<>();
+        java.util.Set<String> gone = readGone();
+        if (items != null) {
+            for (Notice n : items) {
+                if (n == null || n.id.isEmpty()) continue;
+                if (n.read || gone.contains(n.id)) continue;
+                kept.add(n);
+            }
+        }
+        int unreadNow = Math.min(unread, kept.size());
+        if (kept.isEmpty() && unreadNow > 0) unreadNow = 0;
         JSONArray arr = new JSONArray();
-        for (Notice n : items) {
+        for (Notice n : kept) {
             JSONObject o = new JSONObject();
             try {
                 o.put("id", n.id).put("k", n.kind).put("p", n.page).put("c", n.commentId)
@@ -803,7 +834,7 @@ public final class Comments {
         }
         JSONObject j = new JSONObject();
         try {
-            j.put("u", unread).put("t", System.currentTimeMillis()).put("i", arr);
+            j.put("u", unreadNow).put("t", System.currentTimeMillis()).put("i", arr);
         } catch (Exception ignored) {
         }
         Cache.put("notices", j.toString());

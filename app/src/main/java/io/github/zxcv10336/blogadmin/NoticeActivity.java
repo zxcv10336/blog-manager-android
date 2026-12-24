@@ -73,14 +73,13 @@ public class NoticeActivity extends BaseActivity {
             }
             unread = 0;
             Prefs.get(NoticeActivity.this).saveReadNotices(gone);
+            // 首页胶囊是另一份栈：这里不摘，点开过的通知还会在胶囊里挂着
+            Inbox.dropAllNoticesFromElsewhere();
             Comments.saveNotices(new ArrayList<>(), 0);
             paint();
             MsgWatch.kick();
             io.github.zxcv10336.blogadmin.U.toast(NoticeActivity.this, "已全部标为已读");
-            Comments.noticeRead("", new Comments.DoneCb() {
-                @Override public void ok() { }
-                @Override public void fail(String message) { io.github.zxcv10336.blogadmin.U.toast(NoticeActivity.this, message); }
-            });
+            markRead("", 0);
         });
 
         Account.init(this);
@@ -160,21 +159,35 @@ public class NoticeActivity extends BaseActivity {
         readAll.setVisibility(unread > 0 && n > 0 ? View.VISIBLE : View.GONE);
     }
 
+    /** 标已读：失败就重试两次。本地已经摘掉了，界面不用等它，但服务端得标上，网页端和别的设备才不会一直红点。 */
+    private void markRead(final String id, final int attempt) {
+        Comments.noticeRead(id, new Comments.DoneCb() {
+            @Override public void ok() { }
+            @Override public void fail(String message) {
+                if (attempt >= 2) {
+                    if (id.isEmpty()) io.github.zxcv10336.blogadmin.U.toast(NoticeActivity.this, "已全部标为已读，服务端稍后会跟上");
+                    return;
+                }
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    if (!isFinishing()) markRead(id, attempt + 1);
+                }, 1500);
+            }
+        });
+    }
+
     /** 点一条：先从本地摘掉，再去后端标已读，最后按类型跳页面。 */
     private void openNotice(Comments.Notice x) {
         if (data != null) data.remove(x);
         gone.add(x.id);
         x.read = true;
         Prefs.get(NoticeActivity.this).addReadNotice(x.id);
+        Inbox.dropNoticeFromElsewhere(x.id, x.createdAt);
         if (unread > 0) unread--;
         if (data != null && data.isEmpty()) unread = 0;
         Comments.saveNotices(data == null ? new ArrayList<>() : data, unread);
         paint();
         MsgWatch.kick();
-        Comments.noticeRead(x.id, new Comments.DoneCb() {
-            @Override public void ok() { }
-            @Override public void fail(String message) { }
-        });
+        markRead(x.id, 0);
         NoticeRouter.open(this, x);
     }
 }

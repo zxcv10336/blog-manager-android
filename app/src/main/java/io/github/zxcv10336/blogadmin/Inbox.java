@@ -183,16 +183,64 @@ public final class Inbox {
         drop(e.key);
         SEEN.put(e.key, e.at);
         saveSeen();
-        // 通知类在服务端也标掉，消息页的未读数才对得上
+        // 通知类在服务端也标掉，消息页的未读数才对得上；标不上的重试两次，别让网页端一直红着
         if (e.key.startsWith("notice:") && !e.key.equals("notice:")) {
-            Comments.noticeRead(e.key.substring(7), new Comments.DoneCb() {
-                @Override public void ok() {
-                }
-
-                @Override public void fail(String message) {
-                }
-            });
+            markRead(e.key.substring(7), 0);
         }
+    }
+
+    private static void markRead(final String id, final int attempt) {
+        Comments.noticeRead(id, new Comments.DoneCb() {
+            @Override public void ok() {
+            }
+
+            @Override public void fail(String message) {
+                if (attempt >= 2) return;
+                MAIN.postDelayed(() -> markRead(id, attempt + 1), 1500);
+            }
+        });
+    }
+
+    /**
+     * 别处把一条通知看过了（通知页、消息页点开的那条）：本地栈里也摘掉并记账。
+     *
+     * 这两个页面只调了服务端标已读，没管首页胶囊这一栈，结果胶囊里点开过的通知
+     * 还会挂着，看起来就是「看过的通知不消失」。记账用 now 和这条时间取大，
+     * 同一条通知之后被重新推下来也不会再冒头。
+     */
+    public static void dropNoticeFromElsewhere(String noticeId, long at) {
+        if (noticeId == null || noticeId.isEmpty()) return;
+        String key = "notice:" + noticeId;
+        ensure();
+        drop(key);
+        long seenAt = Math.max(at, System.currentTimeMillis());
+        synchronized (Inbox.class) {
+            SEEN.put(key, seenAt);
+            saveSeen();
+        }
+    }
+
+    /** 通知页点了「全部已读」：本地栈里的通知类一次摘干净，服务端那边由调用方统一标。 */
+    public static void dropAllNoticesFromElsewhere() {
+        ensure();
+        java.util.List<Ev> all;
+        synchronized (Inbox.class) {
+            all = new ArrayList<>(LIST);
+            long now = System.currentTimeMillis();
+            for (Ev e : all) if (e.key.startsWith("notice:")) SEEN.put(e.key, Math.max(e.at, now));
+            saveSeen();
+        }
+        boolean changed = false;
+        synchronized (Inbox.class) {
+            for (int i = LIST.size() - 1; i >= 0; i--) {
+                if (LIST.get(i).key.startsWith("notice:")) {
+                    LIST.remove(i);
+                    changed = true;
+                }
+            }
+            if (changed) save();
+        }
+        if (changed) notifyWatch();
     }
 
     /** 一次清空：本地全记已点掉，服务端未读一起标掉。 */
