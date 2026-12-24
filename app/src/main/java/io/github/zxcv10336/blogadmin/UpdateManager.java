@@ -181,6 +181,13 @@ public final class UpdateManager {
             } catch (Exception e) {
                 err = "网络异常：" + e.getMessage();
             }
+            if (info != null) {
+                app.getSharedPreferences("update", Context.MODE_PRIVATE).edit()
+                        .putString("remote_version", info.version)
+                        .putLong("remote_when", System.currentTimeMillis())
+                        .putString("remote_repo", REPO_NAME)
+                        .apply();
+            }
             final Info fi = info;
             final String fe = err;
             MAIN.post(() -> {
@@ -193,6 +200,24 @@ public final class UpdateManager {
                 }
             });
         }, "update-check").start();
+    }
+
+    /** 上一次成功查到的远端版本（离线也能看，用于设置页那行字）。 */
+    public static String remoteVersion(Context c) {
+        return c.getSharedPreferences("update", Context.MODE_PRIVATE).getString("remote_version", "");
+    }
+
+    public static long remoteWhen(Context c) {
+        return c.getSharedPreferences("update", Context.MODE_PRIVATE).getLong("remote_when", 0L);
+    }
+
+    /** 上次查到的是哪个仓库，用来一眼看出"是不是查错了渠道"。 */
+    public static String remoteRepo(Context c) {
+        return c.getSharedPreferences("update", Context.MODE_PRIVATE).getString("remote_repo", "");
+    }
+
+    public static boolean isNewer(String remote, String local) {
+        return compareVersion(remote, local) > 0;
     }
 
     /** 启动时静默检查，6 小时内只查一次，避免每次冷启动都打 API。 */
@@ -248,17 +273,17 @@ public final class UpdateManager {
             list.add(new Source("github", "自用", info.url, false));
             return list;
         }
+        // 站点自托管的同一份去后端包：国内比 GitHub 直链快一个数量级。
+        // 大小对不上就跳过，宁可慢一点也不装错包。
         String owner = BuildConfig.UPDATE_OWNER;
-        String repo = REPO_NAME;
-        if (repo.endsWith(".github.io")) {
-            String base = BuildConfig.DEFAULT_SITE == null ? "" : BuildConfig.DEFAULT_SITE.trim();
-            while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
-            if (base.isEmpty()) base = "https://" + owner + ".github.io";
-            list.add(new Source("site", "站点", base + SITE_APK_PATH, true));
-            String cdn = "/gh/" + owner + "/" + repo + "@main/source/downloads/BlogManager-latest.apk";
-            list.add(new Source("jsdelivr", "jsDelivr", "https://cdn.jsdelivr.net" + cdn, true));
-            list.add(new Source("fastly", "jsDelivr·Fastly", "https://fastly.jsdelivr.net" + cdn, true));
-        }
+        String site = BuildConfig.DEFAULT_SITE == null ? "" : BuildConfig.DEFAULT_SITE.trim();
+        while (site.endsWith("/")) site = site.substring(0, site.length() - 1);
+        if (site.isEmpty()) site = "https://" + owner + ".github.io";
+        list.add(new Source("site", "站点", site + SITE_APK_PATH, true));
+        String cdn = "/gh/" + owner + "/" + BuildConfig.UPDATE_REPO
+                + "@main/source/downloads/BlogManager-latest.apk";
+        list.add(new Source("jsdelivr", "jsDelivr", "https://cdn.jsdelivr.net" + cdn, true));
+        list.add(new Source("fastly", "jsDelivr·Fastly", "https://fastly.jsdelivr.net" + cdn, true));
         list.add(new Source("github", "GitHub", info.url, false));
         for (String p : PROXIES) {
             String host = p.replace("https://", "").replace("/", "");

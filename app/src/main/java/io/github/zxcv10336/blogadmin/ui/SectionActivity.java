@@ -199,7 +199,7 @@ public class SectionActivity extends BaseActivity {
         addRow(privacy, "网络诊断", "DNS · 443 · HTTPS", v -> netDiag(), false);
 
         LinearLayout about = addGroup("关于");
-        addRow(about, "检查更新", "v" + BuildConfig.VERSION_NAME, v -> checkUpdate(), true);
+        addRow(about, "检查更新", updateNow(), v -> checkUpdate(), true);
         crashValue = addRow(about, "崩溃日志", Crash.summary(this), v -> showCrash(), true);
         addRow(about, "开源仓库", "", v -> openRepo(), false);
     }
@@ -320,6 +320,28 @@ public class SectionActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
+    private void toast(String t) {
+        android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * 「检查更新」右边那行字要说清三件事：本机装的哪版、上次查到的远端是哪版、什么时候查的。
+     * 老版本只写本机版本，看着像"停留在旧版"分不清是没更新还是没查过。
+     */
+    private String updateNow() {
+        String local = BuildConfig.VERSION_NAME;
+        String remote = UpdateManager.remoteVersion(this);
+        String line = "本机 v" + local;
+        if (remote.isEmpty()) return line + " · 还没查过远端";
+        boolean newer = UpdateManager.isNewer(remote, local);
+        long when = UpdateManager.remoteWhen(this);
+        String t = when <= 0 ? "" : new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA)
+                .format(new java.util.Date(when));
+        line = newer ? "可更新到 v" + remote : "本机 v" + local + "（远端 v" + remote + "）";
+        if (!t.isEmpty()) line += " · " + t;
+        return line;
+    }
+
     private void checkUpdate() {
         AppDialog.sheet(SectionActivity.this, "检查更新", "正在问 GitHub 要最新版本…",
                 new String[]{"知道了"}, -1, i -> {});
@@ -329,12 +351,13 @@ public class SectionActivity extends BaseActivity {
             }
 
             @Override public void onLatest() {
-                Toast.makeText(SectionActivity.this, "已经是最新版 v" + BuildConfig.VERSION_NAME,
-                        Toast.LENGTH_SHORT).show();
+                toast("已经是最新版 v" + BuildConfig.VERSION_NAME);
+                paint();
             }
 
             @Override public void onError(String message) {
-                Toast.makeText(SectionActivity.this, "检查失败：" + message, Toast.LENGTH_SHORT).show();
+                toast("检查失败：" + message);
+                paint();
             }
         });
     }
