@@ -192,6 +192,8 @@ public class MeFragment extends Fragment {
             // 博主切到读者视角：投稿出现，管理入口收起
             addSection("读者");
             addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), true);
+            addRow("离线文章", "自己存下来的正文，没网也能读", v ->
+                startActivity(new Intent(requireContext(), io.github.zxcv10336.blogadmin.OfflineActivity.class)), false);
             addRow("我的群聊", "建房、拉人、群里的消息都在这里", v ->
                     io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()), false);
             addRow("评论", "收到的回复（含历史）和发出去的评论", v ->
@@ -208,6 +210,8 @@ public class MeFragment extends Fragment {
 
         addSection("我的");
         addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), true);
+            addRow("离线文章", "自己存下来的正文，没网也能读", v ->
+                startActivity(new Intent(requireContext(), io.github.zxcv10336.blogadmin.OfflineActivity.class)), false);
         addRow("我的群聊", "建房、拉人、群里的消息都在这里", v ->
                 io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()), false);
         addRow("评论", "收到的回复（含历史）和发出去的评论", v ->

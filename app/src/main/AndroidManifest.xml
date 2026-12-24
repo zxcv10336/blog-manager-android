@@ -184,6 +184,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".OfflineActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".BackendsActivity"
             android:exported="false" />
 

@@ -149,6 +149,8 @@ public class SectionActivity extends BaseActivity {
                 startActivity(new Intent(this, io.github.zxcv10336.blogadmin.DownloadsActivity.class)), true);
         addRow(data, "阅读足迹", countOf(p.readHistory(), "篇"), v ->
                 startActivity(new Intent(this, io.github.zxcv10336.blogadmin.HistoryActivity.class)), true);
+        addRow(data, "离线文章", countOfOffline(), v ->
+                startActivity(new Intent(this, io.github.zxcv10336.blogadmin.OfflineActivity.class)), true);
         addRow(data, "清理缓存", Cache.sizeText(Cache.size()), v -> clearCache(), false);
 
         LinearLayout call = addGroup("通知与通话");
@@ -251,6 +253,12 @@ public class SectionActivity extends BaseActivity {
         } catch (Exception e) {
             Toast.makeText(this, UpdateManager.REPO_URL, Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** 离线那本册子有几篇，设置页上顺手给个数。 */
+    private String countOfOffline() {
+        int n = io.github.zxcv10336.blogadmin.Offline.list(this).size();
+        return n == 0 ? "还没存" : n + " 篇";
     }
 
     /** 一组设置：小标题 + 一张玻璃卡，返回这张卡让 addRow 往里塞。 */

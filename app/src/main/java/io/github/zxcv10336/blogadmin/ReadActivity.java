@@ -20,6 +20,7 @@ import com.google.android.material.button.MaterialButton;
 
 import java.io.File;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -72,6 +73,10 @@ public class ReadActivity extends BaseActivity {
     /** 缓存先画一遍、网络再刷一遍，别把提示条插两次。 */
     private boolean posTipShown = false;
 
+    // 离线：自己存的正文，没网也能读
+    private List<String> curTags = new java.util.ArrayList<>();
+    private boolean offlineOnly = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -121,7 +126,32 @@ public class ReadActivity extends BaseActivity {
                 Prefs.get(this).setCommentAnon(on));
         commentSend.setOnClickListener(v -> sendComment());
 
-        load();
+        offlineOnly = getIntent().getBooleanExtra("offline", false);
+        if (offlineOnly) {
+            Offline.Item off = Offline.load(this, path);
+            if (off != null && !off.body.isEmpty()) {
+                meta.setText("离线 · " + (off.date == null ? "" : off.date));
+                bind(off.title, off.date, off.tags, off.body);
+                U.toast(this, "读的是离线保存的那份");
+            } else {
+                offlineOnly = false;
+                load();
+            }
+        } else {
+            load();
+        }
+    }
+
+    /** 菜单里「离线保存」的标题跟着状态走：存过就写「已离线」。 */
+    @Override
+    public boolean onPrepareOptionsMenu(android.view.Menu menu) {
+        MenuItem it = menu.findItem(R.id.action_offline);
+        if (it != null) {
+            boolean site = path.startsWith("/");
+            it.setVisible(!site);
+            it.setTitle(Offline.has(this, path) ? "已离线（点此移除）" : "离线保存");
+        }
+        return super.onPrepareOptionsMenu(menu);
     }
 
 
@@ -506,6 +536,10 @@ public class ReadActivity extends BaseActivity {
             sharePost();
             return true;
         }
+        if (item.getItemId() == R.id.action_offline) {
+            toggleOffline();
+            return true;
+        }
         if (item.getItemId() == R.id.action_edit) {
             openEdit();
             return true;
@@ -718,6 +752,32 @@ public class ReadActivity extends BaseActivity {
         if (root instanceof LinearLayout) ((LinearLayout) root).addView(voiceBar);
     }
 
+    /** 存 / 取消离线：正文已经渲染出来才存，避免存下空壳。 */
+    private void toggleOffline() {
+        if (path.isEmpty() || path.startsWith("/")) return;
+        if (Offline.has(this, path)) {
+            Offline.remove(this, path);
+            invalidateOptionsMenu();
+            U.toast(this, "已从离线里移除");
+            return;
+        }
+        final String body = voiceBody;
+        if (body == null || body.trim().isEmpty()) {
+            U.toast(this, "正文还没读出来，稍等一下再存");
+            return;
+        }
+        final String t = titleView.getText() == null ? "" : titleView.getText().toString();
+        final String dt = date == null ? "" : date;
+        final List<String> tg = new ArrayList<>(curTags);
+        new Thread(() -> {
+            boolean ok = Offline.save(this, path, t, dt, tg, body);
+            U.ui(() -> {
+                invalidateOptionsMenu();
+                U.toast(ReadActivity.this, ok ? "已存到离线，没网也能读" : "存不下，检查下存储空间");
+            });
+        }, "offline-save").start();
+    }
+
     private void openEdit() {
         if (path.isEmpty()) return;
         edited = true;
@@ -784,6 +844,12 @@ public class ReadActivity extends BaseActivity {
             } catch (Exception e) {
                 U.ui(() -> {
                     // 有上次缓存就留着让人继续读，别一断网就把页面关掉
+                    Offline.Item off = Offline.load(this, path);
+                    if (off != null && !off.body.isEmpty()) {
+                        bind(off.title, off.date, off.tags, off.body);
+                        U.toast(this, "网络不通，读的是离线保存的那份");
+                        return;
+                    }
                     if (cachedShown[0]) {
                         U.toast(this, "网络读取失败，正在看上次缓存的内容");
                     } else {
@@ -869,7 +935,9 @@ public class ReadActivity extends BaseActivity {
         countView();
 
         firstTag = (tags == null || tags.isEmpty() || tags.get(0) == null) ? "" : tags.get(0);
+        curTags = tags == null ? new java.util.ArrayList<>() : new ArrayList<>(tags);
         voiceBody = bodyText;
+        invalidateOptionsMenu();
         Md.render(this, body, bodyText, App.siteBase());
         restorePos();
     }

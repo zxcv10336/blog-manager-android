@@ -10,6 +10,10 @@
         android:title="分享"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/action_offline"
+        android:title="离线保存"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_edit"
         android:title="修改"
         app:showAsAction="ifRoom" />
