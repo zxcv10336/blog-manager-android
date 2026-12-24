@@ -67,6 +67,7 @@ public class NoticeActivity extends BaseActivity {
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new MsgFeedAdapter(this::openNotice, null);
         adapter.showHeads = false;   // 这一页整页都是通知，不再需要分栏标题
+        adapter.groupByDay = true;   // 改成按天分段：今天 / 昨天 / 最近七天 / 更早
         list.setAdapter(adapter);
         ScrollGate.attach(list);
         padBottom(list);

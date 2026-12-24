@@ -14,6 +14,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
     public void onCreate() {
         super.onCreate();
         I = this;
+        // 崩了要留下现场：装在最前面，之后任何线程的未捕获异常都能记一笔
+        Crash.install();
         // 日夜模式在建任何界面之前定下来，避免开屏先闪一下白底
         androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(Prefs.get(this).nightMode());
         Account.init(this);

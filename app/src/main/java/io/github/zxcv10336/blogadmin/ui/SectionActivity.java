@@ -18,6 +18,7 @@ import io.github.zxcv10336.blogadmin.Cache;
 import io.github.zxcv10336.blogadmin.CallService;
 import io.github.zxcv10336.blogadmin.BackendsActivity;
 import io.github.zxcv10336.blogadmin.CommentsAdminActivity;
+import io.github.zxcv10336.blogadmin.Crash;
 import io.github.zxcv10336.blogadmin.FontActivity;
 import io.github.zxcv10336.blogadmin.FriendsActivity;
 import io.github.zxcv10336.blogadmin.Prefs;
@@ -36,6 +37,9 @@ import io.github.zxcv10336.blogadmin.UsersActivity;
  * 每个二级页只放自己那一组选项，不再把三组挤在一个长列表里。
  */
 public class SectionActivity extends BaseActivity {
+
+    /** 「崩溃日志」那一行右边的摘要，清空之后要就地把文字换掉 */
+    private TextView crashValue;
 
     public static final String EXTRA = "section";
     public static final String SITE = "site";
@@ -196,6 +200,7 @@ public class SectionActivity extends BaseActivity {
 
         LinearLayout about = addGroup("关于");
         addRow(about, "检查更新", "v" + BuildConfig.VERSION_NAME, v -> checkUpdate(), true);
+        crashValue = addRow(about, "崩溃日志", Crash.summary(this), v -> showCrash(), true);
         addRow(about, "开源仓库", "", v -> openRepo(), false);
     }
 
@@ -335,7 +340,7 @@ public class SectionActivity extends BaseActivity {
         });
     }
 
-private void addRow(LinearLayout card, String title, String value, View.OnClickListener click, boolean divider) {
+private TextView addRow(LinearLayout card, String title, String value, View.OnClickListener click, boolean divider) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -360,8 +365,10 @@ private void addRow(LinearLayout card, String title, String value, View.OnClickL
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         // 右边先写当前值（现在用的主题、占用多少、版本号），再看箭头
+        TextView nowView = null;
         if (value != null && !value.isEmpty()) {
             TextView now = new TextView(this);
+            nowView = now;
             now.setText(value);
             now.setTextSize(11.5f);
             now.setTextColor(Skin.inkFaint(this));
@@ -388,6 +395,35 @@ private void addRow(LinearLayout card, String title, String value, View.OnClickL
             lp.leftMargin = dp(16);
             card.addView(line, lp);
         }
+        return nowView;
+    }
+
+    /** 崩溃现场：看全文、复制、清空。这里不做花哨排版，能看清堆栈最要紧。 */
+    private void showCrash() {
+        final String text = Crash.text(this);
+        if (text == null || text.isEmpty()) {
+            Toast.makeText(this, "还没有崩溃记录，最近没崩过", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
+                .setTitle("最近一次崩溃（共 " + Crash.count(this) + " 份）")
+                .setMessage(text)
+                .setPositiveButton("复制", (d, w) -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                            getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", text));
+                    }
+                    Toast.makeText(this, "已复制，可以直接贴给我看", Toast.LENGTH_SHORT).show();
+                })
+                .setNeutralButton("清空", (d, w) -> {
+                    Crash.clear(this);
+                    if (crashValue != null) crashValue.setText("暂无记录");
+                    Toast.makeText(this, "已清空", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("关闭", null)
+                .create();
+        dlg.show();
     }
 
     private int dp(float v) {
