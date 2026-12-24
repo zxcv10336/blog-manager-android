@@ -73,6 +73,7 @@ public class ReadTrailActivity extends BaseActivity {
         if (isFinishing() || list == null) return;
         List<ReadTrail.Item> items = ReadTrail.list(this);
         list.removeAllViews();
+        list.addView(statCard(items));
         if (items.isEmpty()) {
             state.setText("");
             TextView tip = new TextView(this);
@@ -88,6 +89,75 @@ public class ReadTrailActivity extends BaseActivity {
         for (ReadTrail.Item it : items) if (!it.done()) reading++;
         state.setText("共 " + items.size() + " 篇 · 在读 " + reading + " 篇 · 长按可移除单篇");
         for (ReadTrail.Item it : items) list.addView(row(it));
+    }
+
+    /** 顶上的账本：本周读了多久、累计几篇几次、连着读了多少天。 */
+    private View statCard(List<ReadTrail.Item> items) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_glass_field);
+        int p = dp(14);
+        card.setPadding(p, dp(13), p, dp(13));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(12);
+        card.setLayoutParams(lp);
+
+        TextView cap = new TextView(this);
+        cap.setText("阅读账本");
+        cap.setTextSize(10.5f);
+        cap.setTextColor(Skin.inkFaint(this));
+        cap.setLetterSpacing(0.12f);
+        card.addView(cap);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rlp.topMargin = dp(8);
+        row.setLayoutParams(rlp);
+        addStatCol(row, fmt(ReadTrail.weekSeconds(this)), "近七天");
+        addStatCol(row, ReadTrail.sessions(this) + " 次", "打开文章");
+        addStatCol(row, ReadTrail.streak(this) + " 天", "连续阅读");
+        card.addView(row);
+
+        TextView today = new TextView(this);
+        long t = ReadTrail.todaySeconds(this);
+        today.setText(t <= 0 ? "今天还没读" : "今天已读 " + fmt(t));
+        today.setTextSize(11f);
+        today.setTextColor(Skin.inkSoft(this));
+        today.setPadding(0, dp(9), 0, 0);
+        card.addView(today);
+        return card;
+    }
+
+    private void addStatCol(LinearLayout row, String big, String label) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView n = new TextView(this);
+        n.setText(big);
+        n.setTextSize(17f);
+        n.setTextColor(Skin.ink(this));
+        col.addView(n);
+        TextView l = new TextView(this);
+        l.setText(label);
+        l.setTextSize(10.5f);
+        l.setTextColor(Skin.inkFaint(this));
+        l.setPadding(0, dp(3), 0, 0);
+        col.addView(l);
+        row.addView(col);
+    }
+
+    private static String fmt(long sec) {
+        if (sec <= 0) return "—";
+        long min = sec / 60;
+        if (min < 1) return "不到 1 分";
+        if (min < 60) return min + " 分钟";
+        long h = min / 60;
+        long m = min % 60;
+        return m == 0 ? h + " 小时" : h + " 小时 " + m + " 分";
     }
 
     private View row(final ReadTrail.Item it) {

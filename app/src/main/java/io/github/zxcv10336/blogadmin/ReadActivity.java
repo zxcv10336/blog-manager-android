@@ -68,6 +68,8 @@ public class ReadActivity extends BaseActivity {
     // 续读：按文章记住滚到哪儿了，下次进来接着看，不用重新翻
     private androidx.core.widget.NestedScrollView scroller;
     private float posSaved = -1f;
+    private long readStart = 0L;       // 本次停留起点，用来记阅读时长
+    private boolean sessionCounted = false;
     /** 跳转动画期间不记位置，否则会把中途那一下当成「读到这儿」。 */
     private boolean posQuiet = false;
     /** 缓存先画一遍、网络再刷一遍，别把提示条插两次。 */
@@ -171,6 +173,11 @@ public class ReadActivity extends BaseActivity {
             float r = posSaved >= 0f ? posSaved : posStore().getFloat(posKey(), 0f);
             ReadTrail.note(this, path, title, r);
         }
+        // 本次停留算进阅读账本；被来电或跳转打断也算，按实际秒数记
+        if (readStart > 0L) {
+            ReadTrail.addSeconds(this, (System.currentTimeMillis() - readStart) / 1000L);
+            readStart = 0L;
+        }
     }
 
     @Override
@@ -185,6 +192,12 @@ public class ReadActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        readStart = System.currentTimeMillis();
+        if (!sessionCounted) {
+            sessionCounted = true;
+            ReadTrail.countSession(this);
+            ReadTrail.prune(this);
+        }
         if (edited) {
             edited = false;
             load();

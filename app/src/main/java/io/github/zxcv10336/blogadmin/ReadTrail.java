@@ -117,4 +117,92 @@ public final class ReadTrail {
         }
         sp(c).edit().putString(KEY, arr.toString()).apply();
     }
+
+    // ---------------- 阅读账本：今天读了多久、连着读了多少天 ----------------
+
+    private static final String K_SESSIONS = "sessions";
+
+    private static String dayKey(long ms) {
+        return "sec_" + new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.CHINA)
+                .format(new java.util.Date(ms));
+    }
+
+    /** 这次在文章页待了多少秒：单次超过 2 小时按 2 小时算，防止挂在后台虚增。 */
+    public static void addSeconds(Context c, long seconds) {
+        if (seconds < 3) return;
+        long s = Math.min(seconds, 7200);
+        SharedPreferences sp = sp(c);
+        String k = dayKey(System.currentTimeMillis());
+        sp.edit().putLong(k, sp.getLong(k, 0) + s).apply();
+    }
+
+    public static void countSession(Context c) {
+        SharedPreferences sp = sp(c);
+        sp.edit().putInt(K_SESSIONS, sp.getInt(K_SESSIONS, 0) + 1).apply();
+    }
+
+    public static int sessions(Context c) {
+        return sp(c).getInt(K_SESSIONS, 0);
+    }
+
+    public static long todaySeconds(Context c) {
+        return sp(c).getLong(dayKey(System.currentTimeMillis()), 0);
+    }
+
+    /** 近 7 天（含今天）的阅读秒数。 */
+    public static long weekSeconds(Context c) {
+        SharedPreferences sp = sp(c);
+        long sum = 0;
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 7; i++) sum += sp.getLong(dayKey(now - i * 86_400_000L), 0);
+        return sum;
+    }
+
+    public static long totalSeconds(Context c) {
+        long sum = 0;
+        for (java.util.Map.Entry<String, ?> e : sp(c).getAll().entrySet()) {
+            if (e.getKey().startsWith("sec_") && e.getValue() instanceof Long) sum += (Long) e.getValue();
+        }
+        return sum;
+    }
+
+    /** 连续阅读天数：从今天往回数，一天读过 1 分钟以上就算。今天还没读则从昨天起算。 */
+    public static int streak(Context c) {
+        SharedPreferences sp = sp(c);
+        long now = System.currentTimeMillis();
+        int days = 0;
+        boolean first = true;
+        for (int i = 0; i < 400; i++) {
+            long sec = sp.getLong(dayKey(now - i * 86_400_000L), 0);
+            if (sec >= 60) {
+                days++;
+            } else if (first) {
+                // 今天还没读也不算断：继续看昨天
+            } else {
+                break;
+            }
+            first = false;
+        }
+        return days;
+    }
+
+    /** 顺手清掉 120 天前的日账，别让偏好文件无限长。 */
+    public static void prune(Context c) {
+        SharedPreferences sp = sp(c);
+        long cut = System.currentTimeMillis() - 120 * 86_400_000L;
+        SharedPreferences.Editor ed = null;
+        for (String k : new java.util.ArrayList<>(sp.getAll().keySet())) {
+            if (!k.startsWith("sec_")) continue;
+            try {
+                java.util.Date d = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.CHINA)
+                        .parse(k.substring(4));
+                if (d != null && d.getTime() < cut) {
+                    if (ed == null) ed = sp.edit();
+                    ed.remove(k);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        if (ed != null) ed.apply();
+    }
 }
