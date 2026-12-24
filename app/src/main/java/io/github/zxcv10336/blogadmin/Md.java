@@ -832,11 +832,17 @@ public final class Md {
             return;
         }
         if (openInApp(ctx, url)) return;
-        try {
-            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            ctx.startActivity(i);
-        } catch (Exception ignored) {
-        }
+        // 到这里还没定下来：先探一次类型，是文件就在软件内下，是网页才交出去
+        DownloadKit.tryInternal(ctx, url, () -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                if (!(ctx instanceof android.app.Activity)) {
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                }
+                ctx.startActivity(i);
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     /** 同一站点下的链接不再跳浏览器，直接开阅读页。 */

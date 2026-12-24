@@ -234,6 +234,7 @@ public final class DownloadKit {
         }
         notifyChanged();
         POOL.submit(() -> run(app, url));
+        DownloadService.ensure(app);
     }
 
     /** 暂停：线程读到标志后退出，已下的字节留在 .part 里，下次续传。 */
@@ -539,6 +540,61 @@ public final class DownloadKit {
                     .build();
             nm.notify(t.url.hashCode(), n);
         } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * 外链兜底：没有扩展名的下载地址（/releases/assets/123、?id=45 这类）
+     * 先发一个 Range: bytes=0-0 探一次 Content-Type，是文件就在软件内下，是网页才交给浏览器。
+     * 这样「下载」这一步永远不落到系统下载器或浏览器手里。
+     */
+    public static void tryInternal(Context ctx, String url, Runnable elseOpen) {
+        if (ctx == null || url == null || url.isEmpty()) return;
+        final Context app = ctx.getApplicationContext();
+        if (isFile(url)) {
+            start(ctx, url, nameOf(url, "附件"));
+            U.toast(ctx, "已在软件内开始下载，可在「我的 → 下载管理」里看");
+            return;
+        }
+        POOL.submit(() -> {
+            boolean file = probeFile(url);
+            UI.post(() -> {
+                if (file) {
+                    start(app, url, nameOf(url, "附件"));
+                    U.toast(app, "已在软件内开始下载，可在「我的 → 下载管理」里看");
+                } else if (elseOpen != null) {
+                    elseOpen.run();
+                }
+            });
+        });
+    }
+
+    private static boolean probeFile(String url) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(4500);
+            c.setReadTimeout(4500);
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("Range", "bytes=0-0");
+            c.setRequestProperty("Accept-Encoding", "identity");
+            c.setRequestProperty("User-Agent", "BlogAdmin/" + BuildConfig.VERSION_NAME);
+            int code = c.getResponseCode();
+            if (code != 200 && code != 206) return false;
+            String cd = c.getHeaderField("Content-Disposition");
+            if (cd != null && cd.toLowerCase(Locale.ROOT).contains("attachment")) return true;
+            String ct = c.getContentType();
+            if (ct == null) return false;
+            ct = ct.toLowerCase(Locale.ROOT).trim();
+            if (ct.startsWith("text/") || ct.contains("html") || ct.contains("json")
+                    || ct.contains("javascript") || ct.contains("xml")) return false;
+            return ct.startsWith("application/") || ct.startsWith("audio/")
+                    || ct.startsWith("video/") || ct.startsWith("font/")
+                    || ct.startsWith("binary/") || ct.startsWith("multipart/");
+        } catch (Exception e) {
+            return false;
+        } finally {
+            close(c);
         }
     }
 
