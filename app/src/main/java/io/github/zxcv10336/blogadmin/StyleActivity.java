@@ -20,14 +20,16 @@ public class StyleActivity extends BaseActivity {
 
     private LinearLayout box;
 
-    private static final String[] THEME_KEYS = {Skin.THEME_ZHU, Skin.THEME_JADE, Skin.THEME_INDIGO};
-    private static final String[] THEME_NAMES = {"云蓝", "薄荷", "暮紫"};
+    private static final String[] THEME_KEYS = {Skin.THEME_ZHU, Skin.THEME_JADE,
+            Skin.THEME_INDIGO, Skin.THEME_FROST};
+    private static final String[] THEME_NAMES = {"云蓝", "薄荷", "暮紫", "磨砂"};
     private static final String[] THEME_DESC = {
             "电光蓝主色，默认的一套",
             "青绿主色，安静一点",
-            "紫调主色，偏夜航"
+            "紫调主色，偏夜航",
+            "冷雾底 + 半透白玻璃，卡片最透、白边最亮"
     };
-    private static final int[] THEME_DOTS = {0xFF2F6BFF, 0xFF0EA394, 0xFF6C5CE7};
+    private static final int[] THEME_DOTS = {0xFF2F6BFF, 0xFF0EA394, 0xFF6C5CE7, 0xFF2C7BE5};
 
     private static final int[] MODE_VALUES = {
             AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
@@ -58,7 +60,7 @@ public class StyleActivity extends BaseActivity {
     private void paint() {
         box.removeAllViews();
 
-        addLabel("预置主题", "只换主色，纸底与墨色不动");
+        addLabel("预置主题", "前三套只换主色；磨砂连玻璃面与底雾一起换");
         String cur = Prefs.get(this).uiTheme();
         for (int i = 0; i < THEME_KEYS.length; i++) {
             final String key = THEME_KEYS[i];

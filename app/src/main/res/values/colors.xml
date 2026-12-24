@@ -64,4 +64,18 @@
     <color name="card_top_a">#2F6BFF</color>
     <color name="card_top_b">#12B5A5</color>
     <color name="ambient_base">#F4F6FB</color>
+    <!-- 磨砂主题：冷蓝主色 + 半透白玻璃面 + 白亮描边 + 冷雾底 -->
+    <color name="brand_frost">#2C7BE5</color>
+    <color name="brand_frost_dark">#17519E</color>
+    <color name="brand_frost_soft">#E7F1FE</color>
+    <color name="brand_frost_tint">#C6DDFB</color>
+    <color name="frost_glass_card">#B3FFFFFF</color>
+    <color name="frost_glass_card_deep">#5CFFFFFF</color>
+    <color name="frost_glass_gloss">#5EFFFFFF</color>
+    <color name="frost_hairline">#B8FFFFFF</color>
+    <color name="frost_ambient_base">#E8EEF9</color>
+    <color name="frost_ambient_sky">#4A8AC8FF</color>
+    <color name="frost_ambient_a">#5A5FA8FF</color>
+    <color name="frost_ambient_b">#463FC0F0</color>
+    <color name="frost_ambient_c">#3A8FA8F2</color>
 </resources>

@@ -16,6 +16,8 @@ public final class Skin {
     public static final String THEME_ZHU = "zhu";
     public static final String THEME_JADE = "jade";
     public static final String THEME_INDIGO = "indigo";
+    /** 磨砂：冷雾底 + 半透白玻璃 + 白亮描边。换的不只是主色，整层玻璃面都换。 */
+    public static final String THEME_FROST = "frost";
 
     private Skin() {
     }
@@ -23,6 +25,7 @@ public final class Skin {
     public static int themeRes(String name) {
         if (THEME_JADE.equals(name)) return R.style.Theme_BlogAdmin_Jade;
         if (THEME_INDIGO.equals(name)) return R.style.Theme_BlogAdmin_Indigo;
+        if (THEME_FROST.equals(name)) return R.style.Theme_BlogAdmin_Frosted;
         return R.style.Theme_BlogAdmin;
     }
 

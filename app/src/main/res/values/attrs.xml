@@ -11,4 +11,14 @@
     <attr name="cInkFaint" format="color" />
     <attr name="cLine" format="color" />
     <attr name="cOnBrand" format="color" />
+    <!-- 玻璃面与底雾：磨砂主题整层换皮靠这几个属性，默认值等同原 @color 常量 -->
+    <attr name="cGlassCard" format="color" />
+    <attr name="cGlassCardDeep" format="color" />
+    <attr name="cGlassGloss" format="color" />
+    <attr name="cHairline" format="color" />
+    <attr name="cAmbientBase" format="color" />
+    <attr name="cAmbientSky" format="color" />
+    <attr name="cAmbientA" format="color" />
+    <attr name="cAmbientB" format="color" />
+    <attr name="cAmbientC" format="color" />
 </resources>

@@ -55,4 +55,14 @@
     <color name="ambient_b">#331F9E92</color>
     <color name="ambient_c">#2E6C5BE0</color>
     <color name="ambient_base">#0B0F16</color>
+    <!-- 磨砂主题 · 夜：深蓝雾 + 冷调半透黑玻璃，白边压到三成 -->
+    <color name="frost_glass_card">#8A1A2231</color>
+    <color name="frost_glass_card_deep">#4A111825</color>
+    <color name="frost_glass_gloss">#1FFFFFFF</color>
+    <color name="frost_hairline">#33FFFFFF</color>
+    <color name="frost_ambient_base">#06090F</color>
+    <color name="frost_ambient_sky">#33507FD6</color>
+    <color name="frost_ambient_a">#384C6FD8</color>
+    <color name="frost_ambient_b">#2E2F7FA0</color>
+    <color name="frost_ambient_c">#2E5E5AD8</color>
 </resources>

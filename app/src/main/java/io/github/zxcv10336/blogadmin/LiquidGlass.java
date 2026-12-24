@@ -42,6 +42,8 @@ public final class LiquidGlass extends Drawable {
     private final Context app;
     private final float density;
     final boolean night;
+    /** 磨砂主题：白雾更浓、色散收掉、描边更亮 —— 磨砂要的是「雾」，不是「镜片彩边」。 */
+    final boolean frost;
     private final int mode;
 
     private final Paint blur = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
@@ -64,9 +66,10 @@ public final class LiquidGlass extends Drawable {
         this.app = ctx.getApplicationContext();
         this.density = ctx.getResources().getDisplayMetrics().density;
         this.night = Skin.night(ctx);
+        this.frost = Skin.THEME_FROST.equals(Prefs.get(ctx).uiTheme());
         this.mode = mode;
         blur.setFilterBitmap(true);
-        chroma.setAlpha(mode == LENS ? 0 : 46);
+        chroma.setAlpha(mode == LENS ? 0 : (frost ? 12 : 46));
         chroma.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(Math.max(1f, density * 1.1f));
@@ -130,11 +133,11 @@ public final class LiquidGlass extends Drawable {
             vTop = night ? 0x2EFFFFFF : 0x66FFFFFF;
             vBottom = night ? 0x14FFFFFF : 0x33FFFFFF;
         } else if (mode == CARD) {
-            vTop = night ? 0x8A141A26 : 0x8AFFFFFF;
-            vBottom = night ? 0x5910151F : 0x4DFFFFFF;
+            vTop = night ? (frost ? 0xA6141A26 : 0x8A141A26) : (frost ? 0xD9FFFFFF : 0x8AFFFFFF);
+            vBottom = night ? (frost ? 0x7A10151F : 0x5910151F) : (frost ? 0xB8FFFFFF : 0x4DFFFFFF);
         } else {
-            vTop = night ? 0xB31B2230 : 0xB8FFFFFF;
-            vBottom = night ? 0x8C10151F : 0x8CFFFFFF;
+            vTop = night ? (frost ? 0xC71B2230 : 0xB31B2230) : (frost ? 0xE6FFFFFF : 0xB8FFFFFF);
+            vBottom = night ? (frost ? 0xA610151F : 0x8C10151F) : (frost ? 0xC7FFFFFF : 0x8CFFFFFF);
         }
         veil.setShader(new LinearGradient(box.left, box.top, box.left, box.bottom,
                 vTop, vBottom, Shader.TileMode.CLAMP));
@@ -168,14 +171,16 @@ public final class LiquidGlass extends Drawable {
         // 5. 顶部高光
         gloss.setShader(new RadialGradient(box.left + box.width() * 0.22f, box.top - box.height() * 0.12f,
                 Math.max(box.width(), box.height()) * 0.72f,
-                night ? 0x1FFFFFFF : 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                night ? (frost ? 0x2EFFFFFF : 0x1FFFFFFF) : (frost ? 0x80FFFFFF : 0x66FFFFFF),
+                0x00FFFFFF, Shader.TileMode.CLAMP));
         canvas.drawRect(box, gloss);
         canvas.restoreToCount(save);
 
         // 6. 描边：上白下暗，厚度感
         rim.setShader(new LinearGradient(box.left, box.top, box.left, box.bottom,
-                night ? 0x66FFFFFF : 0xB3FFFFFF,
-                night ? 0x14FFFFFF : 0x33FFFFFF, Shader.TileMode.CLAMP));
+                night ? (frost ? 0x8CFFFFFF : 0x66FFFFFF) : (frost ? 0xE6FFFFFF : 0xB3FFFFFF),
+                night ? (frost ? 0x1FFFFFFF : 0x14FFFFFF) : (frost ? 0x4DFFFFFF : 0x33FFFFFF),
+                Shader.TileMode.CLAMP));
         float inset = Math.max(0.5f, density * 0.55f);
         RectF edge = new RectF(box);
         edge.inset(inset, inset);

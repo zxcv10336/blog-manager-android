@@ -5,8 +5,8 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="@color/glass_card"
-                android:endColor="@color/glass_card_deep" />
+                android:startColor="?attr/cGlassCard"
+                android:endColor="?attr/cGlassCardDeep" />
         </shape>
     </item>
     <item android:gravity="bottom" android:height="1dp">
@@ -14,8 +14,8 @@
             <gradient
                 android:angle="0"
                 android:startColor="@color/brand_tint"
-                android:centerColor="@color/hairline"
-                android:endColor="@color/hairline" />
+                android:centerColor="?attr/cHairline"
+                android:endColor="?attr/cHairline" />
         </shape>
     </item>
 </layer-list>

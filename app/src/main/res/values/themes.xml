@@ -36,6 +36,15 @@
         <item name="cInkFaint">@color/ink_faint</item>
         <item name="cLine">@color/line</item>
         <item name="cOnBrand">@color/on_brand</item>
+        <item name="cGlassCard">@color/glass_card</item>
+        <item name="cGlassCardDeep">@color/glass_card_deep</item>
+        <item name="cGlassGloss">@color/glass_gloss</item>
+        <item name="cHairline">@color/hairline</item>
+        <item name="cAmbientBase">@color/ambient_base</item>
+        <item name="cAmbientSky">@color/ambient_sky</item>
+        <item name="cAmbientA">@color/ambient_a</item>
+        <item name="cAmbientB">@color/ambient_b</item>
+        <item name="cAmbientC">@color/ambient_c</item>
 
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.BlogAdmin.Dialog</item>
         <item name="android:windowAnimationStyle">@style/AnimFade</item>
@@ -150,5 +159,25 @@
         <item name="android:activityOpenExitAnimation">@anim/act_exit</item>
         <item name="android:activityCloseEnterAnimation">@anim/act_back_enter</item>
         <item name="android:activityCloseExitAnimation">@anim/act_back_exit</item>
+    </style>
+
+    <!-- 磨砂：冷雾底 + 半透白玻璃 + 白亮描边，四套里最透的一套 -->
+    <style name="Theme.BlogAdmin.Frosted" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_frost</item>
+        <item name="colorPrimaryContainer">@color/brand_frost_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_frost_dark</item>
+        <item name="cBrand">@color/brand_frost</item>
+        <item name="cBrandDeep">@color/brand_frost_dark</item>
+        <item name="cBrandSoft">@color/brand_frost_soft</item>
+        <item name="cBrandTint">@color/brand_frost_tint</item>
+        <item name="cGlassCard">@color/frost_glass_card</item>
+        <item name="cGlassCardDeep">@color/frost_glass_card_deep</item>
+        <item name="cGlassGloss">@color/frost_glass_gloss</item>
+        <item name="cHairline">@color/frost_hairline</item>
+        <item name="cAmbientBase">@color/frost_ambient_base</item>
+        <item name="cAmbientSky">@color/frost_ambient_sky</item>
+        <item name="cAmbientA">@color/frost_ambient_a</item>
+        <item name="cAmbientB">@color/frost_ambient_b</item>
+        <item name="cAmbientC">@color/frost_ambient_c</item>
     </style>
 </resources>
