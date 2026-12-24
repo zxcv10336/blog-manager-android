@@ -36,6 +36,31 @@ public class MainActivity extends BaseActivity {
     private static final int TAB_DM = 1;
     private static final int TAB_ME = 2;
 
+    /** 文章之外的三个 tab 是否已经挂上（延迟挂载，省首屏时间）。 */
+    private boolean restTabsAdded;
+    private final Runnable restTabs = new Runnable() {
+        @Override public void run() {
+            if (restTabsAdded || isFinishing() || isDestroyed()) return;
+            restTabsAdded = true;
+            try {
+                getSupportFragmentManager().beginTransaction()
+                        .add(R.id.container, momentsFragment, "moments").hide(momentsFragment)
+                        .add(R.id.container, dmFragment, "dm").hide(dmFragment)
+                        .add(R.id.container, meFragment, "me").hide(meFragment)
+                        .commitAllowingStateLoss();
+            } catch (Throwable ignored) {
+            }
+        }
+    };
+
+    /** 要切 tab 了，先把还没挂的三个补上，免得 show() 一个不在 FragmentManager 里的对象。 */
+    private void flushTabs() {
+        if (restTabsAdded) return;
+        View c = findViewById(R.id.container);
+        if (c != null) c.removeCallbacks(restTabs);
+        restTabs.run();
+    }
+
     private PostsFragment postsFragment;
     private MomentsFragment momentsFragment;
     /** 首页顶部三段：0 文章、1 精选、2 动态。 */
@@ -178,13 +203,14 @@ public class MainActivity extends BaseActivity {
         momentsFragment = new MomentsFragment();
         meFragment = new MeFragment();
 
+        // 首屏只挂文章。四个一起 add，等于冷启动时同时建三张列表、同时发三路请求，
+        // 首帧要等它们，点开 App 会先白一下。另外三个等第一帧画完再挂。
         getSupportFragmentManager().beginTransaction()
                 .add(R.id.container, postsFragment, "posts")
-                .add(R.id.container, momentsFragment, "moments").hide(momentsFragment)
-                .add(R.id.container, dmFragment, "dm").hide(dmFragment)
-                .add(R.id.container, meFragment, "me").hide(meFragment)
                 .commit();
         shown = postsFragment;
+        View container = findViewById(R.id.container);
+        if (container != null) container.postDelayed(restTabs, 220);
         Account.watch(accountWatcher);
         paintNav();
         glassBar = GlassBar.install(this);
@@ -223,6 +249,7 @@ public class MainActivity extends BaseActivity {
 
     /** 「我的」里点消息时直接落在消息页签。 */
     private void openFromIntent(Intent intent) {
+        flushTabs();
         if (intent == null) return;
         int t = intent.getIntExtra("tab", -1);
         if (t == TAB_DM) switchTab(TAB_DM);
@@ -348,6 +375,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void switchTab(int next) {
+        flushTabs();
         // 点底栏「文章」= 回到文章模块，动态页收起来
         if (next == TAB_POSTS && feed != FEED_POSTS) {
             feed = FEED_POSTS;

@@ -80,7 +80,7 @@ public final class MsgWatch {
         @Override public void run() {
             if (!running) return;
             poll();
-            MAIN.postDelayed(this, PERIOD);
+            MAIN.postDelayed(this, App.foreground() ? 8_000L : PERIOD);
         }
     };
 

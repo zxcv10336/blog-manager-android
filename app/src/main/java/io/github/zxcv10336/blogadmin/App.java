@@ -21,6 +21,9 @@ public class App extends Application implements Application.ActivityLifecycleCal
         // 归属地查询放到开屏 8 秒后：别和首屏那几个请求抢连接，冷启动能快一截
         new android.os.Handler(android.os.Looper.getMainLooper())
                 .postDelayed(Comments::warmGeo, 8000);
+        // 冷启动先把桌面角标对上：上次退出时还有几条未读，图标上就该显示几
+        new android.os.Handler(android.os.Looper.getMainLooper())
+                .postDelayed(() -> Badge.refresh(this), 2200);
         // 后台来电默认关着：先做一次性关停，再把上一版留下的那条常驻通知收掉
         Prefs.get(this).migrateCallRingOff();
         final boolean ring = Prefs.get(this).callRing();

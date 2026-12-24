@@ -101,7 +101,8 @@ public final class Notify {
             });
             pollDm();
             pollGroup();
-            MAIN.postDelayed(this, INTERVAL);
+            // 前台时快一点，角标和胶囊能跟上；退到后台就回到 25 秒，别白耗电
+            MAIN.postDelayed(this, App.foreground() ? 10_000L : INTERVAL);
         }
     };
 

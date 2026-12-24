@@ -71,7 +71,6 @@ public final class Pics {
     public static void load(final ImageView view, final String url, final float radiusDp) {
         if (url == null || url.isEmpty()) return;
         ensureDisk(view.getContext());
-        view.setTag(url);
         String key = url + "@" + radiusDp;
         Bitmap done = ROUNDED.get(key);
         if (done != null) {
@@ -85,7 +84,9 @@ public final class Pics {
             view.setImageBitmap(r);
             return;
         }
+        // 换图时先清掉上一张，别让旧图在新图到达前冒充（所以 tag 要在判断之后再写）
         if (!url.equals(view.getTag())) view.setImageDrawable(null);
+        view.setTag(url);
         final boolean owner;
         synchronized (WAIT) {
             java.util.ArrayList<ImageView> q = WAIT.get(url);
@@ -99,6 +100,8 @@ public final class Pics {
             q.add(view);
         }
         if (!owner) return;
+        // 采样宽度在提交任务时就定下来：等到后台线程再读 view.getWidth() 可能已经是 0
+        final int wantPx = targetPx(view);
         POOL.execute(() -> {
             Bitmap bmp = null;
             try {
@@ -106,7 +109,7 @@ public final class Pics {
                 try (Response res = CLIENT.newCall(req).execute()) {
                     byte[] data = res.body() == null ? null : res.body().bytes();
                     if (data != null && data.length > 0) {
-                        bmp = BitmapFactory.decodeByteArray(data, 0, data.length);
+                        bmp = decodeFit(data, wantPx);
                     }
                 }
                 if (bmp != null) CACHE.put(url, bmp);
@@ -158,6 +161,45 @@ public final class Pics {
                 if (bm != null) CACHE.put(url, bm);
                 return bm;
             }
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 这张图最终要塞进多宽的格子：控件宽度优先，没量到时按屏宽六成估。 */
+    private static int targetPx(ImageView v) {
+        int w = v.getWidth();
+        if (w <= 0) {
+            android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp != null && lp.width > 0) w = lp.width;
+        }
+        if (w <= 0) {
+            w = (int) (v.getResources().getDisplayMetrics().widthPixels * 0.62f);
+        }
+        return Math.max(180, w);
+    }
+
+    /**
+     * 按目标宽度采样解码。
+     * 以前不管多大都整张解出来：1080×1440 的照片一次占 6 MB，圆角再复制一份，
+     * 列表滚两屏就开始 GC，表现就是「滑一下卡一下」。采样到格子大小之后同样一张只占 0.4 MB 左右。
+     */
+    private static Bitmap decodeFit(byte[] data, int wantPx) {
+        BitmapFactory.Options bound = new BitmapFactory.Options();
+        bound.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(data, 0, data.length, bound);
+        int sample = 1;
+        if (bound.outWidth > 0) {
+            // 缩到「不小于目标的七成」为止：1080 宽的图在 680 的格子里取 2，
+            // 540 宽铺回去肉眼看不出差别，内存却只有四分之一。
+            while (bound.outWidth / (sample * 2) >= wantPx * 0.7 && sample < 8) sample *= 2;
+        }
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inSampleSize = sample;
+        // 说说配图都是照片，RGB_565 够用，内存再省一半
+        opts.inPreferredConfig = Bitmap.Config.RGB_565;
+        try {
+            return BitmapFactory.decodeByteArray(data, 0, data.length, opts);
         } catch (Throwable t) {
             return null;
         }

@@ -308,6 +308,13 @@ public final class Inbox {
     }
 
     private static void notifyWatch() {
+        // 角标跟着数据走：没有界面在听的时候也要更新（退到后台时桌面图标同样该变）
+        MAIN.post(() -> {
+            try {
+                Badge.sync(App.ctx(), unread());
+            } catch (Throwable ignored) {
+            }
+        });
         final ArrayList<Runnable> copy;
         synchronized (WATCH) {
             copy = new ArrayList<>(WATCH);

@@ -64,6 +64,10 @@ public final class Prefs {
 
     public String downloads() { return sp.getString("dl_list", "[]"); }
 
+    /** 桌面图标角标：默认开，靠一条最低优先级的静默通知把未读数顶到图标上。 */
+    public boolean badge() { return sp.getBoolean("icon_badge", true); }
+    public void saveBadge(boolean on) { sp.edit().putBoolean("icon_badge", on).apply(); }
+
     public void saveDownloads(String json) {
         sp.edit().putString("dl_list", json == null ? "[]" : json).apply();
     }

@@ -12,6 +12,7 @@ import android.widget.Toast;
 import com.google.android.material.appbar.MaterialToolbar;
 
 import io.github.zxcv10336.blogadmin.Account;
+import io.github.zxcv10336.blogadmin.Badge;
 import io.github.zxcv10336.blogadmin.BuildConfig;
 import io.github.zxcv10336.blogadmin.Cache;
 import io.github.zxcv10336.blogadmin.CallService;
@@ -158,6 +159,13 @@ public class SectionActivity extends BaseActivity {
             p.setAmbientAlert(on);
             Toast.makeText(this, on ? "已开启：首页胶囊来新消息会响一声、振一下"
                     : "已关闭：只有画面上的脉冲，不出声", Toast.LENGTH_SHORT).show();
+        });
+        addSwitchRow(call, "桌面图标角标", p.badge(), on -> {
+            p.saveBadge(on);
+            Badge.refresh(this);
+            Toast.makeText(this, on
+                    ? "已开启：桌面图标右上角显示未读数（能不能显示取决于桌面，小米、华为、OPPO、vivo 一般支持）"
+                    : "已关闭：桌面不再显示未读数字", Toast.LENGTH_LONG).show();
         });
         addSwitchRow(call, "后台收语音来电", p.callRing(), on -> {
             p.setCallRing(on);
