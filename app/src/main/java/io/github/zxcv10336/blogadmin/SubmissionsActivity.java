@@ -31,7 +31,8 @@ public class SubmissionsActivity extends SubmitActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
 
         Account.init(this);
-        if (!Account.canModerate()) {
+        // 审稿只归博主：编辑能管评论，但不能替博主放稿上线
+        if (!Account.canManageSite()) {
             Toast.makeText(this, "只有博主能审稿", Toast.LENGTH_SHORT).show();
             finish();
             return;

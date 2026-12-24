@@ -101,8 +101,13 @@ public class SectionActivity extends BaseActivity {
                     startActivity(new Intent(this, io.github.zxcv10336.blogadmin.MomentManageActivity.class)), true);
             addRow(content, "评论管理", "", v ->
                     startActivity(new Intent(this, CommentsAdminActivity.class)), true);
-            addRow(content, "投稿审核", "", v ->
-                    startActivity(new Intent(this, SubmissionsActivity.class)), false);
+            // 审稿是博主的活：后端 submitreview 也硬校验 admin，这里先不给出入口
+            if (boss) {
+                addRow(content, "投稿审核", "", v ->
+                        startActivity(new Intent(this, SubmissionsActivity.class)), true);
+            }
+            addRow(content, "写稿投稿", "编辑与读者都能写，交博主审", v ->
+                    startActivity(new Intent(this, io.github.zxcv10336.blogadmin.SubmitActivity.class)), false);
 
             LinearLayout community = addGroup("社区");
             addRow(community, "注册用户", "", v ->
