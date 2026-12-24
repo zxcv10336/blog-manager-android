@@ -193,7 +193,7 @@ public class MeFragment extends Fragment {
             addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), true);
             addRow("离线文章", "自己存下来的正文，没网也能读", v ->
                 startActivity(new Intent(requireContext(), io.github.zxcv10336.blogadmin.OfflineActivity.class)), false);
-            addRow("继续读", "读过的文章都在这儿，点一下落回上次那一段", v ->
+            addRow("阅读账本", "继续读的篇目 + 近七天时长、连续天数、12 周热力格", v ->
                 startActivity(new Intent(requireContext(), io.github.zxcv10336.blogadmin.ReadTrailActivity.class)), false);
             addRow("我的群聊", "建房、拉人、群里的消息都在这里", v ->
                     io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()), false);
@@ -213,7 +213,7 @@ public class MeFragment extends Fragment {
         addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), true);
             addRow("离线文章", "自己存下来的正文，没网也能读", v ->
                 startActivity(new Intent(requireContext(), io.github.zxcv10336.blogadmin.OfflineActivity.class)), false);
-            addRow("继续读", "读过的文章都在这儿，点一下落回上次那一段", v ->
+            addRow("阅读账本", "继续读的篇目 + 近七天时长、连续天数、12 周热力格", v ->
                 startActivity(new Intent(requireContext(), io.github.zxcv10336.blogadmin.ReadTrailActivity.class)), false);
         addRow("我的群聊", "建房、拉人、群里的消息都在这里", v ->
                 io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()), false);

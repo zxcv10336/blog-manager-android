@@ -188,6 +188,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ReadTrailActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".BackendsActivity"
             android:exported="false" />
 

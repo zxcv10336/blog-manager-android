@@ -44,14 +44,14 @@ public class ReadTrailActivity extends BaseActivity {
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         padTop(toolbar);
         padBottom(findViewById(R.id.scroll));
-        toolbar.setTitle("继续读");
+        toolbar.setTitle("阅读账本");
         toolbar.setNavigationOnClickListener(v -> finish());
         toolbar.getMenu().add(0, 1, 0, "清空记录")
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 1) {
                 new MaterialAlertDialogBuilder(this)
-                        .setMessage("清空全部阅读记录？正文和离线存档都不动，只是这张表不再显示。")
+                        .setMessage("清空全部阅读记录？（含账本时长与热力格）正文和离线存档都不动。")
                         .setNegativeButton("留着", null)
                         .setPositiveButton("清空", (d, w) -> {
                             ReadTrail.clear(this);
@@ -82,7 +82,7 @@ public class ReadTrailActivity extends BaseActivity {
         if (items.isEmpty()) {
             state.setText("");
             TextView tip = new TextView(this);
-            tip.setText("还没有读过的文章。\n在文章页往下翻一点再退出，这里就会记一笔，下次点开直接落回那一段。");
+            tip.setText("还没有读过的文章。\n在文章页往下翻一点再退出，这里就会记一笔：账本上有今日与近七天时长，下面按篇列出读到哪儿，点开直接落回那一段。");
             tip.setTextSize(12.5f);
             tip.setTextColor(Skin.inkSoft(this));
             tip.setLineSpacing(dp(5), 1f);
