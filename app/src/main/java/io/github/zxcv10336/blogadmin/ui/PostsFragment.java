@@ -241,6 +241,7 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
             }
         });
         list.setLayoutManager(new LinearLayoutManager(getContext()));
+        ScrollGate.attach(list);
         list.setAdapter(adapter);
         // 关掉增删/移动的默认动画和重复绘制缓存，滑动、刷新时不再出现拖影
         list.setItemAnimator(null);

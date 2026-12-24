@@ -83,6 +83,7 @@ public class DmFragment extends Fragment {
                 io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()));
 
         list.setLayoutManager(new LinearLayoutManager(getContext()));
+        ScrollGate.attach(list);
         adapter = new MsgFeedAdapter(this::openNotice,
                 t -> DmChatActivity.open(requireContext(), t.uid, t.name));
         list.setAdapter(adapter);

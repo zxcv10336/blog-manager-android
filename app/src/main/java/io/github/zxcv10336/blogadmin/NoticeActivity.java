@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
+import io.github.zxcv10336.blogadmin.ui.ScrollGate;
 import io.github.zxcv10336.blogadmin.ui.MsgFeedAdapter;
 
 /**
@@ -36,6 +37,11 @@ public class NoticeActivity extends BaseActivity {
     private int unread = 0;
     /** 这次打开 App 里已经点掉的通知，刷新回来也别再冒出来 */
     private final Set<String> gone = new HashSet<>();
+
+    /** 当前筛选：all / unread / comment / like / follow / audit */
+    private String filter = "all";
+    private final List<TextView> chips = new ArrayList<>();
+    private final java.util.HashMap<String, String> LABEL = new java.util.HashMap<>();
 
     public static void open(android.content.Context ctx) {
         ctx.startActivity(new android.content.Intent(ctx, NoticeActivity.class));
@@ -62,7 +68,9 @@ public class NoticeActivity extends BaseActivity {
         adapter = new MsgFeedAdapter(this::openNotice, null);
         adapter.showHeads = false;   // 这一页整页都是通知，不再需要分栏标题
         list.setAdapter(adapter);
+        ScrollGate.attach(list);
         padBottom(list);
+        buildChips();
 
         gone.addAll(Prefs.get(NoticeActivity.this).readNotices());
 
@@ -165,14 +173,116 @@ public class NoticeActivity extends BaseActivity {
         return out;
     }
 
+    /** 顶部筛选条：历史攒到一百多条之后，光靠时间倒序翻不动，得能按类型挑。 */
+    private void buildChips() {
+        android.widget.LinearLayout bar = findViewById(R.id.nt_filters);
+        if (bar == null) return;
+        bar.removeAllViews();
+        chips.clear();
+        String[][] defs = {
+                {"all", "全部"},
+                {"unread", "未读"},
+                {"comment", "评论"},
+                {"like", "赞与收藏"},
+                {"follow", "关注"},
+                {"audit", "审核"}
+        };
+        for (String[] d : defs) LABEL.put(d[0], d[1]);
+        for (String[] d : defs) {
+            TextView t = new TextView(this);
+            t.setText(d[1]);
+            t.setTextSize(12);
+            t.setGravity(android.view.Gravity.CENTER);
+            int ph = U.dp(this, 13), pv = U.dp(this, 7);
+            t.setPadding(ph, pv, ph, pv);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = U.dp(this, 8);
+            t.setLayoutParams(lp);
+            t.setTag(d[0]);
+            t.setOnClickListener(v -> {
+                filter = String.valueOf(v.getTag());
+                styleChips();
+                paint();
+            });
+            bar.addView(t);
+            chips.add(t);
+        }
+        styleChips();
+    }
+
+    private void styleChips() {
+        for (TextView t : chips) {
+            String key = String.valueOf(t.getTag());
+            boolean on = filter.equals(key);
+            // 「未读」那颗直接带数字，扫一眼就知道还剩几条没点
+            String label = LABEL.containsKey(key) ? LABEL.get(key) : key;
+            t.setText("unread".equals(key) && unread > 0 ? label + " " + unread : label);
+            t.setBackgroundResource(on ? R.drawable.bg_pill_brand : R.drawable.bg_glass_btn_outline);
+            t.setTextColor(on ? 0xFFFFFFFF : Skin.brand(this));
+        }
+    }
+
+    /** 一条通知归到哪一类：服务端的 kind 有十来种，界面上只分五类。 */
+    private static String family(String kind) {
+        String k = kind == null ? "" : kind;
+        switch (k) {
+            case "comment":
+            case "reply":
+            case "momcomment":
+            case "momreply":
+                return "comment";
+            case "like":
+            case "fav":
+                return "like";
+            case "follow":
+                return "follow";
+            case "review":
+            case "submit":
+                return "audit";
+            default:
+                return "all";
+        }
+    }
+
+    private List<Comments.Notice> filtered() {
+        List<Comments.Notice> out = new ArrayList<>();
+        if (data == null) return out;
+        for (Comments.Notice x : data) {
+            if ("all".equals(filter)) {
+                out.add(x);
+            } else if ("unread".equals(filter)) {
+                if (!x.read) out.add(x);
+            } else if (filter.equals(family(x.kind))) {
+                out.add(x);
+            }
+        }
+        return out;
+    }
+
     private void paint() {
         if (list == null) return;
-        adapter.set(data, null);
-        int n = data == null ? 0 : data.size();
-        state.setText(n == 0 ? "" : "共 " + n + " 条" + (unread > 0 ? " · " + unread + " 条未读" : " · 都看过了"));
+        final List<Comments.Notice> show = filtered();
+        adapter.set(show, null);
+        int total = data == null ? 0 : data.size();
+        int n = show.size();
+        if (total == 0) {
+            state.setText("");
+        } else if ("all".equals(filter)) {
+            state.setText("共 " + total + " 条" + (unread > 0 ? " · " + unread + " 条未读" : " · 都看过了"));
+        } else {
+            state.setText("筛出 " + n + " 条 · 账本共 " + total + " 条"
+                    + (unread > 0 ? " · " + unread + " 条未读" : ""));
+        }
         empty.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
-        if (n == 0) empty.setText("还没有通知\n有人评论、回复、点赞、关注你，或者投稿进来，都会出现在这里");
-        readAll.setVisibility(unread > 0 && n > 0 ? View.VISIBLE : View.GONE);
+        if (n == 0) {
+            empty.setText(total == 0
+                    ? "还没有通知\n有人评论、回复、点赞、关注你，或者投稿进来，都会出现在这里"
+                    : "这一类还没有通知\n点上面的「全部」回全账本");
+        }
+        readAll.setVisibility(unread > 0 && total > 0 ? View.VISIBLE : View.GONE);
+        styleChips();
     }
 
     /** 标已读：失败就重试两次。本地已经摘掉了，界面不用等它，但服务端得标上，网页端和别的设备才不会一直红点。 */

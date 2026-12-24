@@ -53,6 +53,7 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
         list.setHasFixedSize(true);
         list.setItemAnimator(null);
         list.setLayoutManager(new LinearLayoutManager(getContext()));
+        ScrollGate.attach(list);
         list.setAdapter(adapter);
         swipe.setColorSchemeColors(Skin.brand(requireContext()));
         swipe.setOnRefreshListener(() -> load(true));

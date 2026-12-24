@@ -51,6 +51,22 @@ public final class Pics {
 
     private static volatile boolean diskReady = false;
 
+    /** 列表在滑：新的图片请求先压着，停下再补。 */
+    private static volatile boolean SCROLLING = false;
+    private static final java.util.ArrayDeque<Runnable> DEFERRED = new java.util.ArrayDeque<>();
+    private static final int DEFERRED_MAX = 40;
+
+    /** 由 ScrollGate 在滚动状态变化时调用；多个列表共用一个计数，最后一个停下才恢复。 */
+    public static void setScrolling(boolean scrolling) {
+        SCROLLING = scrolling;
+        if (scrolling) return;
+        java.util.List<Runnable> run = new java.util.ArrayList<>();
+        synchronized (DEFERRED) {
+            while (!DEFERRED.isEmpty()) run.add(DEFERRED.poll());
+        }
+        for (Runnable r : run) r.run();
+    }
+
     /** 给网络图加一层磁盘缓存，翻回上一屏不必再下一遍。 */
     private static void ensureDisk(android.content.Context ctx) {
         if (diskReady || ctx == null) return;
@@ -87,6 +103,14 @@ public final class Pics {
         // 换图时先清掉上一张，别让旧图在新图到达前冒充（所以 tag 要在判断之后再写）
         if (!url.equals(view.getTag())) view.setImageDrawable(null);
         view.setTag(url);
+        // 列表正在快速滑动：先记下来，停下来再发。滑过去的图本来也没人看，白占带宽还拖慢滚动。
+        if (SCROLLING) {
+            synchronized (DEFERRED) {
+                if (DEFERRED.size() >= DEFERRED_MAX) DEFERRED.poll();
+                DEFERRED.add(() -> load(view, url, radiusDp));
+            }
+            return;
+        }
         final boolean owner;
         synchronized (WAIT) {
             java.util.ArrayList<ImageView> q = WAIT.get(url);

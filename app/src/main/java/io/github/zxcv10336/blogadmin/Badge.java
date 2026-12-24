@@ -60,11 +60,13 @@ public final class Badge {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pi = PendingIntent.getActivity(ctx, 0, i,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            // 角标一般只画得下两位数，超了就显示 99+
+            final String shown = count > 99 ? "99+" : String.valueOf(count);
             Notification n = new NotificationCompat.Builder(ctx, CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_notify_chat)
                     .setContentTitle("升卿")
-                    .setContentText(count + " 条未读")
-                    .setNumber(count)
+                    .setContentText(shown + " 条未读")
+                    .setNumber(Math.min(count, 99))
                     .setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL)
                     .setPriority(NotificationCompat.PRIORITY_MIN)
                     .setSilent(true)
