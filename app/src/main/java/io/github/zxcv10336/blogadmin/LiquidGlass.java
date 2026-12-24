@@ -72,7 +72,11 @@ public final class LiquidGlass extends Drawable {
         this.night = Skin.dark(ctx);
         String key = Prefs.get(ctx).uiTheme();
         this.frost = Skin.THEME_FROST.equals(key);
-        this.tone = Skin.THEME_JADE.equals(key) ? 1 : (Skin.THEME_INDIGO.equals(key) ? 2 : 0);
+        this.tone = Skin.THEME_JADE.equals(key) ? 1
+                : Skin.THEME_INDIGO.equals(key) ? 2
+                : Skin.THEME_SAND.equals(key) ? 3
+                : Skin.THEME_CELADON.equals(key) ? 4
+                : Skin.THEME_SUNSET.equals(key) ? 5 : 0;
         this.ink = Skin.THEME_BLACK.equals(key);
         this.mode = mode;
         blur.setFilterBitmap(true);
@@ -206,9 +210,21 @@ public final class LiquidGlass extends Drawable {
     }
 
     /** 往主题色里偏一点（磨砂不偏，它要的是纯白雾）。 */
+    /** 玻璃要偏向的那一支主题色；夜间用提亮过的值，暗底上才偏得出来。 */
+    private int toneColor() {
+        switch (tone) {
+            case 1: return 0x0EA394;
+            case 2: return night ? 0x8B7BF0 : 0x6C5CE7;
+            case 3: return night ? 0xD79A5C : 0xA8622E;
+            case 4: return night ? 0x6FB79F : 0x3F7F6C;
+            case 5: return night ? 0xEF7558 : 0xD9533C;
+            default: return 0;
+        }
+    }
+
     private int tone(int c) {
         if (tone == 0 || frost) return c;
-        int t = tone == 1 ? 0x0EA394 : 0x6C5CE7;
+        int t = toneColor();
         float amt = night ? 0.16f : 0.11f;
         int a = (c >>> 24) & 0xFF;
         int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;

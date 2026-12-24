@@ -211,6 +211,9 @@ public class SectionActivity extends BaseActivity {
         if (Skin.THEME_JADE.equals(key)) name = "薄荷";
         else if (Skin.THEME_INDIGO.equals(key)) name = "暮紫";
         else if (Skin.THEME_FROST.equals(key)) name = "磨砂";
+        else if (Skin.THEME_SAND.equals(key)) name = "暖沙";
+        else if (Skin.THEME_CELADON.equals(key)) name = "青瓷";
+        else if (Skin.THEME_SUNSET.equals(key)) name = "日落";
         else if (Skin.THEME_WHITE.equals(key)) name = "纯白";
         else if (Skin.THEME_BLACK.equals(key)) name = "纯黑";
         else name = "云蓝";

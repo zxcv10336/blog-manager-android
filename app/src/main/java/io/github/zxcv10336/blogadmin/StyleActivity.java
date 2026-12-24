@@ -21,13 +21,19 @@ public class StyleActivity extends BaseActivity {
     private LinearLayout box;
 
     private static final String[] THEME_KEYS = {Skin.THEME_ZHU, Skin.THEME_JADE,
-            Skin.THEME_INDIGO, Skin.THEME_FROST, Skin.THEME_WHITE, Skin.THEME_BLACK};
-    private static final String[] THEME_NAMES = {"云蓝", "薄荷", "暮紫", "磨砂", "纯白", "纯黑"};
+            Skin.THEME_INDIGO, Skin.THEME_FROST,
+            Skin.THEME_SAND, Skin.THEME_CELADON, Skin.THEME_SUNSET,
+            Skin.THEME_WHITE, Skin.THEME_BLACK};
+    private static final String[] THEME_NAMES = {"云蓝", "薄荷", "暮紫", "磨砂",
+            "暖沙", "青瓷", "日落", "纯白", "纯黑"};
     private static final String[] THEME_DESC = {
             "冷灰底 + 电光蓝雾，雾白玻璃",
             "青雾底 + 青白玻璃，清新一档",
             "淡紫雾底 + 紫白玻璃，偏夜航",
             "冷蓝雾 + 高透白玻璃，白边最亮",
+            "米黄底 + 暖棕，像旧信纸",
+            "灰青底 + 釉青，光在釉面上",
+            "暖粉底 + 珊瑚红，傍晚六点",
             "白到底：无雾、细灰边、近黑强调",
             "真黑底 + 深灰玻璃，夜里最省电"
     };
@@ -37,6 +43,9 @@ public class StyleActivity extends BaseActivity {
             {0xFFE8F5F1, 0xFFF7FFFC, 0xFF0EA394},
             {0xFFEEEBFA, 0xFFFBF8FF, 0xFF6C5CE7},
             {0xFFE8EEF9, 0xFFF0F4FC, 0xFF2C7BE5},
+            {0xFFF7F2E7, 0xFFFDFAF2, 0xFFA8622E},
+            {0xFFEAF1ED, 0xFFF8FCFA, 0xFF3F7F6C},
+            {0xFFFCF0EA, 0xFFFFF9F5, 0xFFD9533C},
             {0xFFFFFFFF, 0xFFFFFFFF, 0xFF17181C},
             {0xFF000000, 0xFF101014, 0xFFF2F2F5}
     };

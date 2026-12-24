@@ -254,4 +254,65 @@
         <item name="cAmbientB">@color/black_ambient_clear</item>
         <item name="cAmbientC">@color/black_ambient_clear</item>
     </style>
+
+    <!-- 暖沙：米黄底 + 暖棕 + 暖白玻璃 -->
+    <style name="Theme.BlogAdmin.Sand" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_sand</item>
+        <item name="colorPrimaryContainer">@color/brand_sand_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_sand_dark</item>
+        <item name="cBrand">@color/brand_sand</item>
+        <item name="cBrandDeep">@color/brand_sand_dark</item>
+        <item name="cBrandSoft">@color/brand_sand_soft</item>
+        <item name="cBrandTint">@color/brand_sand_tint</item>
+        <item name="cLine">@color/sand_line</item>
+        <item name="cGlassCard">@color/sand_glass_card</item>
+        <item name="cGlassCardDeep">@color/sand_glass_card_deep</item>
+        <item name="cGlassGloss">@color/sand_glass_gloss</item>
+        <item name="cHairline">@color/sand_hairline</item>
+        <item name="cAmbientBase">@color/sand_ambient_base</item>
+        <item name="cAmbientSky">@color/sand_ambient_sky</item>
+        <item name="cAmbientA">@color/sand_ambient_a</item>
+        <item name="cAmbientB">@color/sand_ambient_b</item>
+        <item name="cAmbientC">@color/sand_ambient_c</item>
+    </style>
+    <!-- 青瓷：灰青底 + 釉青 + 冷白玻璃 -->
+    <style name="Theme.BlogAdmin.Celadon" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_celadon</item>
+        <item name="colorPrimaryContainer">@color/brand_celadon_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_celadon_dark</item>
+        <item name="cBrand">@color/brand_celadon</item>
+        <item name="cBrandDeep">@color/brand_celadon_dark</item>
+        <item name="cBrandSoft">@color/brand_celadon_soft</item>
+        <item name="cBrandTint">@color/brand_celadon_tint</item>
+        <item name="cLine">@color/celadon_line</item>
+        <item name="cGlassCard">@color/celadon_glass_card</item>
+        <item name="cGlassCardDeep">@color/celadon_glass_card_deep</item>
+        <item name="cGlassGloss">@color/celadon_glass_gloss</item>
+        <item name="cHairline">@color/celadon_hairline</item>
+        <item name="cAmbientBase">@color/celadon_ambient_base</item>
+        <item name="cAmbientSky">@color/celadon_ambient_sky</item>
+        <item name="cAmbientA">@color/celadon_ambient_a</item>
+        <item name="cAmbientB">@color/celadon_ambient_b</item>
+        <item name="cAmbientC">@color/celadon_ambient_c</item>
+    </style>
+    <!-- 日落：暖粉底 + 珊瑚红 + 暖白玻璃 -->
+    <style name="Theme.BlogAdmin.Sunset" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_sunset</item>
+        <item name="colorPrimaryContainer">@color/brand_sunset_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_sunset_dark</item>
+        <item name="cBrand">@color/brand_sunset</item>
+        <item name="cBrandDeep">@color/brand_sunset_dark</item>
+        <item name="cBrandSoft">@color/brand_sunset_soft</item>
+        <item name="cBrandTint">@color/brand_sunset_tint</item>
+        <item name="cLine">@color/sunset_line</item>
+        <item name="cGlassCard">@color/sunset_glass_card</item>
+        <item name="cGlassCardDeep">@color/sunset_glass_card_deep</item>
+        <item name="cGlassGloss">@color/sunset_glass_gloss</item>
+        <item name="cHairline">@color/sunset_hairline</item>
+        <item name="cAmbientBase">@color/sunset_ambient_base</item>
+        <item name="cAmbientSky">@color/sunset_ambient_sky</item>
+        <item name="cAmbientA">@color/sunset_ambient_a</item>
+        <item name="cAmbientB">@color/sunset_ambient_b</item>
+        <item name="cAmbientC">@color/sunset_ambient_c</item>
+    </style>
 </resources>

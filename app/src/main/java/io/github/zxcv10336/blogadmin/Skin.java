@@ -20,6 +20,10 @@ public final class Skin {
     public static final String THEME_FROST = "frost";
     /** 纯白 / 纯黑：不带雾的极端两套。明暗由主题自己定（白固定日间、黑固定夜间），
      *  因为布局里还有一批写死的 @color/ink，只有让资源整体走对应那一套才不会黑底黑字。 */
+    /** 暖沙 / 青瓷 / 日落：三套暖冷偏色，主色在夜间会提亮一档。 */
+    public static final String THEME_SAND = "sand";
+    public static final String THEME_CELADON = "celadon";
+    public static final String THEME_SUNSET = "sunset";
     public static final String THEME_WHITE = "white";
     public static final String THEME_BLACK = "black";
 
@@ -30,6 +34,9 @@ public final class Skin {
         if (THEME_JADE.equals(name)) return R.style.Theme_BlogAdmin_Jade;
         if (THEME_INDIGO.equals(name)) return R.style.Theme_BlogAdmin_Indigo;
         if (THEME_FROST.equals(name)) return R.style.Theme_BlogAdmin_Frosted;
+        if (THEME_SAND.equals(name)) return R.style.Theme_BlogAdmin_Sand;
+        if (THEME_CELADON.equals(name)) return R.style.Theme_BlogAdmin_Celadon;
+        if (THEME_SUNSET.equals(name)) return R.style.Theme_BlogAdmin_Sunset;
         if (THEME_WHITE.equals(name)) return R.style.Theme_BlogAdmin_White;
         if (THEME_BLACK.equals(name)) return R.style.Theme_BlogAdmin_Black;
         return R.style.Theme_BlogAdmin;

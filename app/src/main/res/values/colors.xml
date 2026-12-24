@@ -118,4 +118,51 @@
     <color name="black_line">#FF1C1C20</color>
     <color name="black_ambient_base">#FF000000</color>
     <color name="black_ambient_clear">#00000000</color>
+    <!-- 暖沙：米黄底 + 暖棕主色，像旧纸箱里的信 -->
+    <color name="brand_sand">#A8622E</color>
+    <color name="brand_sand_dark">#7C451D</color>
+    <color name="brand_sand_soft">#FAEFE2</color>
+    <color name="brand_sand_tint">#EFD9C1</color>
+    <color name="sand_glass_card">#A6FFFCF5</color>
+    <color name="sand_glass_card_deep">#5CF7F0E4</color>
+    <color name="sand_glass_gloss">#52FFFFFF</color>
+    <color name="sand_hairline">#B8E6D6BE</color>
+    <color name="sand_line">#EDE1CE</color>
+    <color name="sand_ambient_base">#F7F2E7</color>
+    <color name="sand_ambient_sky">#4AC99154</color>
+    <color name="sand_ambient_a">#5AD8A05A</color>
+    <color name="sand_ambient_b">#46C98A56</color>
+    <color name="sand_ambient_c">#3ADCAF74</color>
+
+    <!-- 青瓷：灰青底 + 釉青主色，光从釉面反上来 -->
+    <color name="brand_celadon">#3F7F6C</color>
+    <color name="brand_celadon_dark">#2A5D4E</color>
+    <color name="brand_celadon_soft">#E7F2ED</color>
+    <color name="brand_celadon_tint">#C6E3D8</color>
+    <color name="celadon_glass_card">#A6F9FDFB</color>
+    <color name="celadon_glass_card_deep">#5CF0F7F3</color>
+    <color name="celadon_glass_gloss">#52FFFFFF</color>
+    <color name="celadon_hairline">#B8CFE6DB</color>
+    <color name="celadon_line">#DCE8E2</color>
+    <color name="celadon_ambient_base">#EAF1ED</color>
+    <color name="celadon_ambient_sky">#3D5FAE96</color>
+    <color name="celadon_ambient_a">#4E6FBFA6</color>
+    <color name="celadon_ambient_b">#4286CBB4</color>
+    <color name="celadon_ambient_c">#3AA8D8C4</color>
+
+    <!-- 日落：暖粉底 + 珊瑚红，傍晚六点那一下 -->
+    <color name="brand_sunset">#D9533C</color>
+    <color name="brand_sunset_dark">#A53624</color>
+    <color name="brand_sunset_soft">#FCEDE8</color>
+    <color name="brand_sunset_tint">#F6D2C7</color>
+    <color name="sunset_glass_card">#A6FFFAF7</color>
+    <color name="sunset_glass_card_deep">#5CFCF2EC</color>
+    <color name="sunset_glass_gloss">#52FFFFFF</color>
+    <color name="sunset_hairline">#B8F3D7CB</color>
+    <color name="sunset_line">#F2DED6</color>
+    <color name="sunset_ambient_base">#FCF0EA</color>
+    <color name="sunset_ambient_sky">#47F08A5E</color>
+    <color name="sunset_ambient_a">#5AFB9268</color>
+    <color name="sunset_ambient_b">#4AF2A8A0</color>
+    <color name="sunset_ambient_c">#40F7C08A</color>
 </resources>

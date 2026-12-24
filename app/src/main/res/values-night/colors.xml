@@ -105,4 +105,46 @@
     <color name="black_line">#FF1C1C20</color>
     <color name="black_ambient_base">#FF000000</color>
     <color name="black_ambient_clear">#00000000</color>
+    <!-- 暖沙 · 夜 / 青瓷 · 夜 / 日落 · 夜（主色提亮，深底上才看得见） -->
+    <color name="brand_sand">#D79A5C</color>
+    <color name="brand_sand_soft">#2A1F14</color>
+    <color name="brand_sand_tint">#4A3826</color>
+    <color name="sand_glass_card">#8A1B1610</color>
+    <color name="sand_glass_card_deep">#4A130F0A</color>
+    <color name="sand_glass_gloss">#1AFFFFFF</color>
+    <color name="sand_hairline">#33D8B98A</color>
+    <color name="sand_line">#2A2419</color>
+    <color name="sand_ambient_base">#100C07</color>
+    <color name="sand_ambient_sky">#33C08040</color>
+    <color name="sand_ambient_a">#38D89850</color>
+    <color name="sand_ambient_b">#2EB88048</color>
+    <color name="sand_ambient_c">#2AC49A60</color>
+
+    <color name="brand_celadon">#6FB79F</color>
+    <color name="brand_celadon_soft">#14261F</color>
+    <color name="brand_celadon_tint">#2E4A3F</color>
+    <color name="celadon_glass_card">#8A111C18</color>
+    <color name="celadon_glass_card_deep">#4A0C1512</color>
+    <color name="celadon_glass_gloss">#1AFFFFFF</color>
+    <color name="celadon_hairline">#337FBFA9</color>
+    <color name="celadon_line">#1E2C27</color>
+    <color name="celadon_ambient_base">#08120E</color>
+    <color name="celadon_ambient_sky">#333F9E84</color>
+    <color name="celadon_ambient_a">#3850B49A</color>
+    <color name="celadon_ambient_b">#2E6BAE96</color>
+    <color name="celadon_ambient_c">#2A8ABFA8</color>
+
+    <color name="brand_sunset">#EF7558</color>
+    <color name="brand_sunset_soft">#2A1612</color>
+    <color name="brand_sunset_tint">#4A2A22</color>
+    <color name="sunset_glass_card">#8A201511</color>
+    <color name="sunset_glass_card_deep">#4A170F0C</color>
+    <color name="sunset_glass_gloss">#1AFFFFFF</color>
+    <color name="sunset_hairline">#33E8A08A</color>
+    <color name="sunset_line">#30221E</color>
+    <color name="sunset_ambient_base">#130B08</color>
+    <color name="sunset_ambient_sky">#38E0703F</color>
+    <color name="sunset_ambient_a">#3AF08050</color>
+    <color name="sunset_ambient_b">#30E88A70</color>
+    <color name="sunset_ambient_c">#2AEEA060</color>
 </resources>
