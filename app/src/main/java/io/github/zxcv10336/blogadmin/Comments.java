@@ -1419,8 +1419,13 @@ public final class Comments {
     }
 
     /** 上一次打开某个会话时的消息：先贴出来，网络回来再替换，不用盯着空屏等。 */
-    private static final java.util.Map<String, List<DmMsg>> THREAD_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
+    /** 只留最近打开的 12 个会话：聊得多了不至于把整段历史全压在内存里。 */
+    private static final android.util.LruCache<String, List<DmMsg>> THREAD_CACHE =
+            new android.util.LruCache<String, List<DmMsg>>(12) {
+                @Override protected int sizeOf(String k, List<DmMsg> v) {
+                    return 1;
+                }
+            };
 
     /**
      * 先内存、再本地磁盘。进程被杀之后内存没了，磁盘里那份还在，

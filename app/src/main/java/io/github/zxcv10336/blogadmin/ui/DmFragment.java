@@ -21,10 +21,6 @@ import io.github.zxcv10336.blogadmin.DmActivity;
 import io.github.zxcv10336.blogadmin.DmChatActivity;
 import io.github.zxcv10336.blogadmin.MsgWatch;
 import io.github.zxcv10336.blogadmin.R;
-import io.github.zxcv10336.blogadmin.MomentDetailActivity;
-import io.github.zxcv10336.blogadmin.ReadActivity;
-import io.github.zxcv10336.blogadmin.SubmissionsActivity;
-import io.github.zxcv10336.blogadmin.UserPageActivity;
 
 /**
  * 消息：底部第二个页签。上面是评论与回复，下面是私信会话，

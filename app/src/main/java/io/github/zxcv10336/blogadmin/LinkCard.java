@@ -34,7 +34,9 @@ public final class LinkCard {
     /** 链接前面写《标题》时，标题就不用抓了。 */
     private static final Pattern TITLED = Pattern.compile("《([^》]{1,60})》");
 
-    private static final HashMap<String, Meta> MEM = new HashMap<>();
+    /** 抓卡片在后台线程，取在上屏线程：必须并发安全，普通 HashMap 并发写会打转。 */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Meta> MEM =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     private LinkCard() {
     }

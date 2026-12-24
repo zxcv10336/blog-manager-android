@@ -91,16 +91,25 @@ public final class Pics {
         }
     }
 
+    /** 采样宽度分桶：向上取到 160 的倍数，窗口抖几像素不会白白重解码。 */
+    private static int bucket(int px) {
+        return px <= 0 ? 0 : ((px + 159) / 160) * 160;
+    }
+
     public static void load(final ImageView view, final String url, final float radiusDp) {
         if (url == null || url.isEmpty()) return;
         ensureDisk(view.getContext());
+        // 同一张图在列表缩略图和详情大图里要的像素差好几倍：缓存按尺寸分桶，
+        // 否则先解码的高清图会被小控件沿用（白占内存），先解码的小图会被大图放大（发虚）。
+        final int wantPx = targetPx(view);
+        final String ck = url + "#" + bucket(wantPx);
         String key = url + "@" + radiusDp;
         Bitmap done = ROUNDED.get(key);
         if (done != null) {
             view.setImageBitmap(done);
             return;
         }
-        Bitmap hit = CACHE.get(url);
+        Bitmap hit = CACHE.get(ck);
         if (hit != null) {
             Bitmap r = round(hit, radiusDp);
             if (r != null) ROUNDED.put(key, r);
@@ -120,10 +129,10 @@ public final class Pics {
         }
         final boolean owner;
         synchronized (WAIT) {
-            java.util.ArrayList<ImageView> q = WAIT.get(url);
+            java.util.ArrayList<ImageView> q = WAIT.get(ck);
             if (q == null) {
                 q = new java.util.ArrayList<>();
-                WAIT.put(url, q);
+                WAIT.put(ck, q);
                 owner = true;
             } else {
                 owner = false;
@@ -131,8 +140,6 @@ public final class Pics {
             q.add(view);
         }
         if (!owner) return;
-        // 采样宽度在提交任务时就定下来：等到后台线程再读 view.getWidth() 可能已经是 0
-        final int wantPx = targetPx(view);
         POOL.execute(() -> {
             Bitmap bmp = null;
             try {
@@ -143,7 +150,7 @@ public final class Pics {
                         bmp = decodeFit(data, wantPx);
                     }
                 }
-                if (bmp != null) CACHE.put(url, bmp);
+                if (bmp != null) CACHE.put(ck, bmp);
             } catch (Throwable ignored) {
             }
             final Bitmap got = bmp;
@@ -151,7 +158,7 @@ public final class Pics {
             if (r != null) ROUNDED.put(key, r);
             final java.util.ArrayList<ImageView> waiters;
             synchronized (WAIT) {
-                waiters = WAIT.remove(url);
+                waiters = WAIT.remove(ck);
             }
             MAIN.post(() -> {
                 if (r == null || waiters == null) return;
@@ -169,7 +176,8 @@ public final class Pics {
     public static Bitmap sync(android.content.Context ctx, String url, int maxWidth) {
         if (url == null || url.isEmpty()) return null;
         ensureDisk(ctx);
-        Bitmap hit = CACHE.get(url);
+        final String ck = url + "#" + bucket(maxWidth);
+        Bitmap hit = CACHE.get(ck);
         if (hit != null) return hit;
         try {
             Request req = new Request.Builder().url(url)
@@ -189,7 +197,7 @@ public final class Pics {
                 BitmapFactory.Options opts = new BitmapFactory.Options();
                 opts.inSampleSize = sample;
                 Bitmap bm = BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-                if (bm != null) CACHE.put(url, bm);
+                if (bm != null) CACHE.put(ck, bm);
                 return bm;
             }
         } catch (Throwable t) {

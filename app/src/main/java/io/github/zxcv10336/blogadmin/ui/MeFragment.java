@@ -23,7 +23,6 @@ import io.github.zxcv10336.blogadmin.LoginActivity;
 import io.github.zxcv10336.blogadmin.MainActivity;
 import io.github.zxcv10336.blogadmin.MyCommentsActivity;
 import io.github.zxcv10336.blogadmin.Prefs;
-import io.github.zxcv10336.blogadmin.PrivacyActivity;
 import io.github.zxcv10336.blogadmin.ProfileActivity;
 import io.github.zxcv10336.blogadmin.R;
 import io.github.zxcv10336.blogadmin.Skin;

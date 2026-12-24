@@ -36,7 +36,9 @@ public final class RepoLoader {
         return cn != null ? cn : slug;
     }
 
-    private static final java.util.HashMap<String, String> BOOK_CN = new java.util.HashMap<>();
+    /** 书单在后台加载时写入、列表在主线读取：用并发表，避免读到半张表。 */
+    private static final java.util.concurrent.ConcurrentHashMap<String, String> BOOK_CN =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     static {
         String[][] m = {
