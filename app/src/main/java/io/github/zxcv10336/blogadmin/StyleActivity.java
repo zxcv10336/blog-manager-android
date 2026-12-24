@@ -24,12 +24,18 @@ public class StyleActivity extends BaseActivity {
             Skin.THEME_INDIGO, Skin.THEME_FROST};
     private static final String[] THEME_NAMES = {"云蓝", "薄荷", "暮紫", "磨砂"};
     private static final String[] THEME_DESC = {
-            "电光蓝主色，默认的一套",
-            "青绿主色，安静一点",
-            "紫调主色，偏夜航",
-            "冷雾底 + 半透白玻璃，卡片最透、白边最亮"
+            "冷灰底 + 电光蓝雾，雾白玻璃",
+            "青雾底 + 青白玻璃，清新一档",
+            "淡紫雾底 + 紫白玻璃，偏夜航",
+            "冷蓝雾 + 高透白玻璃，白边最亮"
     };
-    private static final int[] THEME_DOTS = {0xFF2F6BFF, 0xFF0EA394, 0xFF6C5CE7, 0xFF2C7BE5};
+    /** 每套三块：底雾 · 玻璃面 · 主色。差异一眼看得出来，不用切过去比。 */
+    private static final int[][] THEME_PALETTE = {
+            {0xFFF3F5FA, 0xFFFDFEFF, 0xFF2F6BFF},
+            {0xFFE8F5F1, 0xFFF7FFFC, 0xFF0EA394},
+            {0xFFEEEBFA, 0xFFFBF8FF, 0xFF6C5CE7},
+            {0xFFE8EEF9, 0xFFF0F4FC, 0xFF2C7BE5}
+    };
 
     private static final int[] MODE_VALUES = {
             AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
@@ -60,11 +66,11 @@ public class StyleActivity extends BaseActivity {
     private void paint() {
         box.removeAllViews();
 
-        addLabel("预置主题", "前三套只换主色；磨砂连玻璃面与底雾一起换");
+        addLabel("预置主题", "四套各配底雾、玻璃面与描边，切过去整页都变");
         String cur = Prefs.get(this).uiTheme();
         for (int i = 0; i < THEME_KEYS.length; i++) {
             final String key = THEME_KEYS[i];
-            addOption(THEME_DOTS[i], THEME_NAMES[i], THEME_DESC[i], key.equals(cur), () -> {
+            addOption(THEME_PALETTE[i], THEME_NAMES[i], THEME_DESC[i], key.equals(cur), () -> {
                 if (key.equals(Prefs.get(this).uiTheme())) return;
                 Prefs.get(this).setUiTheme(key);
                 restart();
@@ -75,7 +81,7 @@ public class StyleActivity extends BaseActivity {
         int mode = Prefs.get(this).nightMode();
         for (int i = 0; i < MODE_VALUES.length; i++) {
             final int v = MODE_VALUES[i];
-            addOption(0, MODE_NAMES[i], MODE_DESC[i], v == mode, () -> {
+            addOption(null, MODE_NAMES[i], MODE_DESC[i], v == mode, () -> {
                 Prefs.get(this).setNightMode(v);
                 AppCompatDelegate.setDefaultNightMode(v);
                 restart();
@@ -109,7 +115,7 @@ public class StyleActivity extends BaseActivity {
         box.addView(row, lp);
     }
 
-    private void addOption(int dotColor, String title, String desc, boolean selected, Runnable onClick) {
+    private void addOption(int[] palette, String title, String desc, boolean selected, Runnable onClick) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
@@ -121,15 +127,24 @@ public class StyleActivity extends BaseActivity {
         card.setLayoutParams(lp);
         if (selected) card.setBackground(selectedBg());
 
-        if (dotColor != 0) {
-            View dot = new View(this);
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(dotColor);
-            dot.setBackground(g);
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(16), dp(16));
-            dlp.rightMargin = dp(12);
-            card.addView(dot, dlp);
+        if (palette != null) {
+            LinearLayout sw = new LinearLayout(this);
+            sw.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.rightMargin = dp(11);
+            for (int c : palette) {
+                View chip = new View(this);
+                GradientDrawable g = new GradientDrawable();
+                g.setCornerRadius(dp(5));
+                g.setColor(c);
+                g.setStroke(dp(1), 0x22000000);
+                chip.setBackground(g);
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(13), dp(13));
+                clp.rightMargin = dp(3);
+                sw.addView(chip, clp);
+            }
+            card.addView(sw, slp);
         }
 
         LinearLayout col = new LinearLayout(this);

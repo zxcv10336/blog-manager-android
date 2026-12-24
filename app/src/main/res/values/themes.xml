@@ -87,7 +87,7 @@
         <item name="buttonBarNeutralButtonStyle">@style/BlogAdmin.Dialog.Button</item>
     </style>
 
-    <!-- 预置主题：薄荷 / 暮紫。只覆盖主色这一支 -->
+<!-- 薄荷：青雾底 + 青白玻璃 + 青描边 -->
     <style name="Theme.BlogAdmin.Jade" parent="Theme.BlogAdmin">
         <item name="colorPrimary">@color/brand_jade</item>
         <item name="colorPrimaryContainer">@color/brand_jade_soft</item>
@@ -96,8 +96,18 @@
         <item name="cBrandDeep">@color/brand_jade_dark</item>
         <item name="cBrandSoft">@color/brand_jade_soft</item>
         <item name="cBrandTint">@color/brand_jade_tint</item>
+        <item name="cLine">@color/jade_line</item>
+        <item name="cGlassCard">@color/jade_glass_card</item>
+        <item name="cGlassCardDeep">@color/jade_glass_card_deep</item>
+        <item name="cGlassGloss">@color/jade_glass_gloss</item>
+        <item name="cHairline">@color/jade_hairline</item>
+        <item name="cAmbientBase">@color/jade_ambient_base</item>
+        <item name="cAmbientSky">@color/jade_ambient_sky</item>
+        <item name="cAmbientA">@color/jade_ambient_a</item>
+        <item name="cAmbientB">@color/jade_ambient_b</item>
+        <item name="cAmbientC">@color/jade_ambient_c</item>
     </style>
-
+<!-- 暮紫：紫雾底 + 紫白玻璃 + 紫描边 -->
     <style name="Theme.BlogAdmin.Indigo" parent="Theme.BlogAdmin">
         <item name="colorPrimary">@color/brand_indigo</item>
         <item name="colorPrimaryContainer">@color/brand_indigo_soft</item>
@@ -106,6 +116,16 @@
         <item name="cBrandDeep">@color/brand_indigo_dark</item>
         <item name="cBrandSoft">@color/brand_indigo_soft</item>
         <item name="cBrandTint">@color/brand_indigo_tint</item>
+        <item name="cLine">@color/indigo_line</item>
+        <item name="cGlassCard">@color/indigo_glass_card</item>
+        <item name="cGlassCardDeep">@color/indigo_glass_card_deep</item>
+        <item name="cGlassGloss">@color/indigo_glass_gloss</item>
+        <item name="cHairline">@color/indigo_hairline</item>
+        <item name="cAmbientBase">@color/indigo_ambient_base</item>
+        <item name="cAmbientSky">@color/indigo_ambient_sky</item>
+        <item name="cAmbientA">@color/indigo_ambient_a</item>
+        <item name="cAmbientB">@color/indigo_ambient_b</item>
+        <item name="cAmbientC">@color/indigo_ambient_c</item>
     </style>
 
     <style name="Theme.BlogAdmin.Dreamland" parent="Theme.BlogAdmin" />

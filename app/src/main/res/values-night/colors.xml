@@ -65,4 +65,27 @@
     <color name="frost_ambient_a">#384C6FD8</color>
     <color name="frost_ambient_b">#2E2F7FA0</color>
     <color name="frost_ambient_c">#2E5E5AD8</color>
+    <!-- 薄荷 · 夜 -->
+    <color name="jade_glass_card">#8A12211D</color>
+    <color name="jade_glass_card_deep">#4A0C1714</color>
+    <color name="jade_glass_gloss">#1AFFFFFF</color>
+    <color name="jade_hairline">#2E9FE0CE</color>
+    <color name="jade_line">#1E2E2A</color>
+    <color name="jade_ambient_base">#07120F</color>
+    <color name="jade_ambient_sky">#33209E8C</color>
+    <color name="jade_ambient_a">#3830BEA6</color>
+    <color name="jade_ambient_b">#2E28AE98</color>
+    <color name="jade_ambient_c">#2A3AC8B0</color>
+
+    <!-- 暮紫 · 夜 -->
+    <color name="indigo_glass_card">#8A1A1630</color>
+    <color name="indigo_glass_card_deep">#4A121020</color>
+    <color name="indigo_glass_gloss">#1AFFFFFF</color>
+    <color name="indigo_hairline">#33C3B4EF</color>
+    <color name="indigo_line">#272238</color>
+    <color name="indigo_ambient_base">#0B0917</color>
+    <color name="indigo_ambient_sky">#33846CF0</color>
+    <color name="indigo_ambient_a">#3A7A5CF0</color>
+    <color name="indigo_ambient_b">#2E9B6BFF</color>
+    <color name="indigo_ambient_c">#2AC489FF</color>
 </resources>

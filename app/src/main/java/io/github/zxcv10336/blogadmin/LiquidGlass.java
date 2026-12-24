@@ -44,6 +44,8 @@ public final class LiquidGlass extends Drawable {
     final boolean night;
     /** 磨砂主题：白雾更浓、色散收掉、描边更亮 —— 磨砂要的是「雾」，不是「镜片彩边」。 */
     final boolean frost;
+    /** 主题色偏：0 云蓝 / 1 薄荷 / 2 暮紫。玻璃面朝主题色偏一点点，顶栏底栏才不是三套一模一样的白。 */
+    final int tone;
     private final int mode;
 
     private final Paint blur = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
@@ -66,7 +68,9 @@ public final class LiquidGlass extends Drawable {
         this.app = ctx.getApplicationContext();
         this.density = ctx.getResources().getDisplayMetrics().density;
         this.night = Skin.night(ctx);
-        this.frost = Skin.THEME_FROST.equals(Prefs.get(ctx).uiTheme());
+        String key = Prefs.get(ctx).uiTheme();
+        this.frost = Skin.THEME_FROST.equals(key);
+        this.tone = Skin.THEME_JADE.equals(key) ? 1 : (Skin.THEME_INDIGO.equals(key) ? 2 : 0);
         this.mode = mode;
         blur.setFilterBitmap(true);
         chroma.setAlpha(mode == LENS ? 0 : (frost ? 12 : 46));
@@ -140,7 +144,7 @@ public final class LiquidGlass extends Drawable {
             vBottom = night ? (frost ? 0xA610151F : 0x8C10151F) : (frost ? 0xC7FFFFFF : 0x8CFFFFFF);
         }
         veil.setShader(new LinearGradient(box.left, box.top, box.left, box.bottom,
-                vTop, vBottom, Shader.TileMode.CLAMP));
+                tone(vTop), tone(vBottom), Shader.TileMode.CLAMP));
         canvas.drawRect(box, veil);
 
         // 3. 镜片边：同一张背面放大 1.12 只画边缘环
@@ -192,6 +196,20 @@ public final class LiquidGlass extends Drawable {
         RectF shadow = new RectF(box);
         shadow.inset(inset + density, inset + density);
         canvas.drawRoundRect(shadow, Math.max(1f, r - inset), Math.max(1f, r - inset), inner);
+    }
+
+    /** 往主题色里偏一点（磨砂不偏，它要的是纯白雾）。 */
+    private int tone(int c) {
+        if (tone == 0 || frost) return c;
+        int t = tone == 1 ? 0x0EA394 : 0x6C5CE7;
+        float amt = night ? 0.16f : 0.11f;
+        int a = (c >>> 24) & 0xFF;
+        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        int tr = (t >> 16) & 0xFF, tg = (t >> 8) & 0xFF, tb = t & 0xFF;
+        r = Math.round(r * (1 - amt) + tr * amt);
+        g = Math.round(g * (1 - amt) + tg * amt);
+        b = Math.round(b * (1 - amt) + tb * amt);
+        return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
     /** 只留一个通道的色散滤镜：红边 / 蓝边。 */
