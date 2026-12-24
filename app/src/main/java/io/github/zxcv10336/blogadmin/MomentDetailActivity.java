@@ -477,12 +477,14 @@ public class MomentDetailActivity extends BaseActivity {
         new Thread(() -> {
             Bitmap bmp;
             try {
-                // 带图说说把首图一起画进去：图没下下来也不算错，退回纯文字版式
-                Bitmap photo = null;
-                if (!moment.images.isEmpty()) {
-                    photo = io.github.zxcv10336.blogadmin.ui.Pics.sync(this, moment.images.get(0), 900);
+                // 配图最多带四张：一张满宽、两张并排、三四张拼宫格；哪张没下下来就少画一张
+                java.util.List<Bitmap> pics = new java.util.ArrayList<>();
+                int take = Math.min(4, moment.images.size());
+                for (int k = 0; k < take; k++) {
+                    Bitmap pic = io.github.zxcv10336.blogadmin.ui.Pics.sync(this, moment.images.get(k), 900);
+                    if (pic != null) pics.add(pic);
                 }
-                bmp = ShareCard.renderNote(text, who, when, host, theme, photo);
+                bmp = ShareCard.renderNote(text, who, when, host, theme, pics, statsOf());
             } catch (Throwable t) {
                 runOnUiThread(() -> U.toast(this, "卡片生成失败，再试一次"));
                 return;
@@ -512,6 +514,15 @@ public class MomentDetailActivity extends BaseActivity {
             runOnUiThread(() -> SharePreview.show(this, bmp, uri, theme, body,
                     () -> shareNoteCard(shareLink(), (theme + 1) % ShareCard.THEME_NAMES.length)));
         }, "share-note").start();
+    }
+
+    /** 卡片页脚那行小票：赞、评论、转发，都给零就干脆不印。 */
+    private String statsOf() {
+        int like = moment.likeCount;
+        int cmt = moment.commentCount;
+        int fwd = moment.forwardCount;
+        if (like <= 0 && cmt <= 0 && fwd <= 0) return "";
+        return "赞 " + like + " · 评 " + cmt + " · 转 " + fwd;
     }
 
     /**

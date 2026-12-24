@@ -64,6 +64,14 @@ public class ReadActivity extends BaseActivity {
     private String voiceBody = "";
     private final float[] rates = {1f, 1.25f, 0.85f};
 
+    // 续读：按文章记住滚到哪儿了，下次进来接着看，不用重新翻
+    private androidx.core.widget.NestedScrollView scroller;
+    private float posSaved = -1f;
+    /** 跳转动画期间不记位置，否则会把中途那一下当成「读到这儿」。 */
+    private boolean posQuiet = false;
+    /** 缓存先画一遍、网络再刷一遍，别把提示条插两次。 */
+    private boolean posTipShown = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -99,6 +107,8 @@ public class ReadActivity extends BaseActivity {
 
         titleView.setText(title);
         meta.setText(date);
+
+        bindScrollMemory();
 
         commentsTitle = findViewById(R.id.comments_title);
         commentsStatus = findViewById(R.id.comments_status);
@@ -861,5 +871,73 @@ public class ReadActivity extends BaseActivity {
         firstTag = (tags == null || tags.isEmpty() || tags.get(0) == null) ? "" : tags.get(0);
         voiceBody = bodyText;
         Md.render(this, body, bodyText, App.siteBase());
+        restorePos();
+    }
+
+    // ---------------- 续读 ----------------
+
+    /** 位置按比例存（0–1），换了字号、换了屏宽也还落到同一段。 */
+    private android.content.SharedPreferences posStore() {
+        return getSharedPreferences("read_pos", MODE_PRIVATE);
+    }
+
+    private String posKey() {
+        return "p_" + Integer.toHexString(path.hashCode());
+    }
+
+    private void bindScrollMemory() {
+        scroller = findViewById(R.id.scroll);
+        if (scroller == null) return;
+        scroller.setOnScrollChangeListener((androidx.core.widget.NestedScrollView v, int x, int y, int ox, int oy) -> {
+            if (posQuiet || path.isEmpty()) return;
+            int span = v.getChildAt(0) == null ? 0
+                    : Math.max(1, v.getChildAt(0).getHeight() - v.getHeight());
+            float ratio = Math.min(1f, Math.max(0f, y / (float) span));
+            if (Math.abs(ratio - posSaved) < 0.01f) return;
+            posSaved = ratio;
+            posStore().edit().putFloat(posKey(), ratio).apply();
+        });
+    }
+
+    /** 读完回来：在正文顶上放一行「上次读到 62%」，点了回去，不点就从头看。 */
+    private void restorePos() {
+        if (posTipShown || scroller == null || path.isEmpty()) return;
+        final float ratio = posStore().getFloat(posKey(), 0f);
+        if (ratio < 0.03f) return;
+        final int pct = Math.round(ratio * 100);
+        posTipShown = true;
+        TextView tip = new TextView(this);
+        tip.setText("上次读到 " + pct + "% · 点这里接着看");
+        tip.setTextSize(11.5f);
+        tip.setTextColor(Skin.brand(this));
+        tip.setBackgroundResource(R.drawable.bg_glass_field);
+        int ph = dp(10), pv = dp(8);
+        tip.setPadding(ph + dp(2), pv, ph + dp(2), pv);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(10);
+        tip.setLayoutParams(lp);
+        tip.setOnClickListener(v -> {
+            jumpTo(ratio);
+            tip.animate().alpha(0f).setDuration(180).withEndAction(() -> body.removeView(tip)).start();
+        });
+        body.addView(tip, 0);
+        // 不点就一直挂着，读完这条下次进来会换成新的百分比
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (tip.getParent() != null) {
+                tip.animate().alpha(0f).setDuration(400).withEndAction(() -> body.removeView(tip)).start();
+            }
+        }, 12000);
+    }
+
+    private void jumpTo(final float ratio) {
+        if (scroller == null || scroller.getChildAt(0) == null) return;
+        posQuiet = true;
+        final int span = Math.max(0, scroller.getChildAt(0).getHeight() - scroller.getHeight());
+        scroller.smoothScrollTo(0, Math.round(span * Math.min(1f, Math.max(0f, ratio))));
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            posSaved = ratio;
+            posQuiet = false;
+        }, 900);
     }
 }
