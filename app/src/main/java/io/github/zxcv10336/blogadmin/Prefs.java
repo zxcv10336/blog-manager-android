@@ -213,6 +213,10 @@ public final class Prefs {
     public boolean ambientAlert() { return sp.getBoolean("ambient_alert", true); }
     public void setAmbientAlert(boolean v) { sp.edit().putBoolean("ambient_alert", v).apply(); }
 
+    /** 分享卡上次选的配色，下次先把上次那套写在提示里。 */
+    public int shareTheme() { return sp.getInt("share_theme", 0); }
+    public void setShareTheme(int v) { sp.edit().putInt("share_theme", v).apply(); }
+
     public boolean commentAnon() { return sp.getBoolean("comment_anon", false); }
     public void setCommentAnon(boolean v) { sp.edit().putBoolean("comment_anon", v).apply(); }
 

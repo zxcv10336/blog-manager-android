@@ -11,11 +11,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 分享卡片：把一篇文章画成一张能直接发出去的图，而不是一段「标题 + 链接」。
+ * 分享卡片：把一篇内容画成一张能直接发出去的图，而不是一段「标题 + 链接」。
  *
- * 四套配色自己挑（宣纸、墨夜、朱砂、青瓷），版式固定为 1080×1350：
- * 顶部站点、右上日期、大标题、朱红细线、摘要、底部署名与印章。
- * 不依赖图片库，纯 Canvas 手绘，字号与留白按 1080 宽等比给。
+ * 两个入口：
+ * - {@link #render} 文章卡：大标题 + 摘要
+ * - {@link #renderNote} 说说卡：正文当主内容，字号收小、行数放宽
+ *
+ * 四套配色（宣纸、墨夜、朱砂、青瓷），版式 1080×1350，纯 Canvas 手绘，不联网、不用图片库。
  */
 public final class ShareCard {
 
@@ -24,7 +26,9 @@ public final class ShareCard {
     public static final int CINNABAR = 2;
     public static final int CELADON = 3;
 
-    public static final String[] THEME_NAMES = {"宣纸 · 米底墨字", "墨夜 · 黑底暖白", "朱砂 · 红底米字", "青瓷 · 青底靛字"};
+    public static final String[] THEME_NAMES = {
+            "宣纸 · 米底墨字", "墨夜 · 黑底暖白", "朱砂 · 红底米字", "青瓷 · 青底靛字"
+    };
 
     private static final int W = 1080;
     private static final int H = 1350;
@@ -73,10 +77,38 @@ public final class ShareCard {
     }
 
     /**
-     * 画一张卡。title 必填；excerpt 可空（空就不留摘要区）；domain 显示在底部右侧上方。
+     * 文章卡：title 必填；excerpt 可空（空就不留摘要区）。domain 显示在底部。
      */
     public static Bitmap render(String title, String excerpt, String author, String date,
                                 String domain, String tag, int theme) {
+        String safeTitle = title == null || title.trim().isEmpty() ? "无题" : title.trim();
+        String byline = author == null || author.trim().isEmpty() ? null : author.trim();
+        return draw(safeTitle, 76f, 108f, 4, byline, clean(excerpt), 36f, 60f, 5,
+                footOf(author, domain), tag, date, theme);
+    }
+
+    /**
+     * 说说卡：没有标题，正文当主内容；字号收小、行数放宽，短句不发虚、长句不至于拦腰断。
+     */
+    public static Bitmap renderNote(String text, String author, String date, String domain, int theme) {
+        String body = plain(text);
+        String byline = author == null || author.trim().isEmpty() ? null : author.trim();
+        return draw(body, 58f, 88f, 10, byline, "", 0f, 0f, 0,
+                footOf(null, domain), "", date, theme);
+    }
+
+    private static String footOf(String author, String domain) {
+        String who = author == null ? "" : author.trim();
+        String host = domain == null ? "" : domain.trim();
+        if (who.isEmpty()) return host;
+        if (host.isEmpty()) return who;
+        return who + " · " + host;
+    }
+
+    /** 一张卡的全部绘制：顶部站点与日期、说明行、主块、底部署名与印章。 */
+    private static Bitmap draw(String head, float headSize, float headLine, int headMax,
+                               String byline, String body, float bodySize, float bodyLine, int bodyMax,
+                               String foot, String tag, String date, int theme) {
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         int ink = fg(theme), soft = sub(theme), hint = accent(theme);
@@ -101,40 +133,49 @@ public final class ShareCard {
         p.setColor(soft);
         p.setTextSize(26f);
         p.setTypeface(Typeface.DEFAULT);
-        String stamp = (date == null ? "" : date.trim());
+        String stamp = date == null ? "" : date.trim();
         if (!stamp.isEmpty()) {
             c.drawText(stamp, W - PAD - p.measureText(stamp), PAD + 44, p);
         }
+        p.setLetterSpacing(0f);
 
-        // 先把标题和摘要折好行，再按总高度把这一块在版心里垂直居中：
-        // 短文章不会挤在上半页、下半页空一大片。
-        Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
-        tp.setColor(ink);
-        tp.setTextSize(76f);
-        tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        String safeTitle = title == null || title.trim().isEmpty() ? "无题" : title.trim();
-        List<String> titleLines = wrap(safeTitle, tp, W - PAD * 2, 4);
+        // 折行：主块与摘要分开算，再按总高度把这一块在版心里垂直居中
+        Paint hp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        hp.setColor(ink);
+        hp.setTextSize(headSize);
+        hp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        List<String> headLines = wrap(head, hp, W - PAD * 2, headMax);
 
-        Paint ep = new Paint(Paint.ANTI_ALIAS_FLAG);
-        ep.setColor(soft);
-        ep.setTextSize(36f);
-        ep.setTypeface(Typeface.DEFAULT);
-        String body = clean(excerpt);
-        List<String> bodyLines = body.isEmpty()
-                ? new ArrayList<>() : wrap(body, ep, W - PAD * 2, 5);
+        Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bp.setColor(soft);
+        bp.setTextSize(bodySize);
+        bp.setTypeface(Typeface.DEFAULT);
+        List<String> bodyLines = (body == null || body.isEmpty() || bodyMax <= 0)
+                ? new ArrayList<>() : wrap(body, bp, W - PAD * 2, bodyMax);
 
-        float titleH = titleLines.size() * 108f;
-        float blockH = titleH + 62f + (bodyLines.isEmpty() ? 0 : 78f + bodyLines.size() * 60f);
-        float top = PAD + 190f;           // 顶部站点行之下
-        float bottom = H - PAD - 150f;     // 底部署名之上
+        float headH = headLines.size() * headLine;
+        float bylineH = byline == null ? 0f : 96f;
+        float blockH = bylineH + headH + 62f
+                + (bodyLines.isEmpty() ? 0f : 78f + bodyLines.size() * bodyLine);
+        float top = PAD + 190f;
+        float bottom = H - PAD - 150f;
         float y = top + Math.max(0f, (bottom - top - blockH) / 2f);
 
-        for (int i = 0; i < titleLines.size(); i++) {
-            c.drawText(titleLines.get(i), PAD, y + i * 108f, tp);
+        if (byline != null) {
+            Paint lp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            lp.setColor(soft);
+            lp.setTextSize(30f);
+            lp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+            c.drawText(byline, PAD, y, lp);
+            y += bylineH - 6f;
         }
 
-        // 标题下的朱红短线
-        float lineY = y + titleH + 14f;
+        for (int i = 0; i < headLines.size(); i++) {
+            c.drawText(headLines.get(i), PAD, y + i * headLine, hp);
+        }
+
+        // 主块下的朱红短线
+        float lineY = y + headH + 14f;
         Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
         bar.setColor(hint);
         c.drawRoundRect(new RectF(PAD, lineY, PAD + 132, lineY + 6), 3, 3, bar);
@@ -142,24 +183,20 @@ public final class ShareCard {
         if (!bodyLines.isEmpty()) {
             float ey = lineY + 78f;
             for (int i = 0; i < bodyLines.size(); i++) {
-                c.drawText(bodyLines.get(i), PAD, ey + i * 60f, ep);
+                c.drawText(bodyLines.get(i), PAD, ey + i * bodyLine, bp);
             }
         }
 
-        // 底部：作者 · 域名，右侧印章
+        // 底部：署名 · 域名 + 话题 + 印章
         Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
         fp.setColor(soft);
         fp.setTextSize(28f);
-        String who = author == null || author.trim().isEmpty() ? "" : author.trim();
-        String host = domain == null ? "" : domain.trim();
-        String left = who.isEmpty() ? host : (host.isEmpty() ? who : who + " · " + host);
-        c.drawText(left, PAD, H - PAD - 6, fp);
+        c.drawText(foot == null ? "" : foot, PAD, H - PAD - 6, fp);
 
         if (tag != null && !tag.trim().isEmpty()) {
-            String t = "#" + tag.trim();
             fp.setTextSize(26f);
             fp.setColor(withAlpha(soft, 190));
-            c.drawText(t, PAD, H - PAD - 50, fp);
+            c.drawText("#" + tag.trim(), PAD, H - PAD - 50, fp);
         }
 
         float sealSize = 108f;
@@ -174,12 +211,12 @@ public final class ShareCard {
         sp.setColor(hint);
         sp.setTextSize(40f);
         sp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        char a = SEAL.charAt(0);
-        char b = SEAL.length() > 1 ? SEAL.charAt(1) : ' ';
         float cx = sx + sealSize / 2f;
-        c.drawText(String.valueOf(a), cx - sp.measureText(String.valueOf(a)) / 2f, sy + 48, sp);
-        if (b != ' ') {
-            c.drawText(String.valueOf(b), cx - sp.measureText(String.valueOf(b)) / 2f, sy + 96, sp);
+        String first = String.valueOf(SEAL.charAt(0));
+        c.drawText(first, cx - sp.measureText(first) / 2f, sy + 48, sp);
+        if (SEAL.length() > 1) {
+            String second = String.valueOf(SEAL.charAt(1));
+            c.drawText(second, cx - sp.measureText(second) / 2f, sy + 96, sp);
         }
 
         return bmp;
@@ -188,6 +225,7 @@ public final class ShareCard {
     /** 逐字折行，最多 maxLines 行，最后一行超长补省略号。 */
     private static List<String> wrap(String text, Paint p, float maxWidth, int maxLines) {
         List<String> out = new ArrayList<>();
+        if (text == null || text.isEmpty() || maxLines <= 0) return out;
         StringBuilder line = new StringBuilder();
         for (int i = 0; i < text.length(); i++) {
             char ch = text.charAt(i);
@@ -202,7 +240,6 @@ public final class ShareCard {
                 out.add(line.toString());
                 line.setLength(0);
                 if (out.size() >= maxLines) {
-                    // 已经满了：把多出来的字并回最后一行，交给下面截断
                     line.append(ch);
                     break;
                 }
@@ -221,11 +258,12 @@ public final class ShareCard {
     }
 
     private static String ellipsize(String text, Paint p, float maxWidth) {
+        if (p.measureText(text) <= maxWidth) return text;
         String t = text;
         while (t.length() > 1 && p.measureText(t + "…") > maxWidth) {
             t = t.substring(0, t.length() - 1);
         }
-        return p.measureText(text) > maxWidth ? t + "…" : text;
+        return t + "…";
     }
 
     /** 正文转摘要：去掉 Markdown 记号、图片、代码块，压空白，取前 95 字。 */
@@ -242,6 +280,17 @@ public final class ShareCard {
         s = s.replaceAll("<[^>]+>", " ");
         s = s.replaceAll("\\s+", " ").trim();
         if (s.length() > 95) s = s.substring(0, 95) + "…";
+        return s;
+    }
+
+    /** 说说/正文类内容：不截到 95 字，交给折行按行数收尾。 */
+    public static String plain(String body) {
+        if (body == null) return "";
+        String s = body;
+        s = s.replaceAll("!\\[[^\\]]*\\]\\([^)]*\\)", " ");
+        s = s.replaceAll("\\[([^\\]]*)\\]\\([^)]*\\)", "$1");
+        s = s.replaceAll("<[^>]+>", " ");
+        s = s.replaceAll("\\s+", " ").trim();
         return s;
     }
 

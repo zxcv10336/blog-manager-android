@@ -29,6 +29,7 @@ import io.github.zxcv10336.blogadmin.ui.Av;
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
 import io.github.zxcv10336.blogadmin.ui.Photos;
 import io.github.zxcv10336.blogadmin.ui.ShareCard;
+import io.github.zxcv10336.blogadmin.ui.SharePreview;
 
 /** 已发布文章的阅读页：原生渲染正文，顶部和底部都能进「修改文章」。 */
 public class ReadActivity extends BaseActivity {
@@ -516,10 +517,16 @@ public class ReadActivity extends BaseActivity {
         String[] labels = new String[n + 1];
         System.arraycopy(ShareCard.THEME_NAMES, 0, labels, 0, n);
         labels[n] = "只发标题和链接";
-        AppDialog.sheet(this, "分享这篇文章", "挑一套配色，生成一张能直接发的图", labels, -1, i -> {
-            if (i >= n) shareText(link);
-            else shareCard(link, i);
-        });
+        int last = Prefs.get(this).shareTheme();
+        String lastHint = ShareCard.THEME_NAMES[Math.max(0, Math.min(last, n - 1))].split(" · ")[0];
+        AppDialog.sheet(this, "分享这篇文章", "挑一套配色，生成一张能直接发的图（上次用的是 " + lastHint + "）",
+                labels, -1, i -> {
+                    if (i >= n) shareText(link);
+                    else {
+                        Prefs.get(this).setShareTheme(i);
+                        shareCard(link, i);
+                    }
+                });
     }
 
     /** 纯文字：标题 + 站内链接，交给系统分享面板。 */
@@ -560,6 +567,7 @@ public class ReadActivity extends BaseActivity {
                 return;
             }
             File file = new File(dir, "card-" + System.currentTimeMillis() + ".png");
+            SharePreview.trimCache(dir);
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
                 bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
             } catch (Exception e) {
@@ -574,107 +582,9 @@ public class ReadActivity extends BaseActivity {
                 runOnUiThread(() -> U.toast(this, "卡片路径没配上，先用文字分享"));
                 return;
             }
-            runOnUiThread(() -> previewCard(bmp, uri, theme, body));
+            runOnUiThread(() -> SharePreview.show(ReadActivity.this, bmp, uri, theme, body,
+                    () -> shareCard(shareLink(), (theme + 1) % ShareCard.THEME_NAMES.length)));
         }, "share-card").start();
-    }
-
-    /**
-     * 卡片预览：先让人看一眼再决定，四条出路——换一套配色、存相册、分享、关掉。
-     */
-    private void previewCard(final Bitmap bmp, final android.net.Uri uri, final int theme, final String body) {
-        if (isFinishing() || bmp == null) return;
-        final android.app.Dialog dlg = new android.app.Dialog(this);
-        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-
-        int pad = Math.round(18 * getResources().getDisplayMetrics().density);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, pad, pad, pad);
-        android.graphics.drawable.GradientDrawable bgShape = new android.graphics.drawable.GradientDrawable();
-        bgShape.setColor(getColor(R.color.paper));
-        bgShape.setCornerRadius(pad * 1.4f);
-        box.setBackground(bgShape);
-
-        TextView label = new TextView(this);
-        label.setText("分享卡预览 · " + ShareCard.THEME_NAMES[theme].split(" · ")[0]);
-        label.setTextSize(13f);
-        label.setTextColor(getColor(R.color.ink));
-        label.setPadding(0, 0, 0, pad / 2);
-        box.addView(label);
-
-        android.widget.ImageView iv = new android.widget.ImageView(this);
-        iv.setAdjustViewBounds(true);
-        iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        iv.setImageBitmap(bmp);
-        box.addView(iv, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, pad, 0, 0);
-
-        MaterialButton again = new MaterialButton(this);
-        again.setText("换一套");
-        again.setInsetTop(0);
-        again.setInsetBottom(0);
-        again.setTextSize(13f);
-        again.setOnClickListener(v -> {
-            dlg.dismiss();
-            shareCard(shareLink(), (theme + 1) % ShareCard.THEME_NAMES.length);
-        });
-
-        MaterialButton save = new MaterialButton(this);
-        save.setText("存相册");
-        save.setInsetTop(0);
-        save.setInsetBottom(0);
-        save.setTextSize(13f);
-        save.setOnClickListener(v -> {
-            String name = "share-" + System.currentTimeMillis() + ".png";
-            boolean ok = Photos.saveBitmap(ReadActivity.this, bmp, name);
-            U.toast(this, ok ? "已存到相册/升卿" : "没存进去，检查下存储权限");
-        });
-
-        MaterialButton share = new MaterialButton(this);
-        share.setText("分享");
-        share.setInsetTop(0);
-        share.setInsetBottom(0);
-        share.setTextSize(13f);
-        share.setOnClickListener(v -> {
-            dlg.dismiss();
-            Intent send = new Intent(Intent.ACTION_SEND)
-                    .setType("image/png")
-                    .putExtra(Intent.EXTRA_STREAM, uri)
-                    .putExtra(Intent.EXTRA_TEXT, body)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            try {
-                startActivity(Intent.createChooser(send, "分享这张卡片"));
-            } catch (Exception e) {
-                copyText(body, "没有可分享的应用，文字已复制");
-            }
-        });
-
-        LinearLayout.LayoutParams even = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        even.rightMargin = Math.round(8 * getResources().getDisplayMetrics().density);
-        row.addView(again, even);
-        LinearLayout.LayoutParams even2 = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        even2.rightMargin = Math.round(8 * getResources().getDisplayMetrics().density);
-        row.addView(save, even2);
-        row.addView(share, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        box.addView(row);
-
-        dlg.setContentView(box);
-        dlg.setCanceledOnTouchOutside(true);
-        dlg.show();
-        // 窗口尺寸要在 show 之后设，之前设会被 show 重排覆盖
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().setBackgroundDrawable(
-                    new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            int w = (int) (getResources().getDisplayMetrics().widthPixels * 0.88f);
-            dlg.getWindow().setLayout(w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
     }
 
     private void copyText(String text, String tip) {

@@ -2,6 +2,7 @@ package io.github.zxcv10336.blogadmin;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,10 +15,17 @@ import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 
+import java.io.File;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.Locale;
 import java.util.List;
 
+import io.github.zxcv10336.blogadmin.ui.AppDialog;
 import io.github.zxcv10336.blogadmin.ui.Av;
+import io.github.zxcv10336.blogadmin.ui.ShareCard;
+import io.github.zxcv10336.blogadmin.ui.SharePreview;
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
 import io.github.zxcv10336.blogadmin.ui.MomentActions;
 import io.github.zxcv10336.blogadmin.ui.Photos;
@@ -81,6 +89,14 @@ public class MomentDetailActivity extends BaseActivity {
 
         MaterialToolbar bar = findViewById(R.id.toolbar);
         bar.setNavigationOnClickListener(v -> finish());
+        bar.inflateMenu(R.menu.menu_moment);
+        bar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_share) {
+                shareMoment();
+                return true;
+            }
+            return false;
+        });
         // 内容画在系统栏下面，标题和输入条必须自己让开状态栏/导航栏，否则会压在一起
         padTop(bar);
         padBottom(findViewById(R.id.cmt_dock));
@@ -412,6 +428,109 @@ public class MomentDetailActivity extends BaseActivity {
     }
 
     // ---------------- 评论 ----------------
+
+    /**
+     * 分享这条说说：同样先挑配色再做卡片，正文当主内容、作者当署名。
+     * 说说在站点上的落点是动态页，所以链接统一给 /moments/。
+     */
+    private void shareMoment() {
+        String base = Prefs.get(this).site();
+        if (base == null) base = "";
+        base = base.trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        final String link = base.isEmpty() ? "" : base + "/moments/";
+        int n = ShareCard.THEME_NAMES.length;
+        String[] labels = new String[n + 1];
+        System.arraycopy(ShareCard.THEME_NAMES, 0, labels, 0, n);
+        labels[n] = "只发文字";
+        int last = Prefs.get(this).shareTheme();
+        String lastHint = ShareCard.THEME_NAMES[Math.max(0, Math.min(last, n - 1))].split(" · ")[0];
+        AppDialog.sheet(this, "分享这条说说", "挑一套配色，生成一张能直接发的图（上次用的是 " + lastHint + "）",
+                labels, -1, i -> {
+                    if (i >= n) {
+                        shareNoteText(link);
+                        return;
+                    }
+                    Prefs.get(this).setShareTheme(i);
+                    shareNoteCard(link, i);
+                });
+    }
+
+    private void shareNoteText(String link) {
+        String text = moment.text == null ? "" : moment.text.trim();
+        String body = link.isEmpty() ? text : text + "\n" + link;
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, body);
+        try {
+            startActivity(Intent.createChooser(send, "分享这条说说"));
+        } catch (Exception e) {
+            U.toast(this, "没有可分享的应用");
+        }
+    }
+
+    private void shareNoteCard(String link, int theme) {
+        final String text = moment.text == null ? "" : moment.text;
+        final String who = moment.name == null ? "" : moment.name;
+        final String when = moment.createdAt > 0
+                ? new SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(new Date(moment.createdAt))
+                : "";
+        final String host = hostOf(link);
+        final String body = text.trim().isEmpty() ? link : text.trim() + (link.isEmpty() ? "" : "\n" + link);
+        U.toast(this, "正在生成分享卡…");
+        new Thread(() -> {
+            Bitmap bmp;
+            try {
+                bmp = ShareCard.renderNote(text, who, when, host, theme);
+            } catch (Throwable t) {
+                runOnUiThread(() -> U.toast(this, "卡片生成失败，再试一次"));
+                return;
+            }
+            File dir = new File(getCacheDir(), "share");
+            if (!dir.exists() && !dir.mkdirs()) {
+                bmp.recycle();
+                runOnUiThread(() -> U.toast(this, "卡片存不下，检查下存储空间"));
+                return;
+            }
+            File file = new File(dir, "moment-" + System.currentTimeMillis() + ".png");
+            SharePreview.trimCache(dir);
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+            } catch (Exception e) {
+                runOnUiThread(() -> U.toast(this, "卡片生成失败，再试一次"));
+                return;
+            }
+            android.net.Uri uri;
+            try {
+                uri = androidx.core.content.FileProvider.getUriForFile(
+                        this, getPackageName() + ".fileprovider", file);
+            } catch (Exception e) {
+                runOnUiThread(() -> U.toast(this, "卡片路径没配上，先用文字分享"));
+                return;
+            }
+            runOnUiThread(() -> SharePreview.show(this, bmp, uri, theme, body,
+                    () -> shareNoteCard(shareLink(), (theme + 1) % ShareCard.THEME_NAMES.length)));
+        }, "share-note").start();
+    }
+
+    /** 站点地址可能被用户在设置里改过，这里每次现取。 */
+    private String shareLink() {
+        String base = Prefs.get(this).site();
+        if (base == null) base = "";
+        base = base.trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        return base.isEmpty() ? "" : base + "/moments/";
+    }
+
+    private static String hostOf(String link) {
+        try {
+            java.net.URI uri = java.net.URI.create(link);
+            String h = uri.getHost();
+            return h == null ? "" : h;
+        } catch (Exception e) {
+            return "";
+        }
+    }
 
     private void loadComments() {
         if (moment.id.isEmpty()) {
