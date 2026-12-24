@@ -164,6 +164,16 @@ public class ReadActivity extends BaseActivity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        // 退出前把阅读位置记进「继续读」索引；读到 97% 以上算读完，行里会标出来
+        if (!path.isEmpty()) {
+            float r = posSaved >= 0f ? posSaved : posStore().getFloat(posKey(), 0f);
+            ReadTrail.note(this, path, title, r);
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         if (voice != null) {
             voice.release();
@@ -970,6 +980,13 @@ public class ReadActivity extends BaseActivity {
     /** 读完回来：在正文顶上放一行「上次读到 62%」，点了回去，不点就从头看。 */
     private void restorePos() {
         if (posTipShown || scroller == null || path.isEmpty()) return;
+        // 从「继续读」点进来：不弹提示行，直接落回那一段
+        float jump = getIntent().getFloatExtra("jump", -1f);
+        if (jump >= 0f) {
+            posTipShown = true;
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> jumpTo(jump), 320);
+            return;
+        }
         final float ratio = posStore().getFloat(posKey(), 0f);
         if (ratio < 0.03f) return;
         final int pct = Math.round(ratio * 100);
