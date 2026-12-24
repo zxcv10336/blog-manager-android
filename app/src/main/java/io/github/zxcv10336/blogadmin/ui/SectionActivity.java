@@ -206,17 +206,10 @@ public class SectionActivity extends BaseActivity {
 
     /** 主题那一行右边写清楚现在用的是哪套色 + 哪种明暗。 */
     private String themeNow() {
-        String key = Prefs.get(this).uiTheme();
-        String name;
-        if (Skin.THEME_JADE.equals(key)) name = "薄荷";
-        else if (Skin.THEME_INDIGO.equals(key)) name = "暮紫";
-        else if (Skin.THEME_FROST.equals(key)) name = "磨砂";
-        else if (Skin.THEME_SAND.equals(key)) name = "暖沙";
-        else if (Skin.THEME_CELADON.equals(key)) name = "青瓷";
-        else if (Skin.THEME_SUNSET.equals(key)) name = "日落";
-        else if (Skin.THEME_WHITE.equals(key)) name = "纯白";
-        else if (Skin.THEME_BLACK.equals(key)) name = "纯黑";
-        else name = "云蓝";
+        // 显示"现在实际生效"的那套：开了按时段自动换皮，这里也就跟着变
+        String key = Skin.effective(this);
+        boolean auto = Prefs.get(this).autoTheme();
+        String name = Skin.themeName(key) + (auto ? " · 自动" : "");
         int mode = Skin.nightModeFor(key, Prefs.get(this).nightMode());
         String m = mode == android.content.res.Configuration.UI_MODE_NIGHT_YES ? "夜间"
                 : mode == android.content.res.Configuration.UI_MODE_NIGHT_NO ? "日间" : "跟随系统";

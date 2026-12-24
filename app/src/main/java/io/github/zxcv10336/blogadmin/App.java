@@ -18,7 +18,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
         Crash.install();
         // 日夜模式在建任何界面之前定下来，避免开屏先闪一下白底
         androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
-                Skin.nightModeFor(Prefs.get(this).uiTheme(), Prefs.get(this).nightMode()));
+                Skin.nightModeFor(Skin.effective(this), Prefs.get(this).nightMode()));
         Account.init(this);
         registerActivityLifecycleCallbacks(this);
         // 归属地查询放到开屏 8 秒后：别和首屏那几个请求抢连接，冷启动能快一截

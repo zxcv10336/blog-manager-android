@@ -87,11 +87,34 @@ public class StyleActivity extends BaseActivity {
             addOption(THEME_PALETTE[i], THEME_NAMES[i], THEME_DESC[i], key.equals(cur), () -> {
                 if (key.equals(Prefs.get(this).uiTheme())) return;
                 Prefs.get(this).setUiTheme(key);
+                Prefs.get(this).setLastSkin(Skin.effective(this));
                 // 纯白固定日间、纯黑固定夜间：布局里还有写死的墨色，不能让两套极端主题错配明暗
                 AppCompatDelegate.setDefaultNightMode(
                         Skin.nightModeFor(key, Prefs.get(this).nightMode()));
                 restart();
             });
+        }
+
+        // 按时间自动换主题：白天一套、晚上一套，到点由主界面重建时切换
+        addLabel("按时间自动换主题", "到点自动切一套；开了以后手选的主题会被时段覆盖");
+        boolean auto = Prefs.get(this).autoTheme();
+        addOption(auto ? THEME_PALETTE[7] : null, auto ? "已开启" : "已关闭",
+                auto ? "白天 " + Skin.themeName(Prefs.get(this).autoDayTheme())
+                        + " · 夜间 " + Skin.themeName(Prefs.get(this).autoNightTheme())
+                        : "点一下开始按时段换皮",
+                auto, () -> {
+                    Prefs.get(this).setAutoTheme(!auto);
+                    Prefs.get(this).setLastSkin(Skin.effective(this));
+                    restart();
+                });
+        if (auto) {
+            addOption(THEME_PALETTE[0], "白天用：" + Skin.themeName(Prefs.get(this).autoDayTheme()),
+                    Prefs.get(this).autoDayHour() + ":00 之后换成它", false, () -> pickAutoTheme(true));
+            addOption(THEME_PALETTE[8], "夜间用：" + Skin.themeName(Prefs.get(this).autoNightTheme()),
+                    Prefs.get(this).autoNightHour() + ":00 之后换成它", false, () -> pickAutoTheme(false));
+            addOption(null, "切换时段：" + Prefs.get(this).autoDayHour() + ":00 — "
+                            + Prefs.get(this).autoNightHour() + ":00",
+                    "点一下换一档（早睡/标准/晚睡）", false, this::pickAutoHours);
         }
 
         boolean forced = Skin.forcesNight(cur);
@@ -260,6 +283,48 @@ public class StyleActivity extends BaseActivity {
 
         card.setOnClickListener(v -> onClick.run());
         box.addView(card);
+    }
+
+    /** 白天或夜间那套主题：弹单选框，九套一起列。 */
+    private void pickAutoTheme(boolean day) {
+        String curKey = day ? Prefs.get(this).autoDayTheme() : Prefs.get(this).autoNightTheme();
+        int sel = 0;
+        for (int i = 0; i < THEME_KEYS.length; i++) {
+            if (THEME_KEYS[i].equals(curKey)) sel = i;
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(day ? "白天用哪套" : "夜间用哪套")
+                .setSingleChoiceItems(THEME_NAMES, sel, (d, which) -> {
+                    String key = THEME_KEYS[which];
+                    if (day) Prefs.get(this).setAutoDayTheme(key);
+                    else Prefs.get(this).setAutoNightTheme(key);
+                    Prefs.get(this).setLastSkin(Skin.effective(this));
+                    d.dismiss();
+                    restart();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    /** 时段三档：早睡 / 标准 / 晚睡。 */
+    private void pickAutoHours() {
+        final int[][] presets = {{6, 18}, {7, 19}, {8, 20}};
+        final String[] names = {"6:00 — 18:00（早睡）", "7:00 — 19:00（标准）", "8:00 — 20:00（晚睡）"};
+        int sel = 1;
+        for (int i = 0; i < presets.length; i++) {
+            if (presets[i][0] == Prefs.get(this).autoDayHour()
+                    && presets[i][1] == Prefs.get(this).autoNightHour()) sel = i;
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("几点换皮")
+                .setSingleChoiceItems(names, sel, (d, which) -> {
+                    Prefs.get(this).setAutoHours(presets[which][0], presets[which][1]);
+                    Prefs.get(this).setLastSkin(Skin.effective(this));
+                    d.dismiss();
+                    restart();
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     /** 选中项：纸卡 + 一层很淡的主色描边。 */

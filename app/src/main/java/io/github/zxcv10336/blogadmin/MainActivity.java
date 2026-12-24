@@ -477,6 +477,7 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (applyAutoSkin()) return;   // 跨过时段了：先按新皮重建，别拿旧皮继续画
         if (glassBar != null) glassBar.start();
         Account.init(this);
         refreshRoleUi();
@@ -543,6 +544,29 @@ public class MainActivity extends BaseActivity {
     }
 
     /** 顶栏流体云：有新通知就轮播最新几条，没有通知就挂「接着读」。 */
+    /**
+     * 到点换皮：开了自动主题、且生效主题跟上次不一样，就更新记录并让界面重建一次。
+     * 只在主界面回到前台时做，别的页面正开着不会被粗暴打断。
+     */
+    private boolean applyAutoSkin() {
+        String now = Skin.effective(this);
+        Prefs p = Prefs.get(this);
+        String last = p.lastSkin();
+        if (last.isEmpty()) {
+            p.setLastSkin(now);
+        } else if (!now.equals(last)) {
+            p.setLastSkin(now);
+            recreate();
+            return true;
+        }
+        // 纯黑/纯白主题自带明暗：跨时段进来时把日夜也校正一次
+        int want = Skin.nightModeFor(now, p.nightMode());
+        if (androidx.appcompat.app.AppCompatDelegate.getDefaultNightMode() != want) {
+            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(want);
+        }
+        return false;
+    }
+
     private void updateAmbient() {
         if (ambient == null) return;
         Prefs p = Prefs.get(this);

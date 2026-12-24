@@ -42,8 +42,36 @@ public final class Skin {
         return R.style.Theme_BlogAdmin;
     }
 
+    /**
+     * 当前实际该用的主题：开了自动换主题就按时段在白天/夜间两套里挑，
+     * 否则就是用户手选的那套。所有取色入口都走这里，避免两处判断打架。
+     */
+    public static String effective(Context c) {
+        Prefs p = Prefs.get(c);
+        if (!p.autoTheme()) return p.uiTheme();
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        int h = cal.get(java.util.Calendar.HOUR_OF_DAY);
+        int day = p.autoDayHour(), night = p.autoNightHour();
+        // 白天区间跨零点也成立（比如 20 点算白天、6 点算夜晚）
+        boolean isDay = day < night ? (h >= day && h < night) : (h >= day || h < night);
+        return isDay ? p.autoDayTheme() : p.autoNightTheme();
+    }
+
+    /** 主题 key 转中文名：主题页、设置页、自动换皮提示都用这一处。 */
+    public static String themeName(String key) {
+        if (THEME_JADE.equals(key)) return "薄荷";
+        if (THEME_INDIGO.equals(key)) return "暮紫";
+        if (THEME_FROST.equals(key)) return "磨砂";
+        if (THEME_SAND.equals(key)) return "暖沙";
+        if (THEME_CELADON.equals(key)) return "青瓷";
+        if (THEME_SUNSET.equals(key)) return "日落";
+        if (THEME_WHITE.equals(key)) return "纯白";
+        if (THEME_BLACK.equals(key)) return "纯黑";
+        return "云蓝";
+    }
+
     public static void apply(Activity a) {
-        a.setTheme(themeRes(Prefs.get(a).uiTheme()));
+        a.setTheme(themeRes(effective(a)));
     }
 
     /** 字号：把 fontScale 写进 Configuration，整个 App 的字跟着放大缩小。 */
@@ -69,7 +97,7 @@ public final class Skin {
 
     /** 这套主题按深色画还是浅色画：纯黑永远深、纯白永远浅，自绘部件按它取色。 */
     public static boolean dark(Context c) {
-        String t = Prefs.get(c).uiTheme();
+        String t = effective(c);
         if (THEME_BLACK.equals(t)) return true;
         if (THEME_WHITE.equals(t)) return false;
         return night(c);
@@ -77,7 +105,7 @@ public final class Skin {
 
     /** 顶/底玻璃要采样背面时铺的底色：纯黑取真黑、纯白取纯白，别让极端两套漏出灰。 */
     public static int backdrop(Context c) {
-        String t = Prefs.get(c).uiTheme();
+        String t = effective(c);
         if (THEME_BLACK.equals(t)) return 0xFF000000;
         if (THEME_WHITE.equals(t)) return 0xFFFFFFFF;
         return dark(c) ? 0xFF0B0F16 : 0xFFF4F6FB;

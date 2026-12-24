@@ -70,7 +70,7 @@ public final class LiquidGlass extends Drawable {
         this.app = ctx.getApplicationContext();
         this.density = ctx.getResources().getDisplayMetrics().density;
         this.night = Skin.dark(ctx);
-        String key = Prefs.get(ctx).uiTheme();
+        String key = Skin.effective(ctx);
         this.frost = Skin.THEME_FROST.equals(key);
         this.tone = Skin.THEME_JADE.equals(key) ? 1
                 : Skin.THEME_INDIGO.equals(key) ? 2

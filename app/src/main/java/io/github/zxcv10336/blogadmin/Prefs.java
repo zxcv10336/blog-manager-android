@@ -168,6 +168,36 @@ public final class Prefs {
 
     public void setUiTheme(String v) { sp.edit().putString("ui_theme", v == null || v.isEmpty() ? "zhu" : v).apply(); }
 
+    // ---------- 按时间自动换主题：白天一套、晚上一套 ----------
+    public boolean autoTheme() { return sp.getBoolean("auto_theme", false); }
+
+    public void setAutoTheme(boolean v) { sp.edit().putBoolean("auto_theme", v).apply(); }
+
+    public String autoDayTheme() { return sp.getString("auto_day_theme", "zhu"); }
+
+    public void setAutoDayTheme(String v) { sp.edit().putString("auto_day_theme", v == null ? "zhu" : v).apply(); }
+
+    /** 默认夜间落纯黑：纯黑自带夜间，等于天黑自动转深色。 */
+    public String autoNightTheme() { return sp.getString("auto_night_theme", "black"); }
+
+    public void setAutoNightTheme(String v) { sp.edit().putString("auto_night_theme", v == null ? "black" : v).apply(); }
+
+    /** 白天从几点开始（0-23），默认 7 点。 */
+    public int autoDayHour() { return sp.getInt("auto_day_hour", 7); }
+
+    /** 夜间从几点开始（0-23），默认 19 点。 */
+    public int autoNightHour() { return sp.getInt("auto_night_hour", 19); }
+
+    public void setAutoHours(int dayHour, int nightHour) {
+        sp.edit().putInt("auto_day_hour", Math.max(0, Math.min(23, dayHour)))
+                .putInt("auto_night_hour", Math.max(0, Math.min(23, nightHour))).apply();
+    }
+
+    /** 上一次实际生效的主题：主界面回到前台时比对，变了就重建一次。 */
+    public String lastSkin() { return sp.getString("last_skin", ""); }
+
+    public void setLastSkin(String v) { sp.edit().putString("last_skin", v == null ? "" : v).apply(); }
+
     public float fontScale() { return sp.getFloat("font_scale", 1f); }
 
     public void setFontScale(float v) { sp.edit().putFloat("font_scale", v <= 0 ? 1f : v).apply(); }
