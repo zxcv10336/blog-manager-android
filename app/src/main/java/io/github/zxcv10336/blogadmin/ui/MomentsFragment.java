@@ -52,6 +52,7 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
         adapter = new Adapter();
         list.setHasFixedSize(true);
         list.setItemAnimator(null);
+        list.setItemViewCacheSize(10);
         list.setLayoutManager(new LinearLayoutManager(getContext()));
         ScrollGate.attach(list);
         list.setAdapter(adapter);

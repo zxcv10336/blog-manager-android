@@ -35,15 +35,22 @@ public final class Pics {
 
     /** 同一个地址同一时间只下一次：列表快速滚动时不让同一张图排队请求多次。 */
     private static final java.util.HashMap<String, java.util.ArrayList<ImageView>> WAIT = new java.util.HashMap<>();
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
-    private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(24 * 1024 * 1024) {
+    /** 线程数跟核数走：一屏三张图时 3 个线程经常排队，8 核机上放到 6 个才跟得上。 */
+    private static final int WORKERS = Math.max(3, Math.min(6,
+            Runtime.getRuntime().availableProcessors()));
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(WORKERS);
+    /** 位图缓存按可用内存取 1/8、封顶 48MB：低端机不会被顶爆，高端机多留两三屏。 */
+    private static final int CACHE_BYTES = (int) Math.min(48L * 1024 * 1024,
+            Runtime.getRuntime().maxMemory() / 8);
+    private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(CACHE_BYTES) {
         @Override protected int sizeOf(String key, Bitmap value) {
             return value == null ? 0 : value.getByteCount();
         }
     };
 
     /** 圆角图也缓存一份，滚动时不再每次重画整张。 */
-    private static final LruCache<String, Bitmap> ROUNDED = new LruCache<String, Bitmap>(16 * 1024 * 1024) {
+    private static final LruCache<String, Bitmap> ROUNDED =
+            new LruCache<String, Bitmap>(Math.min(16 * 1024 * 1024, CACHE_BYTES / 2)) {
         @Override protected int sizeOf(String key, Bitmap value) {
             return value == null ? 0 : value.getByteCount();
         }

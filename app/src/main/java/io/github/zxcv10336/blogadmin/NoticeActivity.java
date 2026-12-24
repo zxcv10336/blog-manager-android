@@ -65,6 +65,9 @@ public class NoticeActivity extends BaseActivity {
         swipe.setColorSchemeColors(0xFF2F6BFF);
 
         list.setLayoutManager(new LinearLayoutManager(this));
+        // 通知条目高度不齐，不设 hasFixedSize；但要压掉动画并多留几屏，回滚不重绑
+        list.setItemAnimator(null);
+        list.setItemViewCacheSize(8);
         adapter = new MsgFeedAdapter(this::openNotice, null);
         adapter.showHeads = false;   // 这一页整页都是通知，不再需要分栏标题
         adapter.groupByDay = true;   // 改成按天分段：今天 / 昨天 / 最近七天 / 更早

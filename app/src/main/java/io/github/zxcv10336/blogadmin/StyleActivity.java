@@ -78,6 +78,7 @@ public class StyleActivity extends BaseActivity {
 
     private void paint() {
         box.removeAllViews();
+        addPreview();
 
         addLabel("预置主题", "四套各配底雾、玻璃面与描边，切过去整页都变");
         String cur = Prefs.get(this).uiTheme();
@@ -109,6 +110,73 @@ public class StyleActivity extends BaseActivity {
             }
         }
 
+    }
+
+    /** 当前这套的原理样：卡片、标题、正文、主按钮、描边芯片，全部按主题属性取色。
+     *  切主题前先在这儿看一眼实际成色，比背色号直观。 */
+    private void addPreview() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_glass_sheet);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+
+        TextView eyebrow = new TextView(this);
+        eyebrow.setText("当前主题 · 原理样");
+        eyebrow.setTextSize(9.5f);
+        eyebrow.setLetterSpacing(0.18f);
+        eyebrow.setTextColor(Skin.inkFaint(this));
+        card.addView(eyebrow);
+
+        TextView title = new TextView(this);
+        title.setText("升卿 · 博客管理器");
+        title.setTextSize(15f);
+        title.setTextColor(Skin.ink(this));
+        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+        title.setPadding(0, dp(5), 0, 0);
+        card.addView(title);
+
+        TextView body = new TextView(this);
+        body.setText("纸墨与玻璃，按你现在这套配色走。");
+        body.setTextSize(11.5f);
+        body.setTextColor(Skin.inkSoft(this));
+        body.setPadding(0, dp(4), 0, dp(11));
+        card.addView(body);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView btn = new TextView(this);
+        btn.setText("主按钮");
+        btn.setTextSize(11.5f);
+        btn.setTextColor(Skin.onBrand(this));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Skin.brand(this));
+        bg.setCornerRadius(dp(11));
+        btn.setBackground(bg);
+        btn.setPadding(dp(15), dp(7), dp(15), dp(7));
+        row.addView(btn);
+
+        TextView chip = new TextView(this);
+        chip.setText("描边");
+        chip.setTextSize(11f);
+        chip.setTextColor(Skin.inkSoft(this));
+        GradientDrawable cg = new GradientDrawable();
+        cg.setColor(Skin.surface(this));
+        cg.setCornerRadius(dp(11));
+        cg.setStroke(dp(1), Skin.line(this));
+        chip.setBackground(cg);
+        chip.setPadding(dp(13), dp(7), dp(13), dp(7));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.leftMargin = dp(8);
+        row.addView(chip, clp);
+
+        card.addView(row);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(2);
+        box.addView(card, lp);
     }
 
     private void addLabel(String title, String sub) {
