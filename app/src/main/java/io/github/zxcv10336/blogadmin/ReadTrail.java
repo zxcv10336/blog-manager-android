@@ -145,6 +145,11 @@ public final class ReadTrail {
         return sp(c).getInt(K_SESSIONS, 0);
     }
 
+    /** 某一天（按毫秒时间戳落到的自然日）读了多少秒。 */
+    public static long secondsOn(Context c, long ms) {
+        return sp(c).getLong(dayKey(ms), 0);
+    }
+
     public static long todaySeconds(Context c) {
         return sp(c).getLong(dayKey(System.currentTimeMillis()), 0);
     }

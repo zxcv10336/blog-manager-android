@@ -1,6 +1,8 @@
 package io.github.zxcv10336.blogadmin;
 
 import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.MenuItem;
@@ -23,6 +25,9 @@ import io.github.zxcv10336.blogadmin.ui.BaseActivity;
  * 行里给标题、看到多少、什么时候读的，还画一条细进度线；长按单篇移除，右上角清空。
  */
 public class ReadTrailActivity extends BaseActivity {
+
+    private static final int COLS = 12;              // 12 周
+    private static final int DAYS = COLS * 7;        // 84 天
 
     private LinearLayout list;
     private TextView state;
@@ -91,6 +96,72 @@ public class ReadTrailActivity extends BaseActivity {
         for (ReadTrail.Item it : items) list.addView(row(it));
     }
 
+    /** 热力格：12 列 × 7 行，一列一周，一行一天，最右一列是本週。 */
+    private final class Heat extends View {
+        private final long[] sec = new long[DAYS];
+        private final int cell, gap;
+        private final int[] colors = new int[DAYS];
+
+        Heat() {
+            super(ReadTrailActivity.this);
+            cell = dp(11);
+            gap = dp(3);
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.set(java.util.Calendar.HOUR_OF_DAY, 0);
+            cal.set(java.util.Calendar.MINUTE, 0);
+            cal.set(java.util.Calendar.SECOND, 0);
+            cal.set(java.util.Calendar.MILLISECOND, 0);
+            long today = cal.getTimeInMillis();
+            // 周一算一周的开头：Calendar 里周日是 1，换算成周一 0 … 周日 6
+            int dow = cal.get(java.util.Calendar.DAY_OF_WEEK);
+            int todayIdx = (dow + 5) % 7;
+            int back = (COLS - 1) * 7 + todayIdx;   // 今天离网格第一格多少天
+            int base = Skin.brand(ReadTrailActivity.this);
+            int track = Skin.line(ReadTrailActivity.this);
+            for (int i = 0; i < DAYS; i++) {
+                long ms = today - (long) (back - i) * 86_400_000L;
+                if (ms > today) {         // 本周未来几天：留空
+                    colors[i] = 0;
+                    continue;
+                }
+                long s = ReadTrail.secondsOn(ReadTrailActivity.this, ms);
+                sec[i] = s;
+                float lv;
+                if (s <= 0) lv = 0f;
+                else if (s < 600) lv = 0.22f;
+                else if (s < 1800) lv = 0.45f;
+                else if (s < 3600) lv = 0.7f;
+                else lv = 1f;
+                colors[i] = lv == 0f ? track : withAlpha(base, (int) (lv * 235));
+            }
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            setMeasuredDimension(COLS * (cell + gap) - gap, 7 * (cell + gap) - gap);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            float r = 2.5f * getResources().getDisplayMetrics().density;
+            for (int i = 0; i < DAYS; i++) {
+                if (colors[i] == 0) continue;
+                int col = i / 7;
+                int row = i % 7;
+                float x = col * (cell + gap);
+                float y = row * (cell + gap);
+                p.setColor(colors[i]);
+                canvas.drawRoundRect(x, y, x + cell, y + cell, r, r, p);
+            }
+        }
+    }
+
+    /** 给颜色换一个不透明度，热力格用它表达"读得久不久"。 */
+    private static int withAlpha(int color, int alpha) {
+        return (Math.min(255, Math.max(0, alpha)) << 24) | (color & 0x00FFFFFF);
+    }
+
     /** 顶上的账本：本周读了多久、累计几篇几次、连着读了多少天。 */
     private View statCard(List<ReadTrail.Item> items) {
         LinearLayout card = new LinearLayout(this);
@@ -128,6 +199,21 @@ public class ReadTrailActivity extends BaseActivity {
         today.setTextColor(Skin.inkSoft(this));
         today.setPadding(0, dp(9), 0, 0);
         card.addView(today);
+
+        // 近 12 周热力格：一天一格，颜色越深读得越久
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hlp.topMargin = dp(12);
+        Heat heat = new Heat();
+        heat.setLayoutParams(hlp);
+        card.addView(heat);
+
+        TextView legend = new TextView(this);
+        legend.setText("近 12 周，一格一天，颜色越深读得越久");
+        legend.setTextSize(10f);
+        legend.setTextColor(Skin.inkFaint(this));
+        legend.setPadding(0, dp(7), 0, 0);
+        card.addView(legend);
         return card;
     }
 
