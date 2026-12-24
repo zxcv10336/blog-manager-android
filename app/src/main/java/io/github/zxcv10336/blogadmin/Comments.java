@@ -744,6 +744,8 @@ public final class Comments {
         int unread = data == null ? 0 : data.optInt("unread", 0);
         lastNoticeUnread = unread;
         saveNotices(out, unread);
+        // 历史视图另存一份：已读的也要留着，通知页翻旧账靠它
+        if (all) saveNoticesAll(out, unread);
         return out;
     }
 
@@ -757,8 +759,17 @@ public final class Comments {
     }
 
     public static Snap<Notice> cachedNotices() {
+        return readNotices("notices", true);
+    }
+
+    /** 通知页铺底用：连已读的一起铺，历史不会因为「看过了」就消失。 */
+    public static Snap<Notice> cachedNoticesAll() {
+        return readNotices("notices_all", false);
+    }
+
+    private static Snap<Notice> readNotices(String key, boolean onlyUnread) {
         Snap<Notice> snap = new Snap<>();
-        String raw = Cache.get("notices");
+        String raw = Cache.get(key);
         if (raw.isEmpty()) return snap;
         try {
             JSONObject j = new JSONObject(raw);
@@ -781,12 +792,19 @@ public final class Comments {
                 n.excerpt = o.optString("e", "");
                 n.createdAt = o.optLong("t2", 0L);
                 n.read = o.optBoolean("r", false);
-                if (n.read || n.id.isEmpty()) continue;
+                if (n.id.isEmpty()) continue;
+                if (onlyUnread && n.read) continue;
                 snap.items.add(n);
             }
-            // 旧版本可能把已读的一起存过：这里再按本地已读集合过一遍
-            java.util.Set<String> gone = readGone();
-            snap.items.removeIf(x -> gone.contains(x.id));
+            if (onlyUnread) {
+                // 旧版本可能把已读的一起存过：这里再按本地已读集合过一遍
+                java.util.Set<String> gone = readGone();
+                snap.items.removeIf(x -> gone.contains(x.id));
+            } else {
+                // 历史视图：本地记过的已读也算已读，数量对得上
+                java.util.Set<String> gone = readGone();
+                for (Notice x : snap.items) if (gone.contains(x.id)) x.read = true;
+            }
             if (snap.unread > snap.items.size()) snap.unread = snap.items.size();
         } catch (Exception ignored) {
         }
@@ -838,6 +856,34 @@ public final class Comments {
         } catch (Exception ignored) {
         }
         Cache.put("notices", j.toString());
+    }
+
+    /**
+     * 历史快照（含已读）。序列化结构和「只存未读」那份一样，只是不过滤：
+     * 通知页要能翻到上周谁点过赞、哪条投稿过了审。
+     */
+    public static void saveNoticesAll(List<Notice> items, int unread) {
+        JSONArray arr = new JSONArray();
+        if (items != null) {
+            for (Notice n : items) {
+                if (n == null || n.id.isEmpty()) continue;
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("id", n.id).put("k", n.kind).put("p", n.page).put("c", n.commentId)
+                            .put("m", n.mid).put("s", n.submissionId).put("st", n.status)
+                            .put("fn", n.fromName).put("fu", n.fromUid).put("e", n.excerpt)
+                            .put("t2", n.createdAt).put("r", n.read);
+                } catch (Exception ignored) {
+                }
+                arr.put(o);
+            }
+        }
+        JSONObject j = new JSONObject();
+        try {
+            j.put("u", unread).put("t", System.currentTimeMillis()).put("i", arr);
+        } catch (Exception ignored) {
+        }
+        Cache.put("notices_all", j.toString());
     }
 
     public static Snap<DmConv> cachedConvs() {

@@ -67,9 +67,12 @@ public class NoticeActivity extends BaseActivity {
         gone.addAll(Prefs.get(NoticeActivity.this).readNotices());
 
         readAll.setOnClickListener(v -> {
+            // 这一页是「历史账本」，标已读只是把红点摘掉，条目留着以后还能翻
             if (data != null) {
-                for (Comments.Notice x : data) gone.add(x.id);
-                data.clear();
+                for (Comments.Notice x : data) {
+                    x.read = true;
+                    gone.add(x.id);
+                }
             }
             unread = 0;
             Prefs.get(NoticeActivity.this).saveReadNotices(gone);
@@ -90,7 +93,8 @@ public class NoticeActivity extends BaseActivity {
             readAll.setVisibility(View.GONE);
             return;
         }
-        Comments.Snap<Comments.Notice> sn = Comments.cachedNotices();
+        Comments.Snap<Comments.Notice> sn = Comments.cachedNoticesAll();
+        if (sn.items.isEmpty()) sn = Comments.cachedNotices();
         if (!sn.items.isEmpty()) {
             data = sn.items;
             unread = sn.unread;
@@ -107,22 +111,26 @@ public class NoticeActivity extends BaseActivity {
             return;
         }
         busy = true;
-        Comments.notices(new Comments.NoticesCb() {
+        // all=true：评论、回复、点赞、关注、审核结果，连看过的历史一起拉（服务端给最近 120 条）
+        Comments.notices(true, new Comments.NoticesCb() {
             @Override public void ok(List<Comments.Notice> items, int unreadIn) {
                 busy = false;
                 if (swipe != null) swipe.setRefreshing(false);
                 if (isFinishing()) return;
-                List<Comments.Notice> kept = new ArrayList<>();
+                List<Comments.Notice> all = new ArrayList<>();
                 Set<String> onServer = new HashSet<>();
+                int unreadNow = 0;
                 for (Comments.Notice x : items) {
                     onServer.add(x.id);
-                    if (!x.read && !gone.contains(x.id)) kept.add(x);
+                    // 本地记过点过的也当已读：服务端没标上时不至于又红一片
+                    if (gone.contains(x.id)) x.read = true;
+                    if (!x.read) unreadNow++;
+                    all.add(x);
                 }
                 gone.retainAll(onServer);
                 Prefs.get(NoticeActivity.this).saveReadNotices(gone);
-                data = kept;
-                unread = Math.max(0, unreadIn - (items.size() - kept.size()));
-                Comments.saveNotices(items, unreadIn);
+                data = all;
+                unread = unreadNow;
                 paint();
             }
 
@@ -149,11 +157,19 @@ public class NoticeActivity extends BaseActivity {
         load();
     }
 
+    /** 历史里还没点开的那部分：给胶囊那份快照用。 */
+    private List<Comments.Notice> unreadOnly() {
+        List<Comments.Notice> out = new ArrayList<>();
+        if (data == null) return out;
+        for (Comments.Notice x : data) if (!x.read) out.add(x);
+        return out;
+    }
+
     private void paint() {
         if (list == null) return;
         adapter.set(data, null);
         int n = data == null ? 0 : data.size();
-        state.setText(n == 0 ? "" : n + " 条通知" + (unread > 0 ? " · " + unread + " 条未读" : " · 都看过了"));
+        state.setText(n == 0 ? "" : "共 " + n + " 条" + (unread > 0 ? " · " + unread + " 条未读" : " · 都看过了"));
         empty.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
         if (n == 0) empty.setText("还没有通知\n有人评论、回复、点赞、关注你，或者投稿进来，都会出现在这里");
         readAll.setVisibility(unread > 0 && n > 0 ? View.VISIBLE : View.GONE);
@@ -175,16 +191,16 @@ public class NoticeActivity extends BaseActivity {
         });
     }
 
-    /** 点一条：先从本地摘掉，再去后端标已读，最后按类型跳页面。 */
+    /** 点一条：标已读（条目留在历史里），首页胶囊那份摘掉，再按类型跳页面。 */
     private void openNotice(Comments.Notice x) {
-        if (data != null) data.remove(x);
-        gone.add(x.id);
+        boolean wasUnread = !x.read;
         x.read = true;
+        gone.add(x.id);
         Prefs.get(NoticeActivity.this).addReadNotice(x.id);
         Inbox.dropNoticeFromElsewhere(x.id, x.createdAt);
-        if (unread > 0) unread--;
-        if (data != null && data.isEmpty()) unread = 0;
-        Comments.saveNotices(data == null ? new ArrayList<>() : data, unread);
+        if (wasUnread && unread > 0) unread--;
+        // 未读快照（胶囊那份）只留没点开的
+        Comments.saveNotices(unreadOnly(), unread);
         paint();
         MsgWatch.kick();
         markRead(x.id, 0);

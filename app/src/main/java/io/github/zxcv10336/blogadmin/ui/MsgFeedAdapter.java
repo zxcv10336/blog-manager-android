@@ -147,6 +147,11 @@ public class MsgFeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             h.page.setVisibility(page.isEmpty() ? View.GONE : View.VISIBLE);
             h.time.setText(fmt(n.createdAt));
             h.dot.setVisibility(n.read ? View.GONE : View.VISIBLE);
+            // 历史里看过的淡一点：这一页现在连以前的点赞、审核结果一起列着，得能一眼分出新的
+            float a = n.read ? 0.58f : 1f;
+            h.title.setAlpha(a);
+            h.excerpt.setAlpha(a);
+            h.avatar.setAlpha(n.read ? 0.75f : 1f);
             h.itemView.setOnClickListener(v -> {
                 if (onNotice != null) onNotice.open(n);
             });
