@@ -46,6 +46,8 @@ public final class LiquidGlass extends Drawable {
     final boolean frost;
     /** 主题色偏：0 云蓝 / 1 薄荷 / 2 暮紫。玻璃面朝主题色偏一点点，顶栏底栏才不是三套一模一样的白。 */
     final int tone;
+    /** 纯黑主题：霜面直接落黑，别用带蓝的夜雾。 */
+    final boolean ink;
     private final int mode;
 
     private final Paint blur = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
@@ -67,10 +69,11 @@ public final class LiquidGlass extends Drawable {
     public LiquidGlass(Context ctx, int mode) {
         this.app = ctx.getApplicationContext();
         this.density = ctx.getResources().getDisplayMetrics().density;
-        this.night = Skin.night(ctx);
+        this.night = Skin.dark(ctx);
         String key = Prefs.get(ctx).uiTheme();
         this.frost = Skin.THEME_FROST.equals(key);
         this.tone = Skin.THEME_JADE.equals(key) ? 1 : (Skin.THEME_INDIGO.equals(key) ? 2 : 0);
+        this.ink = Skin.THEME_BLACK.equals(key);
         this.mode = mode;
         blur.setFilterBitmap(true);
         chroma.setAlpha(mode == LENS ? 0 : (frost ? 12 : 46));
@@ -136,6 +139,9 @@ public final class LiquidGlass extends Drawable {
         if (mode == LENS) {
             vTop = night ? 0x2EFFFFFF : 0x66FFFFFF;
             vBottom = night ? 0x14FFFFFF : 0x33FFFFFF;
+        } else if (ink) {
+            vTop = mode == CARD ? 0xE60A0A0C : 0xF20A0A0C;
+            vBottom = mode == CARD ? 0xD9000000 : 0xE6000000;
         } else if (mode == CARD) {
             vTop = night ? (frost ? 0xA6141A26 : 0x8A141A26) : (frost ? 0xD9FFFFFF : 0x8AFFFFFF);
             vBottom = night ? (frost ? 0x7A10151F : 0x5910151F) : (frost ? 0xB8FFFFFF : 0x4DFFFFFF);
@@ -175,15 +181,16 @@ public final class LiquidGlass extends Drawable {
         // 5. 顶部高光
         gloss.setShader(new RadialGradient(box.left + box.width() * 0.22f, box.top - box.height() * 0.12f,
                 Math.max(box.width(), box.height()) * 0.72f,
-                night ? (frost ? 0x2EFFFFFF : 0x1FFFFFFF) : (frost ? 0x80FFFFFF : 0x66FFFFFF),
+                ink ? 0x0FFFFFFF
+                        : (night ? (frost ? 0x2EFFFFFF : 0x1FFFFFFF) : (frost ? 0x80FFFFFF : 0x66FFFFFF)),
                 0x00FFFFFF, Shader.TileMode.CLAMP));
         canvas.drawRect(box, gloss);
         canvas.restoreToCount(save);
 
         // 6. 描边：上白下暗，厚度感
         rim.setShader(new LinearGradient(box.left, box.top, box.left, box.bottom,
-                night ? (frost ? 0x8CFFFFFF : 0x66FFFFFF) : (frost ? 0xE6FFFFFF : 0xB3FFFFFF),
-                night ? (frost ? 0x1FFFFFFF : 0x14FFFFFF) : (frost ? 0x4DFFFFFF : 0x33FFFFFF),
+                ink ? 0x4DFFFFFF : (night ? (frost ? 0x8CFFFFFF : 0x66FFFFFF) : (frost ? 0xE6FFFFFF : 0xB3FFFFFF)),
+                ink ? 0x14FFFFFF : (night ? (frost ? 0x1FFFFFFF : 0x14FFFFFF) : (frost ? 0x4DFFFFFF : 0x33FFFFFF)),
                 Shader.TileMode.CLAMP));
         float inset = Math.max(0.5f, density * 0.55f);
         RectF edge = new RectF(box);

@@ -200,4 +200,58 @@
         <item name="cAmbientB">@color/frost_ambient_b</item>
         <item name="cAmbientC">@color/frost_ambient_c</item>
     </style>
+
+    <!-- 纯白：白纸一档，无雾无高光，靠细灰边分层 -->
+    <style name="Theme.BlogAdmin.White" parent="Theme.BlogAdmin">
+        <item name="android:windowBackground">@color/white_ambient_base</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="colorPrimary">@color/ink</item>
+        <item name="colorPrimaryContainer">@color/white_line</item>
+        <item name="colorOnPrimaryContainer">@color/ink</item>
+        <item name="cBrand">@color/ink</item>
+        <item name="cBrandDeep">@color/black_ambient_base</item>
+        <item name="cBrandSoft">@color/white_line</item>
+        <item name="cBrandTint">@color/white_hairline</item>
+        <item name="cOnBrand">@color/white_ambient_base</item>
+        <item name="cLine">@color/white_line</item>
+        <item name="cPaper">@color/white_ambient_base</item>
+        <item name="cSurface">@color/white_ambient_base</item>
+        <item name="cGlassCard">@color/white_glass_card</item>
+        <item name="cGlassCardDeep">@color/white_glass_card_deep</item>
+        <item name="cGlassGloss">@color/white_glass_gloss</item>
+        <item name="cHairline">@color/white_hairline</item>
+        <item name="cAmbientBase">@color/white_ambient_base</item>
+        <item name="cAmbientSky">@color/white_ambient_clear</item>
+        <item name="cAmbientA">@color/white_ambient_clear</item>
+        <item name="cAmbientB">@color/white_ambient_clear</item>
+        <item name="cAmbientC">@color/white_ambient_clear</item>
+    </style>
+
+    <!-- 纯黑：真黑底，深灰玻璃，强调色反过来用近白 -->
+    <style name="Theme.BlogAdmin.Black" parent="Theme.BlogAdmin">
+        <item name="android:windowBackground">@color/black_ambient_base</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="colorPrimary">@color/black_hairline</item>
+        <item name="colorPrimaryContainer">@color/black_line</item>
+        <item name="colorOnPrimaryContainer">@color/on_brand</item>
+        <item name="cBrand">@color/black_hairline</item>
+        <item name="cBrandDeep">@color/white_ambient_base</item>
+        <item name="cBrandSoft">@color/black_line</item>
+        <item name="cBrandTint">@color/black_hairline</item>
+        <item name="cOnBrand">@color/black_ambient_base</item>
+        <item name="cLine">@color/black_line</item>
+        <item name="cPaper">@color/black_ambient_base</item>
+        <item name="cSurface">@color/black_ambient_base</item>
+        <item name="cGlassCard">@color/black_glass_card</item>
+        <item name="cGlassCardDeep">@color/black_glass_card_deep</item>
+        <item name="cGlassGloss">@color/black_glass_gloss</item>
+        <item name="cHairline">@color/black_hairline</item>
+        <item name="cAmbientBase">@color/black_ambient_base</item>
+        <item name="cAmbientSky">@color/black_ambient_clear</item>
+        <item name="cAmbientA">@color/black_ambient_clear</item>
+        <item name="cAmbientB">@color/black_ambient_clear</item>
+        <item name="cAmbientC">@color/black_ambient_clear</item>
+    </style>
 </resources>

@@ -11,7 +11,7 @@
             <gradient
                 android:angle="270"
                 android:startColor="?attr/cAmbientSky"
-                android:centerColor="#0A7FB4FF"
+                android:centerColor="?attr/cAmbientSky"
                 android:endColor="#00FFFFFF" />
         </shape>
     </item>

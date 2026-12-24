@@ -67,7 +67,7 @@
             android:contentDescription="通知"
             android:padding="9dp"
             android:src="@drawable/ic_bell"
-            android:tint="@color/on_brand" />
+            android:tint="?attr/cOnBrand" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -106,7 +106,7 @@
             android:minWidth="20dp"
             android:paddingStart="6dp"
             android:paddingEnd="6dp"
-            android:textColor="@color/on_brand"
+            android:textColor="?attr/cOnBrand"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -181,7 +181,7 @@
             android:minWidth="20dp"
             android:paddingStart="6dp"
             android:paddingEnd="6dp"
-            android:textColor="@color/on_brand"
+            android:textColor="?attr/cOnBrand"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />

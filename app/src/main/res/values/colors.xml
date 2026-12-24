@@ -101,4 +101,21 @@
     <color name="indigo_ambient_a">#5A7A5CF5</color>
     <color name="indigo_ambient_b">#4AAE6AFF</color>
     <color name="indigo_ambient_c">#40C489FF</color>
+    <!-- 纯白：白到底，无雾、细灰边、近黑强调色 -->
+    <color name="white_glass_card">#FFFFFFFF</color>
+    <color name="white_glass_card_deep">#FFFAFAFA</color>
+    <color name="white_glass_gloss">#00FFFFFF</color>
+    <color name="white_hairline">#FFE9E9EC</color>
+    <color name="white_line">#FFEFEFF2</color>
+    <color name="white_ambient_base">#FFFFFFFF</color>
+    <color name="white_ambient_clear">#00FFFFFF</color>
+
+    <!-- 纯黑：真黑底，深灰玻璃，近白强调色 -->
+    <color name="black_glass_card">#CC0E0E12</color>
+    <color name="black_glass_card_deep">#9908080A</color>
+    <color name="black_glass_gloss">#12FFFFFF</color>
+    <color name="black_hairline">#FF2A2A2F</color>
+    <color name="black_line">#FF1C1C20</color>
+    <color name="black_ambient_base">#FF000000</color>
+    <color name="black_ambient_clear">#00000000</color>
 </resources>

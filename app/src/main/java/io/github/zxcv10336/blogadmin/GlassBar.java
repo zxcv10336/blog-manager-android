@@ -93,8 +93,7 @@ public final class GlassBar {
         }
         try {
             Canvas canvas = new Canvas(bmp);
-            canvas.drawColor(Skin.night(bar.getContext())
-                    ? Color.rgb(0x0B, 0x0F, 0x16) : Color.rgb(0xF4, 0xF6, 0xFB));
+            canvas.drawColor(Skin.backdrop(bar.getContext()));
             canvas.scale(k, k);
             canvas.clipRect(dx, dy, dx + bw, dy + bh);
             canvas.translate(-dx, -dy);

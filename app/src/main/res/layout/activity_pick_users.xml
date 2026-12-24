@@ -51,7 +51,7 @@
         android:background="@drawable/bg_pill_brand"
         android:gravity="center"
         android:text="确定"
-        android:textColor="@color/on_brand"
+        android:textColor="?attr/cOnBrand"
         android:textSize="14sp"
         android:textStyle="bold" />
 </LinearLayout>

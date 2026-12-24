@@ -21,20 +21,24 @@ public class StyleActivity extends BaseActivity {
     private LinearLayout box;
 
     private static final String[] THEME_KEYS = {Skin.THEME_ZHU, Skin.THEME_JADE,
-            Skin.THEME_INDIGO, Skin.THEME_FROST};
-    private static final String[] THEME_NAMES = {"云蓝", "薄荷", "暮紫", "磨砂"};
+            Skin.THEME_INDIGO, Skin.THEME_FROST, Skin.THEME_WHITE, Skin.THEME_BLACK};
+    private static final String[] THEME_NAMES = {"云蓝", "薄荷", "暮紫", "磨砂", "纯白", "纯黑"};
     private static final String[] THEME_DESC = {
             "冷灰底 + 电光蓝雾，雾白玻璃",
             "青雾底 + 青白玻璃，清新一档",
             "淡紫雾底 + 紫白玻璃，偏夜航",
-            "冷蓝雾 + 高透白玻璃，白边最亮"
+            "冷蓝雾 + 高透白玻璃，白边最亮",
+            "白到底：无雾、细灰边、近黑强调",
+            "真黑底 + 深灰玻璃，夜里最省电"
     };
     /** 每套三块：底雾 · 玻璃面 · 主色。差异一眼看得出来，不用切过去比。 */
     private static final int[][] THEME_PALETTE = {
             {0xFFF3F5FA, 0xFFFDFEFF, 0xFF2F6BFF},
             {0xFFE8F5F1, 0xFFF7FFFC, 0xFF0EA394},
             {0xFFEEEBFA, 0xFFFBF8FF, 0xFF6C5CE7},
-            {0xFFE8EEF9, 0xFFF0F4FC, 0xFF2C7BE5}
+            {0xFFE8EEF9, 0xFFF0F4FC, 0xFF2C7BE5},
+            {0xFFFFFFFF, 0xFFFFFFFF, 0xFF17181C},
+            {0xFF000000, 0xFF101014, 0xFFF2F2F5}
     };
 
     private static final int[] MODE_VALUES = {
@@ -73,19 +77,27 @@ public class StyleActivity extends BaseActivity {
             addOption(THEME_PALETTE[i], THEME_NAMES[i], THEME_DESC[i], key.equals(cur), () -> {
                 if (key.equals(Prefs.get(this).uiTheme())) return;
                 Prefs.get(this).setUiTheme(key);
+                // 纯白固定日间、纯黑固定夜间：布局里还有写死的墨色，不能让两套极端主题错配明暗
+                AppCompatDelegate.setDefaultNightMode(
+                        Skin.nightModeFor(key, Prefs.get(this).nightMode()));
                 restart();
             });
         }
 
-        addLabel("夜间模式 / 日间模式", "和博客一样有深色一套");
-        int mode = Prefs.get(this).nightMode();
-        for (int i = 0; i < MODE_VALUES.length; i++) {
-            final int v = MODE_VALUES[i];
-            addOption(null, MODE_NAMES[i], MODE_DESC[i], v == mode, () -> {
-                Prefs.get(this).setNightMode(v);
-                AppCompatDelegate.setDefaultNightMode(v);
-                restart();
-            });
+        boolean forced = Skin.forcesNight(cur);
+        addLabel("夜间模式 / 日间模式", forced
+                ? "当前主题自带明暗，切回其他主题后可以单独调"
+                : "和博客一样有深色一套");
+        if (!forced) {
+            int mode = Prefs.get(this).nightMode();
+            for (int i = 0; i < MODE_VALUES.length; i++) {
+                final int v = MODE_VALUES[i];
+                addOption(null, MODE_NAMES[i], MODE_DESC[i], v == mode, () -> {
+                    Prefs.get(this).setNightMode(v);
+                    AppCompatDelegate.setDefaultNightMode(v);
+                    restart();
+                });
+            }
         }
 
     }

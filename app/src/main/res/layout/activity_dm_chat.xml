@@ -245,7 +245,7 @@
             android:layout_height="15dp"
             android:contentDescription="引用"
             android:src="@drawable/ic_quote"
-            android:tint="@color/brand" />
+            android:tint="?attr/cBrand" />
 
         <TextView
             android:id="@+id/dc_refbar_title"

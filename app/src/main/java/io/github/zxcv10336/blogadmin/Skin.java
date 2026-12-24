@@ -18,6 +18,10 @@ public final class Skin {
     public static final String THEME_INDIGO = "indigo";
     /** 磨砂：冷雾底 + 半透白玻璃 + 白亮描边。换的不只是主色，整层玻璃面都换。 */
     public static final String THEME_FROST = "frost";
+    /** 纯白 / 纯黑：不带雾的极端两套。明暗由主题自己定（白固定日间、黑固定夜间），
+     *  因为布局里还有一批写死的 @color/ink，只有让资源整体走对应那一套才不会黑底黑字。 */
+    public static final String THEME_WHITE = "white";
+    public static final String THEME_BLACK = "black";
 
     private Skin() {
     }
@@ -26,6 +30,8 @@ public final class Skin {
         if (THEME_JADE.equals(name)) return R.style.Theme_BlogAdmin_Jade;
         if (THEME_INDIGO.equals(name)) return R.style.Theme_BlogAdmin_Indigo;
         if (THEME_FROST.equals(name)) return R.style.Theme_BlogAdmin_Frosted;
+        if (THEME_WHITE.equals(name)) return R.style.Theme_BlogAdmin_White;
+        if (THEME_BLACK.equals(name)) return R.style.Theme_BlogAdmin_Black;
         return R.style.Theme_BlogAdmin;
     }
 
@@ -40,6 +46,34 @@ public final class Skin {
         Configuration c = new Configuration(base.getResources().getConfiguration());
         c.fontScale = scale;
         return base.createConfigurationContext(c);
+    }
+
+    /** 这套主题是否自带明暗：自带就不许用户再手动改。 */
+    public static boolean forcesNight(String theme) {
+        return THEME_WHITE.equals(theme) || THEME_BLACK.equals(theme);
+    }
+
+    /** 实际生效的明暗：纯白固定日间、纯黑固定夜间，其余听用户的。 */
+    public static int nightModeFor(String theme, int userMode) {
+        if (THEME_WHITE.equals(theme)) return androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO;
+        if (THEME_BLACK.equals(theme)) return androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES;
+        return userMode;
+    }
+
+    /** 这套主题按深色画还是浅色画：纯黑永远深、纯白永远浅，自绘部件按它取色。 */
+    public static boolean dark(Context c) {
+        String t = Prefs.get(c).uiTheme();
+        if (THEME_BLACK.equals(t)) return true;
+        if (THEME_WHITE.equals(t)) return false;
+        return night(c);
+    }
+
+    /** 顶/底玻璃要采样背面时铺的底色：纯黑取真黑、纯白取纯白，别让极端两套漏出灰。 */
+    public static int backdrop(Context c) {
+        String t = Prefs.get(c).uiTheme();
+        if (THEME_BLACK.equals(t)) return 0xFF000000;
+        if (THEME_WHITE.equals(t)) return 0xFFFFFFFF;
+        return dark(c) ? 0xFF0B0F16 : 0xFFF4F6FB;
     }
 
     /** 是否夜间：全 App 只认这一处判断。 */

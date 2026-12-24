@@ -211,8 +211,10 @@ public class SectionActivity extends BaseActivity {
         if (Skin.THEME_JADE.equals(key)) name = "薄荷";
         else if (Skin.THEME_INDIGO.equals(key)) name = "暮紫";
         else if (Skin.THEME_FROST.equals(key)) name = "磨砂";
+        else if (Skin.THEME_WHITE.equals(key)) name = "纯白";
+        else if (Skin.THEME_BLACK.equals(key)) name = "纯黑";
         else name = "云蓝";
-        int mode = Prefs.get(this).nightMode();
+        int mode = Skin.nightModeFor(key, Prefs.get(this).nightMode());
         String m = mode == android.content.res.Configuration.UI_MODE_NIGHT_YES ? "夜间"
                 : mode == android.content.res.Configuration.UI_MODE_NIGHT_NO ? "日间" : "跟随系统";
         return name + " · " + m;
