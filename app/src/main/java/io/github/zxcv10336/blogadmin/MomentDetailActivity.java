@@ -434,11 +434,7 @@ public class MomentDetailActivity extends BaseActivity {
      * 说说在站点上的落点是动态页，所以链接统一给 /moments/。
      */
     private void shareMoment() {
-        String base = Prefs.get(this).site();
-        if (base == null) base = "";
-        base = base.trim();
-        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
-        final String link = base.isEmpty() ? "" : base + "/moments/";
+        final String link = shareLink();
         int n = ShareCard.THEME_NAMES.length;
         String[] labels = new String[n + 1];
         System.arraycopy(ShareCard.THEME_NAMES, 0, labels, 0, n);
@@ -481,7 +477,12 @@ public class MomentDetailActivity extends BaseActivity {
         new Thread(() -> {
             Bitmap bmp;
             try {
-                bmp = ShareCard.renderNote(text, who, when, host, theme);
+                // 带图说说把首图一起画进去：图没下下来也不算错，退回纯文字版式
+                Bitmap photo = null;
+                if (!moment.images.isEmpty()) {
+                    photo = io.github.zxcv10336.blogadmin.ui.Pics.sync(this, moment.images.get(0), 900);
+                }
+                bmp = ShareCard.renderNote(text, who, when, host, theme, photo);
             } catch (Throwable t) {
                 runOnUiThread(() -> U.toast(this, "卡片生成失败，再试一次"));
                 return;
@@ -513,13 +514,19 @@ public class MomentDetailActivity extends BaseActivity {
         }, "share-note").start();
     }
 
-    /** 站点地址可能被用户在设置里改过，这里每次现取。 */
+    /**
+     * 站点地址可能被用户在设置里改过，这里每次现取。
+     * 有 mid 就带上 ?mid=，点开直接定位到这条（站点侧会滚过去并描一圈）。
+     */
     private String shareLink() {
         String base = Prefs.get(this).site();
         if (base == null) base = "";
         base = base.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
-        return base.isEmpty() ? "" : base + "/moments/";
+        if (base.isEmpty()) return "";
+        String mid = moment == null ? "" : moment.mid;
+        if (mid == null || mid.trim().isEmpty()) return base + "/moments/";
+        return base + "/moments/?mid=" + android.net.Uri.encode(mid.trim());
     }
 
     private static String hostOf(String link) {

@@ -84,17 +84,26 @@ public final class ShareCard {
         String safeTitle = title == null || title.trim().isEmpty() ? "无题" : title.trim();
         String byline = author == null || author.trim().isEmpty() ? null : author.trim();
         return draw(safeTitle, 76f, 108f, 4, byline, clean(excerpt), 36f, 60f, 5,
-                footOf(author, domain), tag, date, theme);
+                footOf(author, domain), tag, date, theme, null);
     }
 
     /**
      * 说说卡：没有标题，正文当主内容；字号收小、行数放宽，短句不发虚、长句不至于拦腰断。
      */
     public static Bitmap renderNote(String text, String author, String date, String domain, int theme) {
+        return renderNote(text, author, date, domain, theme, null);
+    }
+
+    /**
+     * 带配图的说说卡：图放在正文下方、版心满宽，文字优先——字多就先减行保住整段话，
+     * 图的高度按剩下的空间给，最短 180、最长 360。取图失败传 null 即可，版式自动退回纯文字。
+     */
+    public static Bitmap renderNote(String text, String author, String date, String domain, int theme,
+                                    Bitmap photo) {
         String body = plain(text);
         String byline = author == null || author.trim().isEmpty() ? null : author.trim();
         return draw(body, 58f, 88f, 10, byline, "", 0f, 0f, 0,
-                footOf(null, domain), "", date, theme);
+                footOf(null, domain), "", date, theme, photo);
     }
 
     private static String footOf(String author, String domain) {
@@ -108,7 +117,7 @@ public final class ShareCard {
     /** 一张卡的全部绘制：顶部站点与日期、说明行、主块、底部署名与印章。 */
     private static Bitmap draw(String head, float headSize, float headLine, int headMax,
                                String byline, String body, float bodySize, float bodyLine, int bodyMax,
-                               String foot, String tag, String date, int theme) {
+                               String foot, String tag, String date, int theme, Bitmap photo) {
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         int ink = fg(theme), soft = sub(theme), hint = accent(theme);
@@ -144,22 +153,46 @@ public final class ShareCard {
         hp.setColor(ink);
         hp.setTextSize(headSize);
         hp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        List<String> headLines = wrap(head, hp, W - PAD * 2, headMax);
 
         Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
         bp.setColor(soft);
         bp.setTextSize(bodySize);
         bp.setTypeface(Typeface.DEFAULT);
+
+        float bylineH = byline == null ? 0f : 96f;
+        float top = PAD + 190f;
+        float bottom = H - PAD - 150f;
+        float avail = bottom - top;
+
+        boolean withPhoto = photo != null && !photo.isRecycled()
+                && photo.getWidth() > 0 && photo.getHeight() > 0;
+        float photoGap = withPhoto ? 40f : 0f;
+        float photoH = 0f;
+
+        List<String> headLines;
+        if (withPhoto) {
+            // 文字优先：先保证整段话放得下，行数让步到只剩一行，再按剩下的高度给图
+            int maxUse = Math.max(1, headMax);
+            headLines = wrap(head, hp, W - PAD * 2, maxUse);
+            for (;;) {
+                float need = bylineH + headLines.size() * headLine + 62f + photoGap + 200f;
+                if (need <= avail || maxUse <= 1) break;
+                maxUse--;
+                headLines = wrap(head, hp, W - PAD * 2, maxUse);
+            }
+            photoH = Math.min(360f, Math.max(180f,
+                    avail - (bylineH + headLines.size() * headLine + 62f + photoGap)));
+        } else {
+            headLines = wrap(head, hp, W - PAD * 2, headMax);
+        }
+
         List<String> bodyLines = (body == null || body.isEmpty() || bodyMax <= 0)
                 ? new ArrayList<>() : wrap(body, bp, W - PAD * 2, bodyMax);
 
         float headH = headLines.size() * headLine;
-        float bylineH = byline == null ? 0f : 96f;
-        float blockH = bylineH + headH + 62f
+        float blockH = bylineH + headH + 62f + (withPhoto ? photoGap + photoH : 0f)
                 + (bodyLines.isEmpty() ? 0f : 78f + bodyLines.size() * bodyLine);
-        float top = PAD + 190f;
-        float bottom = H - PAD - 150f;
-        float y = top + Math.max(0f, (bottom - top - blockH) / 2f);
+        float y = top + Math.max(0f, (avail - blockH) / 2f);
 
         if (byline != null) {
             Paint lp = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -179,6 +212,35 @@ public final class ShareCard {
         Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
         bar.setColor(hint);
         c.drawRoundRect(new RectF(PAD, lineY, PAD + 132, lineY + 6), 3, 3, bar);
+
+        // 配图：版心满宽、居中裁切，圆角与内框同一套语气
+        if (withPhoto && photoH > 0f) {
+            RectF dst = new RectF(PAD, lineY + photoGap, W - PAD, lineY + photoGap + photoH);
+            float targetRatio = dst.width() / dst.height();
+            float sw = photo.getWidth(), sh = photo.getHeight();
+            android.graphics.Rect src;
+            if (sw / sh > targetRatio) {
+                float nw = sh * targetRatio;
+                src = new android.graphics.Rect(Math.round((sw - nw) / 2f), 0,
+                        Math.round((sw + nw) / 2f), Math.round(sh));
+            } else {
+                float nh = sw / targetRatio;
+                src = new android.graphics.Rect(0, Math.round((sh - nh) / 2f),
+                        Math.round(sw), Math.round((sh + nh) / 2f));
+            }
+            android.graphics.Path clip = new android.graphics.Path();
+            clip.addRoundRect(dst, 18, 18, android.graphics.Path.Direction.CW);
+            c.save();
+            c.clipPath(clip);
+            Paint ip = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            c.drawBitmap(photo, src, dst, ip);
+            c.restore();
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2f);
+            p.setColor(withAlpha(hint, 44));
+            c.drawRoundRect(dst, 18, 18, p);
+            p.setStyle(Paint.Style.FILL);
+        }
 
         if (!bodyLines.isEmpty()) {
             float ey = lineY + 78f;

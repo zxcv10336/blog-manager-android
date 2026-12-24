@@ -128,6 +128,41 @@ public final class Pics {
         });
     }
 
+    /**
+     * 同步取一张图，给分享卡这类「必须等图到手才能画」的地方用。
+     * 命中内存缓存直接返回；没命中就下一次，失败给 null（卡片按无图排版，不挡分享）。
+     */
+    public static Bitmap sync(android.content.Context ctx, String url, int maxWidth) {
+        if (url == null || url.isEmpty()) return null;
+        ensureDisk(ctx);
+        Bitmap hit = CACHE.get(url);
+        if (hit != null) return hit;
+        try {
+            Request req = new Request.Builder().url(url)
+                    .header("User-Agent", "Yunshangyi-BlogAdmin")
+                    .header("Accept", "image/*,*/*;q=0.8")
+                    .build();
+            try (Response res = CLIENT.newCall(req).execute()) {
+                if (!res.isSuccessful() || res.body() == null) return null;
+                byte[] data = res.body().bytes();
+                if (data == null || data.length == 0) return null;
+                BitmapFactory.Options bound = new BitmapFactory.Options();
+                bound.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(data, 0, data.length, bound);
+                int sample = 1;
+                int cap = Math.max(240, maxWidth);
+                while (bound.outWidth / (sample * 2) >= cap && sample < 8) sample *= 2;
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inSampleSize = sample;
+                Bitmap bm = BitmapFactory.decodeByteArray(data, 0, data.length, opts);
+                if (bm != null) CACHE.put(url, bm);
+                return bm;
+            }
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     private static Bitmap round(Bitmap src, float radiusDp) {
         if (src == null) return null;
         int w = src.getWidth(), h = src.getHeight();
