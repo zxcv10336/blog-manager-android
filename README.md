@@ -1,81 +1,72 @@
-# 博客管理器
+# 博客管理器 · 升卿
 
-一个纯原生 Android 博客管理客户端，给自己的 Hexo 博客用：在手机上看文章、写文章、改文章、切换主题、触发部署，也能直接在应用内检查更新并安装新版本。
+给 Hexo 博客配的**纯原生 Android 客户端 + 管理台**：在手机上看文章、写文章、管评论、发说说、聊私信、审投稿、改站点，不套 WebView，也不跳浏览器。
 
-不套 WebView、不做网页跳转，界面是纸墨朱红的「升卿」风格（纸色 `#FBFAF6`、墨色 `#18181B`、朱红 `#B3342B`）。
+界面是纸墨朱红的「升卿」风格，内置 8 套可切换的主题与 3 款内置字体（无衬线 / 衬线 / 等宽，GB2312 全字集）。
+
+当前版本 **2.1.0**（versionCode 270）。
 
 ## 功能
 
-- **文章列表**：按文集分组、关键词搜索、下拉刷新，DiffUtil 精确更新不闪屏
-- **阅读页**：原生 Markdown 渲染（标题、列表、引用、代码块、图片、链接、音视频跳转）
-- **编辑器**：新建 / 修改文章，本地草稿自动保存
-- **主题**：读取仓库 `themes/` 目录，查看、切换主题
-- **部署**：GitHub 工作流触发构建，查看最近构建记录
-- **登录**：支持 GitHub OAuth 设备码登录与个人访问令牌（Token）
-- **评论**：基于 GitHub Discussions 的文章评论，阅读页内直接查看与发表，与站点 giscus 共用同一批讨论
-- **检查更新**：读取本仓库 Release，发现新版本后四线程 Range 并行下载，直接拉起系统安装器
+**写作与发布**
+- 文章列表：按文集分组、关键词搜索、下拉刷新、DiffUtil 精确更新不闪屏；进页面先用上次缓存铺一遍，再静默刷新
+- 阅读页：原生 Markdown 渲染（标题、列表、引用、表格、代码块、图片、音视频），支持离线缓存与阅读足迹
+- 编辑器：新建 / 修改文章，本地草稿每 25 秒自动保存、退到后台再存一次，实时字数
+- 附件：图片、音视频、PDF 等直接上传到仓库 `source/files/`，正文插入链接
+- 投稿与审核：编辑视角投稿，博主视角审核（通过 / 驳回并写原因）
 
-## 更新机制
+**互动**
+- 评论管理：按文章汇总、置顶、删除、回复，角色授权（博主 / 编辑）
+- 说说（动态）：发布、配图、评论、点赞
+- 私信与群聊：会话列表、消息收发、未读角标、图片与文件
+- 追更与关注：关注列表、用户主页、投稿通知
 
-应用启动时会静默检查一次（6 小时内不重复），设置页里也可以手动「检查更新」。
+**站点**
+- 站点后台：文章 / 说说 / 评论 / 投稿的集中管理入口
+- 主题与部署：读取仓库 `themes/`，切换主题、触发 GitHub Actions 构建、查看最近构建
+- 检查更新：读本仓库 Release，四线程 `Range` 并行下载，直接拉起系统安装器
 
-检查地址固定为：
+**外观**
+- 8 套主题，每套按自己的设计语汇改形状，不只是换色：
 
-```
-https://api.github.com/repos/<UPDATE_OWNER>/<UPDATE_REPO>/releases/latest
-```
+  | 主题 | 卡片形状 | 语汇 |
+  | --- | --- | --- |
+  | 云蓝 | 16dp 圆角 | 冷灰底 + 电光蓝雾，玻璃面 |
+  | 纯白 | 8dp 圆角 | 无雾、细灰边、近黑强调 |
+  | 纯黑 | 18dp 圆角 | 真黑底 + 深灰玻璃，夜里省电 |
+  | 留白 | 24dp 圆角 | 最大留白，底部玻璃坞 |
+  | 钢笔 | **直角** | 直角纸块 + 2dp 墨框 + 右下硬投影 |
+  | 铅印 | 2dp | 近直角 + 左侧暗朱条 + 衬线字 |
+  | 终端 | **直角** | 全直角 + 左侧荧光绿条 + 等宽字 |
+  | 果冻 | 22dp 圆角 | 大圆角果冻感，按钮全胶囊 |
 
-`UPDATE_OWNER` / `UPDATE_REPO` 是 `app/build.gradle` 里的 `BuildConfig` 字段。**Fork 之后请改成你自己的仓库**，否则会去检查本项目的更新。
+- 三款内置字体随主题切换，主题、正文、异步列表、弹窗四处都跟着变；也可在设置里切回系统字体
+- 支持按时段自动换主题（白天 / 夜间各一套）
 
-发布新版本时：
-
-1. 递增 `versionCode` / `versionName`；
-2. 打 tag（如 `v1.11.0`）并创建 Release；
-3. 把签好名的 `.apk` 作为 Release 资产上传（文件名任意，以 `.apk` 结尾即可）。
-
-下载器会先探测文件大小，再开 4 条连接按 `Range` 分段写同一个文件，最后校验文件头是否为 ZIP；服务器不支持分段时自动回退单连接下载。
+**稳定性**
+- 网络统一单例客户端（连接池复用、可选 HTTP / SOCKS5 代理），断网即时失败、查询请求自动重试一次
+- 后台任务统一线程池调度，异常统一进运行日志，不再「点了没反应」
+- 运行日志与崩溃日志都可在「设置 · 关于」里查看、复制、清空；崩溃时自动附上崩溃前 60 条运行记录
+- 列表图片三级缓存（内存 / 磁盘 / 圆角结果），滚动时延迟加载
 
 ## 构建
 
 环境要求：
 
 - JDK 17
-- Android SDK Platform 34、Build-Tools 34.0.0
-- Gradle 8.7（仓库自带 wrapper，直接 `./gradlew` 即可）
+- Android SDK Platform 34、Build-Tools 34.0.0（`minSdk 24`）
+- Gradle 8.7（仓库自带 wrapper，直接 `./gradlew`）
 
 ```bash
-./gradlew assemblePersonalRelease   # 自用渠道
-./gradlew assembleOssRelease        # 开源渠道
-
-# 或使用打包脚本：一条命令出两个渠道的包
-./build.sh 1.12.0
+# 一条命令：+1 versionCode、写入 versionName、编译、apksigner 校验、复制到上级目录
+./build.sh 2.1.0
 ```
 
-产物命名：
+产物：`博客管理器_v2.1.0.apk`（单一渠道，与旧版签名一致，可覆盖安装）。
 
-- `博客管理器_自用_v1.12.0.apk`
-- `博客管理器_开源_v1.12.0.apk`
+### 签名
 
-两个渠道代码完全一致、签名一致，只差默认配置：
-
-| 渠道 | 默认仓库/站点 | 用途 |
-| --- | --- | --- |
-| `personal` | 读取 `local.properties` 里的 `blogadmin.owner/repo/site` | 自己日常使用，首次打开就已配好 |
-| `oss` | 全部为空，首次打开引导配置 | 发布到 GitHub Release 给其他人 |
-
-个人默认值不会写进源码，`oss` 包里也不包含任何个人博客地址。
-
-发布开源包：
-
-```bash
-./release.sh 1.12.0
-```
-
-脚本会自动递增版本号、编译两个渠道、提交 `build.gradle`、推送，并把**开源包**作为 Release 资产上传（自用包只留在本地）。
-
-### 签名配置
-
-仓库**不包含**任何密钥库和口令。想打正式包，在项目根目录的 `local.properties`（已被 `.gitignore` 忽略）里写：
+仓库**不包含**任何密钥库与口令。正式包在项目根目录的 `local.properties`（已被 `.gitignore` 忽略）里写：
 
 ```properties
 sdk.dir=/path/to/android-sdk
@@ -90,40 +81,49 @@ blogadmin.key.alias=blogadmin
 export BLOGADMIN_KEYSTORE_PASSWORD=你的口令
 ```
 
-没有密钥库时 `build.sh` 会自动生成一个（口令写入本地 `local.properties`，不会提交）。首次安装后请备份密钥库，否则后续版本无法覆盖安装。
+没有密钥库时 `build.sh` 会自动生成一个（口令写进本地 `local.properties`，不会提交）。首次安装后请备份密钥库，否则后续版本无法覆盖安装。
 
 ## 网络与代理
 
-应用默认直连 GitHub。部分网络下 `github.com` / `api.github.com` 会超时或被重置，可在「部署 → 高级设置 → 网络代理」里填入本机代理：
+默认直连 GitHub。部分网络下 `github.com` / `api.github.com` 会超时或被重置，可在「部署 · 高级设置 · 网络代理」里填本机代理：
 
 ```text
 http://127.0.0.1:7890       # Clash / Surge 等 HTTP 代理
 socks5://127.0.0.1:10808    # v2rayNG 等 SOCKS5 代理
 ```
 
-保存后所有请求（登录、读写仓库、检查更新、下载安装包）都会走这条代理。设置页的「网络诊断」会分别检查两个域名的 DNS、443 端口和 HTTPS 状态，便于判断是域名被拦、端口不通还是代理没生效。
+所有请求（登录、读写仓库、检查更新、下载安装包）都会走这条代理。设置里的「网络诊断」会分别检查域名 DNS、443 端口与 HTTPS 状态，方便判断是域名被拦、端口不通还是代理没生效。
 
-`api` 字段也支持改成自建的 GitHub API 反向代理地址（例如 Cloudflare Worker），Token 依然只在请求头里透传。
+`api` 字段支持改成自建的 GitHub API 反向代理（如 Cloudflare Worker），Token 依然只在请求头里透传。
 
 ## 隐私
 
-- 所有配置（仓库、分支、Token、站点地址）只存在本机 `SharedPreferences`；
-- Token 用 AES 加密后存储，不上传任何服务器；
-- 应用不含统计、广告、推送 SDK，唯一的网络请求是 GitHub API 与 Release 下载。
+- 所有配置（仓库、分支、Token、站点地址）只存在本机 `SharedPreferences`
+- Token 用 AES 加密后存储，不上传任何服务器
+- 运行日志、崩溃日志、缓存文件均只在本机，可随时清空
+- 不含统计、广告、推送 SDK；网络请求只发生在 GitHub API、Release 下载与自建中转服务
 
 ## 目录结构
 
 ```
 app/src/main/java/io/github/zxcv10336/blogadmin/
-├── Api.java            GitHub REST 封装
-├── UpdateManager.java  版本检查 + 多线程下载
-├── UpdateDialog.java   更新弹窗
-├── Md.java             原生 Markdown 渲染
-├── ReadActivity.java   阅读页
-├── EditActivity.java   编辑器
-├── ThemeActivity.java  主题管理
-├── DeployActivity.java 部署与构建记录
-└── ui/                 首页、列表、设置等
+├── Api.java          GitHub REST 封装（离线快失败、GET 重试、错误归类）
+├── Net.java          网络出口单例（连接池、代理）
+├── Work.java         后台线程池（统一调度，异常进运行日志）
+├── Soft.java         运行日志（内存环形 + 异步落盘）
+├── Crash.java        崩溃现场
+├── Model.java        数据模型层（评论/通知/投稿/私信/群组/通话/说说）
+├── Comments.java     评论与社交通讯服务（继承 Model，外部照旧写 Comments.Item）
+├── Prefs.java        本机配置与草稿
+├── Cache.java        磁盘 KV 缓存
+├── Skin.java         主题令牌与明暗
+├── Neue.java         主题形状引擎（圆角、描边、硬投影、装饰条）
+├── Fonts.java        内置字体分发
+├── Md.java           原生 Markdown 渲染
+├── ReadActivity.java 阅读页
+├── EditActivity.java 编辑器
+├── MainActivity.java 主界面（文章 / 精选 / 动态）
+└── ui/               列表、卡片、图片、设置等
 ```
 
 ## License
