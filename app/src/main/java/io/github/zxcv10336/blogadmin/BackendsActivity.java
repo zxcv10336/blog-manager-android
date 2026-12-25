@@ -160,7 +160,7 @@ public class BackendsActivity extends BaseActivity {
         box.addView(t);
         box.addView(input);
 
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle(b.name)
                 .setView(box)
                 .setNegativeButton("取消", null)

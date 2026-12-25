@@ -1,5 +1,8 @@
 package io.github.zxcv10336.blogadmin.ui;
 
+
+import io.github.zxcv10336.blogadmin.Work;
+import io.github.zxcv10336.blogadmin.Dialogs;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -238,7 +241,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
     private void loadProfile() {
         if (profileLoaded) return;
         profileLoaded = true;
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Api api = new Api(Prefs.get(requireContext()));
                 JSONObject u = api.me();
@@ -279,7 +282,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
                     accountSub.setText("账号信息读取失败：" + e.getMessage());
                 });
             }
-        }).start();
+        });
     }
 
     private void openAdvanced() {
@@ -298,7 +301,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         ap.setText(p.api());
         pr.setText(p.proxy());
 
-        new MaterialAlertDialogBuilder(requireContext())
+        new Dialogs(requireContext())
                 .setTitle("高级设置")
                 .setView(dv)
                 .setNegativeButton("取消", null)
@@ -358,7 +361,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         DeviceLogin login = new DeviceLogin(requireContext());
         final String[] url = {"https://github.com/login/device"};
 
-        AlertDialog dlg = new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dlg = new Dialogs(requireContext())
                 .setTitle("登录 GitHub")
                 .setView(dv)
                 .setNegativeButton("取消", (d, w) -> login.cancel())
@@ -562,7 +565,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         }
         if (showSpinner) swipe.setRefreshing(true);
         loadConsole(showSpinner);
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Prefs pp = Prefs.get(requireContext());
                 // 仓库名没对上（或对错了）就先自己认一次，别把 404 甩给用户
@@ -600,7 +603,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
                     statusDesc.setText(e.getMessage());
                 });
             }
-        }).start();
+        });
     }
 
     private boolean bindLatest(JSONArray runs) {
@@ -648,7 +651,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
     }
 
     private void confirmDispatch() {
-        new MaterialAlertDialogBuilder(requireContext())
+        new Dialogs(requireContext())
                 .setTitle("重新构建一次？")
                 .setMessage("会触发 GitHub Actions 重新生成站点，约 1 分钟。")
                 .setNegativeButton("取消", null)
@@ -658,7 +661,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
 
     private void dispatch() {
         swipe.setRefreshing(true);
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Prefs pp = Prefs.get(requireContext());
                 Api api = new Api(pp);
@@ -677,6 +680,6 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
                     U.toast(getContext(), "触发失败：" + e.getMessage());
                 });
             }
-        }).start();
+        });
     }
 }

@@ -503,7 +503,7 @@ public class MomentEditActivity extends BaseActivity {
         tip.setText("正在上传，别退出去");
 
         final List<Uri> uris = new ArrayList<>(picked);
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 List<String> ids = new ArrayList<>();
                 for (int i = 0; i < uris.size(); i++) {
@@ -564,7 +564,7 @@ public class MomentEditActivity extends BaseActivity {
                     Toast.makeText(MomentEditActivity.this, "上传失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
             }
-        }, "moment-post").start();
+        }, "moment-post");
     }
 
     /** 压缩后切片上传，返回图 id。 */

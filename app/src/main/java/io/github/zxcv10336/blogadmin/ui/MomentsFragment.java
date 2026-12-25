@@ -1,5 +1,7 @@
 package io.github.zxcv10336.blogadmin.ui;
 
+
+import io.github.zxcv10336.blogadmin.Work;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -137,12 +139,12 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
     private List<Recommend.Item> recItems;
 
     private void syncRecList() {
-        new Thread(() -> {
+        Work.io(() -> {
             List<Recommend.Item> got = Recommend.manualItems(App.ctx());
             U.ui(() -> {
                 if (isAdded()) recItems = got;
             });
-        }, "rec-sync").start();
+        }, "rec-sync");
     }
 
     /** 博主和编辑长按一条说说：推荐到首页，或撤下来。 */
@@ -164,7 +166,7 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
     private void pinMoment(Comments.Moment m) {
         final String by = Account.name() == null ? "博主" : Account.name();
         U.toast(getContext(), "正在上推荐…");
-        new Thread(() -> {
+        Work.io(() -> {
             Recommend.Done done = new Recommend.Done() {
                 @Override public void ok(List<Recommend.Item> items) {
                     U.ui(() -> {
@@ -179,12 +181,12 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
                 }
             };
             Recommend.pinMoment(App.ctx(), m, by, done);
-        }, "rec-write").start();
+        }, "rec-write");
     }
 
     private void unpinMoment(Comments.Moment m) {
         U.toast(getContext(), "正在撤下…");
-        new Thread(() -> {
+        Work.io(() -> {
             Recommend.Done done = new Recommend.Done() {
                 @Override public void ok(List<Recommend.Item> items) {
                     U.ui(() -> {
@@ -199,7 +201,7 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
                 }
             };
             Recommend.unpin(App.ctx(), m.id, done);
-        }, "rec-write").start();
+        }, "rec-write");
     }
 
     /**

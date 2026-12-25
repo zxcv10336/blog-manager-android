@@ -47,7 +47,7 @@ public final class SiteFeed {
     }
 
     public static void load(final Context ctx, final Cb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             String base = Prefs.get(ctx).site();
             List<Post> cached = readCache(ctx);
             String err = null;
@@ -71,7 +71,7 @@ public final class SiteFeed {
             }
             final String message = err == null ? "站点没有 atom.xml" : err;
             MAIN.post(() -> cb.fail(message));
-        }, "site-feed").start();
+        }, "site-feed");
     }
 
     private static List<Post> fetch(String feedUrl) throws Exception {

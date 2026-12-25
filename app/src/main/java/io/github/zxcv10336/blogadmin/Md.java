@@ -259,7 +259,7 @@ public final class Md {
         float size = level <= 1 ? 23f : level == 2 ? 20f : level == 3 ? 17.5f : 16f;
         TextView tv = body(ctx);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
-        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setTypeface(Fonts.of(ctx, Fonts.themeKind(ctx), true));
         tv.setLineSpacing(0, 1.35f);
         tv.setText(inline(ctx, text, base));
         tv.setMovementMethod(LinkMovementMethod.getInstance());
@@ -297,7 +297,7 @@ public final class Md {
     private static void addCode(Context ctx, LinearLayout box, String code) {
         TextView tv = new TextView(ctx);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        tv.setTypeface(Typeface.MONOSPACE);
+        tv.setTypeface(Fonts.of(ctx, Fonts.MONO, false));
         tv.setTextColor(color(ctx, R.color.ink_soft));
         tv.setLineSpacing(dp(ctx, 3), 1.35f);
         tv.setText(code.trim());
@@ -635,7 +635,7 @@ public final class Md {
 
         Runnable load = () -> {
             hint.setVisibility(android.view.View.GONE);
-            new Thread(() -> {
+            Work.io(() -> {
                 Bitmap bm = fetch(ctx, url, dp(ctx, 1200));
                 U.ui(() -> {
                     if (bm != null) {
@@ -646,7 +646,7 @@ public final class Md {
                         hint.setVisibility(android.view.View.VISIBLE);
                     }
                 });
-            }, "md-image").start();
+            }, "md-image");
         };
         hint.setOnClickListener(v -> load.run());
         iv.setOnClickListener(v -> {
@@ -671,7 +671,7 @@ public final class Md {
     /** 存图：写进系统相册「Pictures/升卿」，相册里能直接找着。 */
     private static void saveImage(Context ctx, String url) {
         U.toast(ctx, "正在存…");
-        new Thread(() -> {
+        Work.io(() -> {
             Bitmap bm = fetch(ctx, url, 4000);
             if (bm == null) {
                 U.ui(() -> U.toast(ctx, "存不下，检查下网络"));
@@ -713,7 +713,7 @@ public final class Md {
             }
             String msg = shown;
             U.ui(() -> U.toast(ctx, msg));
-        }, "md-save").start();
+        }, "md-save");
     }
 
     /** 点开看大图：黑底、铺满、点一下关掉。 */

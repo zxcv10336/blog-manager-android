@@ -1,5 +1,7 @@
 package io.github.zxcv10336.blogadmin.ui;
 
+
+import io.github.zxcv10336.blogadmin.Work;
 import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
@@ -382,7 +384,7 @@ public final class Photos {
     /** 原图下载：按屏幕宽度做一次降采样，既清楚又不至于把内存吃满。 */
     private static void loadInto(final Activity act, final String url,
                                 final ImageView iv, final View spin) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 byte[] raw = bytes(act, url);
                 if (raw == null || raw.length == 0) throw new Exception("空文件");
@@ -405,7 +407,7 @@ public final class Photos {
                     Toast.makeText(act, "加载失败：" + e.getMessage(), Toast.LENGTH_SHORT).show();
                 });
             }
-        }, "photo-load").start();
+        }, "photo-load");
     }
 
     /** 存到系统相册 Pictures/升卿，文件名带时间，重复保存不会互相覆盖。 */
@@ -419,7 +421,7 @@ public final class Photos {
             return;
         }
         Toast.makeText(act, "开始保存…", Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 byte[] raw = bytes(act, url);
                 if (raw == null || raw.length == 0) throw new Exception("空文件");
@@ -430,7 +432,7 @@ public final class Photos {
             } catch (Exception e) {
                 MAIN.post(() -> Toast.makeText(act, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show());
             }
-        }, "photo-save").start();
+        }, "photo-save");
     }
 
     /** Activity 的授权回调转进来；返回 true 表示已经接手。 */

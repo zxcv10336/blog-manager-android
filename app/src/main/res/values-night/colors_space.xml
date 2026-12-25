@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="space_paper">#0A0B0D</color>
+    <color name="space_surface">#15171B</color>
+    <color name="space_surface_sunk">#101216</color>
+
+    <color name="space_ink">#F3F4F6</color>
+    <color name="space_ink_soft">#9BA1AC</color>
+    <color name="space_ink_faint">#6A7079</color>
+    <color name="space_line">#22252A</color>
+    <color name="space_hairline">#1D2024</color>
+
+    <!-- 夜间主色不跟随变白：全 App 还有一批写死的白字，主色翻白会把它们吞掉 -->
+    <color name="space_brand">#333A46</color>
+    <color name="space_brand_deep">#454E5C</color>
+    <color name="space_brand_soft">#1A1D22</color>
+    <color name="space_brand_tint">#2A2F37</color>
+    <color name="space_on_brand">#FFFFFF</color>
+
+    <color name="space_accent">#F0705C</color>
+    <color name="space_accent_soft">#2A1A18</color>
+
+    <color name="space_glass_card">#15171B</color>
+    <color name="space_glass_card_deep">#15171B</color>
+    <color name="space_glass_gloss">#00FFFFFF</color>
+</resources>

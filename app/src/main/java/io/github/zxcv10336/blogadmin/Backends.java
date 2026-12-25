@@ -181,17 +181,17 @@ public final class Backends {
     /** 探一遍所有后端，结果回主线程。 */
     public static void probeAll(Context ctx, Cb cb) {
         final List<B> all = list(ctx);
-        new Thread(() -> {
+        Work.io(() -> {
             for (B b : all) probe(b);
             U.ui(() -> cb.done(all));
-        }, "backend-probe").start();
+        }, "backend-probe");
     }
 
     public static void probeOne(Context ctx, B b, Runnable after) {
-        new Thread(() -> {
+        Work.io(() -> {
             probe(b);
             U.ui(after);
-        }, "backend-probe").start();
+        }, "backend-probe");
     }
 
     private static void probe(B b) {

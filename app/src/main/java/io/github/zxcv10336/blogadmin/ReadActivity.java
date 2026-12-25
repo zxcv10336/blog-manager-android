@@ -620,7 +620,7 @@ public class ReadActivity extends BaseActivity {
         final String tag = firstTag;
         final String body = name.isEmpty() ? link : name + "\n" + link;
         U.toast(this, "正在生成分享卡…");
-        new Thread(() -> {
+        Work.io(() -> {
             final Bitmap bmp;
             try {
                 bmp = ShareCard.render(name, excerpt, "", when, host, tag, theme);
@@ -651,7 +651,7 @@ public class ReadActivity extends BaseActivity {
             }
             runOnUiThread(() -> SharePreview.show(ReadActivity.this, bmp, uri, theme, body,
                     () -> shareCard(shareLink(), (theme + 1) % ShareCard.THEME_NAMES.length)));
-        }, "share-card").start();
+        }, "share-card");
     }
 
     private void copyText(String text, String tip) {
@@ -792,13 +792,13 @@ public class ReadActivity extends BaseActivity {
         final String t = titleView.getText() == null ? "" : titleView.getText().toString();
         final String dt = date == null ? "" : date;
         final List<String> tg = new ArrayList<>(curTags);
-        new Thread(() -> {
+        Work.io(() -> {
             boolean ok = Offline.save(this, path, t, dt, tg, body);
             U.ui(() -> {
                 invalidateOptionsMenu();
                 U.toast(ReadActivity.this, ok ? "已存到离线，没网也能读" : "存不下，检查下存储空间");
             });
-        }, "offline-save").start();
+        }, "offline-save");
     }
 
     private void openEdit() {
@@ -821,7 +821,7 @@ public class ReadActivity extends BaseActivity {
         if (!loadedOnce) {
             meta.setText(date.isEmpty() ? "读取中…" : date + " · 读取中…");
         }
-        new Thread(() -> {
+        Work.io(() -> {
             // 上次读过的正文先铺上去，再问 GitHub 要最新的：回头翻同一篇不用再等一次接口
             String cacheKey = "doc_" + path;
             final boolean[] cachedShown = {false};
@@ -881,7 +881,7 @@ public class ReadActivity extends BaseActivity {
                     }
                 });
             }
-        }, "read-load").start();
+        }, "read-load");
     }
 
     /** 站点模式：正文直接从 feed 缓存里取，取不到就现拉一次 atom.xml。 */

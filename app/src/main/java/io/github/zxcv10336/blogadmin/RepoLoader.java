@@ -99,7 +99,7 @@ public final class RepoLoader {
     }
 
     public static void load(final Context ctx, final Cb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Api api = new Api(Prefs.get(ctx));
 
@@ -195,7 +195,7 @@ public final class RepoLoader {
                 String msg = e.getMessage() == null ? "加载失败" : e.getMessage();
                 MAIN.post(() -> cb.fail(msg));
             }
-        }).start();
+        });
     }
 
     /** 把上次缓存拆成「路径→文章」和「目录→文集名」两份索引。 */

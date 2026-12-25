@@ -102,7 +102,7 @@ public final class UpdateManager {
     /** 请求 releases/latest，与当前版本比较。 */
     public static void check(Context ctx, CheckCallback cb) {
         final Context app = ctx.getApplicationContext();
-        new Thread(() -> {
+        Work.io(() -> {
             String err = null;
             Info info = null;
             OkHttpClient http = Net.client(app);
@@ -199,7 +199,7 @@ public final class UpdateManager {
                     cb.onLatest();
                 }
             });
-        }, "update-check").start();
+        }, "update-check");
     }
 
     /** 上一次成功查到的远端版本（离线也能看，用于设置页那行字）。 */
@@ -300,7 +300,7 @@ public final class UpdateManager {
      */
     public static void download(Context ctx, Info info, Progress progress, Done done) {
         final Context app = ctx.getApplicationContext();
-        new Thread(() -> {
+        Work.io(() -> {
             final OkHttpClient http = Net.downloadClient(app);
             final OkHttpClient probeClient = http.newBuilder()
                     .connectTimeout(6, TimeUnit.SECONDS)
@@ -386,7 +386,7 @@ public final class UpdateManager {
             if (hint == null || hint.isEmpty()) hint = "所有线路都没能下完，过一会儿重试";
             final String msg = hint;
             MAIN.post(() -> done.onError(msg));
-        }, "update-download").start();
+        }, "update-download");
     }
 
     private static File target(Context app, String version) {

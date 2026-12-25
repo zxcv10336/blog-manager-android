@@ -109,6 +109,20 @@ public final class Net {
         }
     }
 
+    /** 有没有可用的网络。断网时立刻给出结论，别让请求干等到超时。 */
+    public static boolean online(Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected();
+        } catch (Throwable t) {
+            // 拿不到状态就当有网，交给真正的请求去判
+            return true;
+        }
+    }
+
     public static String describe(Context c) {
         String raw = Prefs.get(c).proxy();
         return raw.isEmpty() ? "直连" : raw;

@@ -101,7 +101,7 @@ public final class Account {
 
     public static void login(Context ctx, String account, String password, Done cb) {
         init(ctx);
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = merge(new JSONObject()
                         .put("action", "login")
@@ -116,12 +116,12 @@ public final class Account {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(Comments.msgOf(e)));
             }
-        }, "account-login").start();
+        }, "account-login");
     }
 
     public static void register(Context ctx, String nick, String mail, String password, Done cb) {
         init(ctx);
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = merge(new JSONObject()
                         .put("action", "register")
@@ -137,7 +137,7 @@ public final class Account {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(Comments.msgOf(e)));
             }
-        }, "account-register").start();
+        }, "account-register");
     }
 
     /** 用本地令牌换一次最新资料，顺便确认登录是否过期。 */
@@ -147,7 +147,7 @@ public final class Account {
             cb.fail("未登录");
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = Comments.call(new JSONObject()
                         .put("action", "me").put("token", token));
@@ -169,7 +169,7 @@ public final class Account {
                 fire();
                 MAIN.post(() -> cb.fail(Comments.msgOf(e)));
             }
-        }, "account-me").start();
+        }, "account-me");
     }
 
     public static void changePassword(Context ctx, String oldPass, String newPass, Done cb) {
@@ -178,7 +178,7 @@ public final class Account {
             cb.fail("请先登录");
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Comments.call(new JSONObject()
                         .put("action", "password")
@@ -189,7 +189,7 @@ public final class Account {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(Comments.msgOf(e)));
             }
-        }, "account-pass").start();
+        }, "account-pass");
     }
 
     /** 修改昵称 / 自我介绍 / 头像（头像是压缩后的 data URL）。 */
@@ -199,7 +199,7 @@ public final class Account {
             cb.fail("请先登录");
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject()
                         .put("action", "profile")
@@ -221,7 +221,7 @@ public final class Account {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(Comments.msgOf(e)));
             }
-        }, "account-profile").start();
+        }, "account-profile");
     }
 
     public static void logout(Context ctx) {
@@ -237,12 +237,12 @@ public final class Account {
         BgPoll.cancel(ctx);
         CallService.stop(ctx);
         if (t.isEmpty()) return;
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Comments.call(new JSONObject().put("action", "logout").put("token", t));
             } catch (Exception ignored) {
             }
-        }, "account-logout").start();
+        }, "account-logout");
     }
 
     private static void apply(Context ctx, String newToken, JSONObject user) {

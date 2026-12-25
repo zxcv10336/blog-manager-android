@@ -21,4 +21,11 @@
     <attr name="cAmbientA" format="color" />
     <attr name="cAmbientB" format="color" />
     <attr name="cAmbientC" format="color" />
+    <!-- 形状令牌：圆角由主题给，代码里统一从这里取，别再各页写死 dp -->
+    <attr name="cRadiusCard" format="dimension" />
+    <attr name="cRadiusSheet" format="dimension" />
+    <attr name="cRadiusPill" format="dimension" />
+    <!-- 留白叠层：卡片之外的第二层（凹槽、输入、分组底） -->
+    <attr name="cSurfaceSunk" format="color" />
+    <attr name="cAccent" format="color" />
 </resources>

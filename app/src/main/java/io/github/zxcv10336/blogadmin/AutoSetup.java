@@ -42,7 +42,7 @@ public final class AutoSetup {
     /** 内部自己开线程，界面线程可以直接调。token 传空表示用已保存的。 */
     public static void run(Context ctx, String token, Callback cb) {
         final Context app = ctx.getApplicationContext();
-        new Thread(() -> runBlocking(app, token, cb), "auto-setup").start();
+        Work.io(() -> runBlocking(app, token, cb), "auto-setup");
     }
 
     private static void runBlocking(Context app, String token, Callback cb) {

@@ -240,7 +240,7 @@ public final class LinkCard {
         }
 
         final Context app = ctx.getApplicationContext();
-        new Thread(() -> {
+        Work.io(() -> {
             Meta m = crawl(app, url);
             if (m == null) {
                 m = new Meta();
@@ -258,7 +258,7 @@ public final class LinkCard {
             }
             final Meta done = m;
             U.ui(() -> cb.ok(done));
-        }, "link-card").start();
+        }, "link-card");
     }
 
     private static Meta crawl(Context ctx, String url) {

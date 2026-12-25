@@ -1,5 +1,6 @@
 package io.github.zxcv10336.blogadmin.ui;
 
+import io.github.zxcv10336.blogadmin.Dialogs;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -43,7 +44,7 @@ public final class GhLogin {
         final DeviceLogin login = new DeviceLogin(a);
         final String[] url = {"https://github.com/login/device"};
 
-        final AlertDialog dlg = new MaterialAlertDialogBuilder(a)
+        final AlertDialog dlg = new Dialogs(a)
                 .setTitle("授权 GitHub")
                 .setView(dv)
                 .setNegativeButton("取消", null)

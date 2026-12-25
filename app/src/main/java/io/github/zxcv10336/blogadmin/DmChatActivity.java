@@ -1042,7 +1042,7 @@ public class DmChatActivity extends BaseActivity {
     /** 图片先等比缩到 1600px 内、再压 JPEG，手机拍的照片一般能进 600KB。 */
     private void sendImage(Uri uri) {
         status.setText("正在处理图片…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 String mime = getContentResolver().getType(uri);
                 if (mime != null && mime.startsWith("image/gif")) {
@@ -1086,12 +1086,12 @@ public class DmChatActivity extends BaseActivity {
                     Toast.makeText(this, "读取失败：" + e.getMessage(), Toast.LENGTH_SHORT).show();
                 });
             }
-        }, "dm-image").start();
+        }, "dm-image");
     }
 
     private void sendFile(Uri uri) {
         status.setText("正在读取文件…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 byte[] bytes = readAll(uri, MAX_FILE);
                 if (bytes.length > MAX_FILE) {
@@ -1114,13 +1114,13 @@ public class DmChatActivity extends BaseActivity {
                     Toast.makeText(this, "读取失败：" + e.getMessage(), Toast.LENGTH_SHORT).show();
                 });
             }
-        }, "dm-read-file").start();
+        }, "dm-read-file");
     }
 
     /** 分片上传：登记 → 逐片写 → 发一条带 fileId 的私信。 */
     private void uploadChunked(String kind, String name, String mime, byte[] bytes) {
         status.setText("正在发送…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 String fileId = Comments.dmFileBegin(target(), name, bytes.length, mime);
                 int total = (bytes.length + CHUNK_BYTES - 1) / CHUNK_BYTES;
@@ -1158,7 +1158,7 @@ public class DmChatActivity extends BaseActivity {
             } catch (Exception e) {
                 runOnUiThread(() -> status.setText("发送失败：" + e.getMessage()));
             }
-        }, "dm-upload").start();
+        }, "dm-upload");
     }
 
     /** 等比缩放 + 逐档降清晰度，直到塞进单条消息的容量。 */
@@ -1304,7 +1304,7 @@ public class DmChatActivity extends BaseActivity {
         final double lat = loc.getLatitude();
         final double lng = loc.getLongitude();
         status.setText("正在获取地点名…");
-        new Thread(() -> {
+        Work.io(() -> {
             String place = describePlace(lat, lng);
             runOnUiThread(() -> {
                 status.setText("正在发送位置…");
@@ -1328,7 +1328,7 @@ public class DmChatActivity extends BaseActivity {
                     }
                 });
             });
-        }, "dm-geocode").start();
+        }, "dm-geocode");
     }
 
     /** 反查中文地名：先用系统 Geocoder，不行再走一次在线逆地理。 */

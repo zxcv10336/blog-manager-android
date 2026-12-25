@@ -1,5 +1,7 @@
 package io.github.zxcv10336.blogadmin.ui;
 
+
+import io.github.zxcv10336.blogadmin.Work;
 import android.app.Activity;
 import android.content.Intent;
 import android.view.Gravity;
@@ -276,7 +278,7 @@ public class SiteDash {
                 && io.github.zxcv10336.blogadmin.Backends.active(ctx) != null
                 && b.id.equals(io.github.zxcv10336.blogadmin.Backends.active(ctx).id);
         final String own = "本卡数据只来自 " + titleOfBackend(b) + "，与其它后端不相通。";
-        new Thread(() -> {
+        Work.io(() -> {
             String[][] rows = null;
             String note = own;
             try {
@@ -413,7 +415,7 @@ public class SiteDash {
                     addKv(extra, "说明", tip);
                 }
             });
-        }, "backend-stats").start();
+        }, "backend-stats");
     }
 
     /**

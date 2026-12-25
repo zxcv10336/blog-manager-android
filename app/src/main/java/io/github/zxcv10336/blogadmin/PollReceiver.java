@@ -11,7 +11,7 @@ public class PollReceiver extends BroadcastReceiver {
     public void onReceive(final Context context, Intent intent) {
         final Context app = context.getApplicationContext();
         final PendingResult result = goAsync();
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Account.init(app);
                 BgPoll.runOnce(app);
@@ -23,6 +23,6 @@ public class PollReceiver extends BroadcastReceiver {
                 }
                 result.finish();
             }
-        }, "bg-poll").start();
+        }, "bg-poll");
     }
 }

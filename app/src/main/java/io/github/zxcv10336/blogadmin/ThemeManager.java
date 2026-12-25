@@ -65,7 +65,7 @@ public final class ThemeManager {
     // ---------- 读取 ----------
 
     public static void load(final android.content.Context ctx, final ListCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Api api = new Api(Prefs.get(ctx));
                 String current = currentTheme(api);
@@ -112,7 +112,7 @@ public final class ThemeManager {
             } catch (Exception e) {
                 U.ui(() -> cb.fail(msg(e)));
             }
-        }, "theme-load").start();
+        }, "theme-load");
     }
 
     public static String currentTheme(Api api) throws Exception {
@@ -152,7 +152,7 @@ public final class ThemeManager {
     // ---------- 切换 ----------
 
     public static void switchTo(final android.content.Context ctx, final String name, final ActionCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Api api = new Api(Prefs.get(ctx));
                 Api.Content c = api.content("_config.yml");
@@ -166,14 +166,14 @@ public final class ThemeManager {
             } catch (Exception e) {
                 U.ui(() -> cb.fail(msg(e)));
             }
-        }, "theme-switch").start();
+        }, "theme-switch");
     }
 
     // ---------- 安装 ----------
 
     public static void install(final android.content.Context ctx, final String input,
                                final Progress progress, final ActionCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 String slug = normalizeSlug(input);
                 if (slug == null) throw new Exception("填 作者/仓库 或完整的 GitHub 链接");
@@ -218,7 +218,7 @@ public final class ThemeManager {
             } catch (Exception e) {
                 U.ui(() -> cb.fail(msg(e)));
             }
-        }, "theme-install").start();
+        }, "theme-install");
     }
 
     private static void stage(Progress p, String text) {

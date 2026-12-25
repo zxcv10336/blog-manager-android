@@ -1,5 +1,6 @@
 package io.github.zxcv10336.blogadmin.ui;
 
+import io.github.zxcv10336.blogadmin.Dialogs;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -136,7 +137,7 @@ public class ThemeFragment extends Fragment implements MainActivity.Refreshable 
     }
 
     private void confirmSwitch(final ThemeManager.Theme t) {
-        new MaterialAlertDialogBuilder(requireContext())
+        new Dialogs(requireContext())
                 .setTitle("切换到 " + t.title + "？")
                 .setMessage("会改 _config.yml 的 theme 字段并提交，约一分钟后站点换新样子。")
                 .setNegativeButton("取消", null)
@@ -167,7 +168,7 @@ public class ThemeFragment extends Fragment implements MainActivity.Refreshable 
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         input.setPadding(pad, pad / 2, pad, pad / 2);
 
-        new MaterialAlertDialogBuilder(requireContext())
+        new Dialogs(requireContext())
                 .setTitle("从 GitHub 安装主题")
                 .setMessage("填仓库地址即可，比如 https://github.com/theme-factory/hexo-theme-maple。安装后还要在这里切过去。")
                 .setView(input)
@@ -186,7 +187,7 @@ public class ThemeFragment extends Fragment implements MainActivity.Refreshable 
         progress.setTextSize(14);
         int pad = (int) (24 * getResources().getDisplayMetrics().density);
         progress.setPadding(pad, pad / 2, pad, pad);
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+        final AlertDialog dialog = new Dialogs(requireContext())
                 .setTitle("正在安装主题")
                 .setView(progress)
                 .setCancelable(false)
@@ -204,7 +205,7 @@ public class ThemeFragment extends Fragment implements MainActivity.Refreshable 
             @Override
             public void fail(String msg) {
                 if (dialog.isShowing()) dialog.dismiss();
-                new MaterialAlertDialogBuilder(requireContext())
+                new Dialogs(requireContext())
                         .setTitle("安装失败")
                         .setMessage(msg)
                         .setPositiveButton("知道了", null)

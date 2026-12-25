@@ -213,7 +213,10 @@ public class MainActivity extends BaseActivity {
         if (container != null) container.postDelayed(restTabs, 220);
         Account.watch(accountWatcher);
         paintNav();
-        glassBar = GlassBar.install(this);
+        Neue.shell(this);
+        if (!Neue.isSpace(this)) {
+            glassBar = GlassBar.install(this);
+        }
         View navBar = findViewById(R.id.nav_bar);
         if (navBar instanceof GlassNavBar) {
             navBar.post(() -> paintNav());
@@ -300,10 +303,28 @@ public class MainActivity extends BaseActivity {
         View seg = findViewById(R.id.seg);
         View cur = findViewById(R.id.seg_cursor);
         if (seg == null || cur == null) return;
-        int pad = Math.round(getResources().getDisplayMetrics().density * 3);
+        final float d = getResources().getDisplayMetrics().density;
+        int pad = Math.round(d * 3);
         int cell = (seg.getWidth() - pad * 2) / 3;
+        if (cell <= 0) return;
+
+        if (Neue.active(this)) {
+            // 下划线：只有当前那一格中间的一小段，贴底。整格换成实心块太吵
+            int h = Math.round(d * 3);
+            int w = Math.round(cell * 0.40f);
+            FrameLayout.LayoutParams slp = (FrameLayout.LayoutParams) cur.getLayoutParams();
+            if (slp.width != w || slp.height != h) {
+                slp.width = w;
+                slp.height = h;
+                cur.setLayoutParams(slp);
+            }
+            cur.setTranslationX(p * cell + (cell - w) / 2f);
+            cur.setTranslationY(seg.getHeight() - h - Math.round(d * 5));
+            return;
+        }
+
         int h = seg.getHeight() - pad * 2;
-        if (cell <= 0 || h <= 0) return;
+        if (h <= 0) return;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) cur.getLayoutParams();
         if (lp.width != cell || lp.height != h) {
             lp.width = cell;
@@ -315,14 +336,15 @@ public class MainActivity extends BaseActivity {
 
     /** 文字颜色按「离胶囊多远」插值：胶囊正下方的段是白的，其余退回淡墨。 */
     private void paintSegLabels(TextView[] all, float p) {
-        final int on = getColor(R.color.on_brand);
-        final int off = getColor(R.color.ink_faint);
+        final boolean space = Neue.active(this);
+        final int on = space ? Skin.ink(this) : getColor(R.color.on_brand);
+        final int off = space ? Skin.inkFaint(this) : getColor(R.color.ink_faint);
         final ArgbEvaluator ev = new ArgbEvaluator();
         for (int i = 0; i < all.length; i++) {
             if (all[i] == null) continue;
             float k = 1f - Math.min(1f, Math.abs(p - i));
             all[i].setTextColor((Integer) ev.evaluate(k, off, on));
-            all[i].setTypeface(null, k > 0.5f
+            all[i].setTypeface(all[i].getTypeface(), k > 0.5f
                     ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
     }
@@ -421,7 +443,11 @@ public class MainActivity extends BaseActivity {
                 shell.setPadding(shell.getPaddingLeft(), shell.getPaddingTop(),
                         shell.getPaddingRight(), home ? b : 0);
                 // 消息/我的两页顶上一块白玻璃横条没有内容，撤掉背景但保留高度，别让内容跳动
-                shell.setBackgroundResource(home ? R.drawable.bg_glass_header_flat : 0);
+                if (Neue.active(this)) {
+                    shell.setBackgroundColor(Neue.paper(this));
+                } else {
+                    shell.setBackgroundResource(home ? R.drawable.bg_glass_header_flat : 0);
+                }
             }
         }
         int on = Skin.brand(this);

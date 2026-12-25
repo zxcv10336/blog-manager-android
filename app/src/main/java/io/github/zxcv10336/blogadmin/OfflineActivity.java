@@ -41,13 +41,13 @@ public class OfflineActivity extends BaseActivity {
 
         list = findViewById(R.id.off_list);
         state = findViewById(R.id.off_state);
-        new Thread(this::paint, "offline-read").start();
+        Work.io(this::paint, "offline-read");
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (list != null) new Thread(this::paint, "offline-read").start();
+        if (list != null) Work.io(this::paint, "offline-read");
     }
 
     private void paint() {
@@ -135,12 +135,12 @@ public class OfflineActivity extends BaseActivity {
             startActivity(i);
         });
         card.setOnLongClickListener(v -> {
-            new MaterialAlertDialogBuilder(this)
+            new Dialogs(this)
                     .setMessage("把《" + (it.title == null || it.title.isEmpty() ? "无题" : it.title) + "》从离线里移除？")
                     .setNegativeButton("留着", null)
                     .setPositiveButton("移除", (d1, w) -> {
                         Offline.remove(this, it.path);
-                        new Thread(this::paint, "offline-read").start();
+                        Work.io(this::paint, "offline-read");
                     })
                     .show();
             return true;

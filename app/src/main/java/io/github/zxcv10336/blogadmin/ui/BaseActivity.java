@@ -30,9 +30,37 @@ public abstract class BaseActivity extends AppCompatActivity implements
     }
 
 
+    /** 留白主题要把每一层形状重写一遍，所以在 setContentView 之后统一过一道。 */
+    @Override
+    public void setContentView(int layoutResID) {
+        super.setContentView(layoutResID);
+        skin();
+    }
+
+    @Override
+    public void setContentView(View view) {
+        super.setContentView(view);
+        skin();
+    }
+
+    /** 字体先统一（内置或系统），新语汇主题再按自己的族覆盖。 */
+    private void skin() {
+        View root = getWindow().getDecorView();
+        int font = io.github.zxcv10336.blogadmin.Fonts.themeKind(this);
+        io.github.zxcv10336.blogadmin.Fonts.apply(root, font);
+        // 文章正文、说说、评论都是数据回来后才塞进布局的，得盯着容器，新子 View 一进来就换字
+        io.github.zxcv10336.blogadmin.Fonts.watch(root, font);
+        io.github.zxcv10336.blogadmin.Neue.install(this);
+        // 数据是网络回来才填的，塞完可能比 setContentView 晚一两秒；
+        // 补两次扫描兜底，已经加工过的会自己跳过，重复调没有副作用
+        root.postDelayed(() -> io.github.zxcv10336.blogadmin.Neue.polish(root), 350L);
+        root.postDelayed(() -> io.github.zxcv10336.blogadmin.Neue.polish(root), 1200L);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        io.github.zxcv10336.blogadmin.Neue.repaintHeader(this);
         io.github.zxcv10336.blogadmin.Notify.attach(this, this);
         askNotifyPermission();
     }

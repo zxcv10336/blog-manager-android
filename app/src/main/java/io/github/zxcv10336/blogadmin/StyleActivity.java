@@ -20,34 +20,31 @@ public class StyleActivity extends BaseActivity {
 
     private LinearLayout box;
 
-    private static final String[] THEME_KEYS = {Skin.THEME_ZHU, Skin.THEME_JADE,
-            Skin.THEME_INDIGO, Skin.THEME_FROST,
-            Skin.THEME_SAND, Skin.THEME_CELADON, Skin.THEME_SUNSET,
-            Skin.THEME_WHITE, Skin.THEME_BLACK};
-    private static final String[] THEME_NAMES = {"云蓝", "薄荷", "暮紫", "磨砂",
-            "暖沙", "青瓷", "日落", "纯白", "纯黑"};
+    private static final String[] THEME_KEYS = {Skin.THEME_ZHU, Skin.THEME_WHITE,
+            Skin.THEME_BLACK, Skin.THEME_SPACE,
+            Skin.THEME_INK, Skin.THEME_PRESS, Skin.THEME_MONO, Skin.THEME_CANDY};
+    private static final String[] THEME_NAMES = {"云蓝", "纯白", "纯黑", "留白",
+            "钢笔", "铅印", "终端", "果冻"};
     private static final String[] THEME_DESC = {
             "冷灰底 + 电光蓝雾，雾白玻璃",
-            "青雾底 + 青白玻璃，清新一档",
-            "淡紫雾底 + 紫白玻璃，偏夜航",
-            "冷蓝雾 + 高透白玻璃，白边最亮",
-            "米黄底 + 暖棕，像旧信纸",
-            "灰青底 + 釉青，光在釉面上",
-            "暖粉底 + 珊瑚红，傍晚六点",
             "白到底：无雾、细灰边、近黑强调",
-            "真黑底 + 深灰玻璃，夜里最省电"
+            "真黑底 + 深灰玻璃，夜里最省电",
+            "另一套语汇：平色纸、卡片、悬浮 dock",
+            "2dp 墨线勾边 + 硬投影，像拿钢笔画的卡",
+            "米白纸、衬线标题、直角细线，编辑部的样子",
+            "等宽字、直角、黑底荧光绿，一行一行读",
+            "30dp 大圆角、极淡边，色块浮在纸面上"
     };
     /** 每套三块：底雾 · 玻璃面 · 主色。差异一眼看得出来，不用切过去比。 */
     private static final int[][] THEME_PALETTE = {
             {0xFFF3F5FA, 0xFFFDFEFF, 0xFF2F6BFF},
-            {0xFFE8F5F1, 0xFFF7FFFC, 0xFF0EA394},
-            {0xFFEEEBFA, 0xFFFBF8FF, 0xFF6C5CE7},
-            {0xFFE8EEF9, 0xFFF0F4FC, 0xFF2C7BE5},
-            {0xFFF7F2E7, 0xFFFDFAF2, 0xFFA8622E},
-            {0xFFEAF1ED, 0xFFF8FCFA, 0xFF3F7F6C},
-            {0xFFFCF0EA, 0xFFFFF9F5, 0xFFD9533C},
             {0xFFFFFFFF, 0xFFFFFFFF, 0xFF17181C},
-            {0xFF000000, 0xFF101014, 0xFFF2F2F5}
+            {0xFF000000, 0xFF101014, 0xFFF2F2F5},
+            {0xFFF6F6F8, 0xFFFFFFFF, 0xFF14171C},
+            {0xFFFFFFFF, 0xFFFFFFFF, 0xFF0A0A0A},
+            {0xFFFAF7F0, 0xFFFFFDF8, 0xFF8A1F1F},
+            {0xFF0B0F0C, 0xFF121A14, 0xFF35E07B},
+            {0xFFF5F1FC, 0xFFFFFFFF, 0xFF6D3BF5}
     };
 
     private static final int[] MODE_VALUES = {
@@ -80,7 +77,7 @@ public class StyleActivity extends BaseActivity {
         box.removeAllViews();
         addPreview();
 
-        addLabel("预置主题", "四套各配底雾、玻璃面与描边，切过去整页都变");
+        addLabel("预置主题", "前九套换底雾与玻璃；后面五套连骨架、描边、字体一起换");
         String cur = Prefs.get(this).uiTheme();
         for (int i = 0; i < THEME_KEYS.length; i++) {
             final String key = THEME_KEYS[i];
@@ -98,7 +95,7 @@ public class StyleActivity extends BaseActivity {
         // 按时间自动换主题：白天一套、晚上一套，到点由主界面重建时切换
         addLabel("按时间自动换主题", "到点自动切一套；开了以后手选的主题会被时段覆盖");
         boolean auto = Prefs.get(this).autoTheme();
-        addOption(auto ? THEME_PALETTE[7] : null, auto ? "已开启" : "已关闭",
+        addOption(auto ? THEME_PALETTE[1] : null, auto ? "已开启" : "已关闭",
                 auto ? "白天 " + Skin.themeName(Prefs.get(this).autoDayTheme())
                         + " · 夜间 " + Skin.themeName(Prefs.get(this).autoNightTheme())
                         : "点一下开始按时段换皮",
@@ -110,7 +107,7 @@ public class StyleActivity extends BaseActivity {
         if (auto) {
             addOption(THEME_PALETTE[0], "白天用：" + Skin.themeName(Prefs.get(this).autoDayTheme()),
                     Prefs.get(this).autoDayHour() + ":00 之后换成它", false, () -> pickAutoTheme(true));
-            addOption(THEME_PALETTE[8], "夜间用：" + Skin.themeName(Prefs.get(this).autoNightTheme()),
+            addOption(THEME_PALETTE[2], "夜间用：" + Skin.themeName(Prefs.get(this).autoNightTheme()),
                     Prefs.get(this).autoNightHour() + ":00 之后换成它", false, () -> pickAutoTheme(false));
             addOption(null, "切换时段：" + Prefs.get(this).autoDayHour() + ":00 — "
                             + Prefs.get(this).autoNightHour() + ":00",

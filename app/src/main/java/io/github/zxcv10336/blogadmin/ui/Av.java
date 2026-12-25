@@ -1,5 +1,7 @@
 package io.github.zxcv10336.blogadmin.ui;
 
+
+import io.github.zxcv10336.blogadmin.Work;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -167,7 +169,7 @@ public final class Av {
         }
         final String tag = url + "#" + System.identityHashCode(view);
         view.setTag(R.id.up_av, tag);
-        new Thread(() -> {
+        Work.io(() -> {
             try (Response resp = CLIENT.newCall(new Request.Builder().url(url).build()).execute()) {
                 if (resp.body() == null) return;
                 byte[] bytes = resp.body().bytes();
@@ -180,7 +182,7 @@ public final class Av {
             } catch (Exception e) {
                 // 网络图失败就保留首字，不打扰用户
             }
-        }, "avatar").start();
+        }, "avatar");
     }
 
     private static void apply(TextView view, Bitmap bmp) {

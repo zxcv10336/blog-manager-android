@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通用平色纸：颜色跟随主题的 cPaper，几套平面语汇共用这一张 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/cPaper" />
+</shape>

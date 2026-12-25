@@ -50,7 +50,7 @@ public class ReadTrailActivity extends BaseActivity {
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 1) {
-                new MaterialAlertDialogBuilder(this)
+                new Dialogs(this)
                         .setMessage("清空全部阅读记录？（含账本时长与热力格）正文和离线存档都不动。")
                         .setNegativeButton("留着", null)
                         .setPositiveButton("清空", (d, w) -> {
@@ -301,7 +301,7 @@ public class ReadTrailActivity extends BaseActivity {
             startActivity(i);
         });
         card.setOnLongClickListener(v -> {
-            new MaterialAlertDialogBuilder(this)
+            new Dialogs(this)
                     .setMessage("把《" + (it.title == null || it.title.isEmpty() ? "无题" : it.title)
                             + "》从「继续读」里移除？")
                     .setNegativeButton("留着", null)

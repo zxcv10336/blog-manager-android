@@ -265,7 +265,7 @@ public class EditActivity extends BaseActivity {
     private void loadPost(String path) {
         loading = true;
         setBusy(true, "读取中…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Api.Content c = new Api(Prefs.get(this)).content(path);
                 Doc d = Doc.parse(c.text);
@@ -296,7 +296,7 @@ public class EditActivity extends BaseActivity {
                     U.toast(this, "读取失败：" + e.getMessage());
                 });
             }
-        }).start();
+        });
     }
 
     private String slugOf(String path) {
@@ -342,7 +342,7 @@ public class EditActivity extends BaseActivity {
         TextInputEditText dirView = v.findViewById(R.id.dir);
         TextInputEditText nameView = v.findViewById(R.id.name);
         TextInputLayout dirLayout = v.findViewById(R.id.dir_layout);
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle("新建一本书")
                 .setView(v)
                 .setNegativeButton("取消", (d, w) -> renderBooks())
@@ -362,7 +362,7 @@ public class EditActivity extends BaseActivity {
 
     private void createBook(String dir, String name, TextInputLayout layout) {
         setBusy(true, "创建中…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 String text = "---\ntitle: " + name + "\ndate: " + U.now()
                         + "\ncategory: " + name + "\norder: 1\ndescription: \npublished: false\ncomments: false\n---\n";
@@ -381,7 +381,7 @@ public class EditActivity extends BaseActivity {
                     U.toast(this, "创建失败：" + e.getMessage());
                 });
             }
-        }).start();
+        });
     }
 
     // ---------- 保存 ----------
@@ -464,7 +464,7 @@ public class EditActivity extends BaseActivity {
         final String finalDate = date;
 
         setBusy(true, "提交中…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Api api = new Api(Prefs.get(this));
                 String msg = oldPath.isEmpty() ? ("新文章：" + title) : ("更新文章：" + title);
@@ -487,7 +487,7 @@ public class EditActivity extends BaseActivity {
                     U.toast(this, "提交失败：" + e.getMessage());
                 });
             }
-        }).start();
+        });
     }
 
     private void confirmDelete() {
@@ -495,13 +495,13 @@ public class EditActivity extends BaseActivity {
             finish();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle("删除这篇？")
                 .setMessage("会从仓库删掉 " + editPath)
                 .setNegativeButton("取消", null)
                 .setPositiveButton("删除", (d, w) -> {
                     setBusy(true, "删除中…");
-                    new Thread(() -> {
+                    Work.io(() -> {
                         try {
                             new Api(Prefs.get(this)).delete(editPath, editSha, "删除文章");
                             PostsFragment.markDirty();
@@ -516,7 +516,7 @@ public class EditActivity extends BaseActivity {
                                 U.toast(this, "删除失败：" + e.getMessage());
                             });
                         }
-                    }).start();
+                    });
                 }).show();
     }
 
@@ -536,7 +536,7 @@ public class EditActivity extends BaseActivity {
 
     private void uploadImage(Uri uri) {
         setBusy(true, "处理图片…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 byte[] data = compress(uri);
                 if (data == null) throw new Exception("图片读取失败");
@@ -553,7 +553,7 @@ public class EditActivity extends BaseActivity {
                     U.toast(this, "上传失败：" + e.getMessage());
                 });
             }
-        }).start();
+        });
     }
 
     private static final int KIND_AUDIO = 1;
@@ -563,7 +563,7 @@ public class EditActivity extends BaseActivity {
     /** 音频 / 视频：原样上传到 source/media/，正文插入 HTML5 播放器标签。 */
     private void uploadMedia(Uri uri, int kind) {
         setBusy(true, kind == KIND_AUDIO ? "处理音频…" : "处理视频…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 String ext = extOf(uri, kind == KIND_AUDIO ? "mp3" : "mp4");
                 byte[] data = readBytes(uri, MEDIA_LIMIT);
@@ -585,7 +585,7 @@ public class EditActivity extends BaseActivity {
                     U.toast(this, "上传失败：" + e.getMessage());
                 });
             }
-        }).start();
+        });
     }
 
     private static final long FILE_LIMIT = 40L * 1024 * 1024;
@@ -594,7 +594,7 @@ public class EditActivity extends BaseActivity {
     private void uploadFile(Uri uri) {
         String raw = fileNameOf(uri);
         setBusy(true, "上传附件…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 String ext = extOf(uri, "bin");
                 byte[] data = readBytes(uri, FILE_LIMIT);
@@ -618,7 +618,7 @@ public class EditActivity extends BaseActivity {
                     U.toast(this, "上传失败：" + e.getMessage());
                 });
             }
-        }).start();
+        });
     }
 
     private String fileNameOf(Uri uri) {

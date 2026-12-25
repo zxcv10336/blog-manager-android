@@ -159,7 +159,7 @@ public final class VoiceCall {
         startedAt = System.currentTimeMillis();
         status("正在呼叫…");
 
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 callId = Comments.callStart(uid);
                 if (callId == null || callId.isEmpty()) throw new Exception("没拿到通话编号");
@@ -170,7 +170,7 @@ public final class VoiceCall {
                 return;
             }
             startPoll();
-        }, "call-dial").start();
+        }, "call-dial");
     }
 
     /** 接起来：把后端那条通话置为 active，声音通道同时开。 */
@@ -190,7 +190,7 @@ public final class VoiceCall {
         startedAt = System.currentTimeMillis();
         status("正在接通…");
 
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Comments.callAnswer(callId, "");
             } catch (Exception e) {
@@ -201,7 +201,7 @@ public final class VoiceCall {
             }
             goLive(System.currentTimeMillis());
             startPoll();
-        }, "call-accept").start();
+        }, "call-accept");
     }
 
     private void startPoll() {

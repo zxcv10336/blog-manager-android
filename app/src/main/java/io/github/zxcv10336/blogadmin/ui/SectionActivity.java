@@ -19,7 +19,9 @@ import io.github.zxcv10336.blogadmin.CallService;
 import io.github.zxcv10336.blogadmin.BackendsActivity;
 import io.github.zxcv10336.blogadmin.CommentsAdminActivity;
 import io.github.zxcv10336.blogadmin.Crash;
+import io.github.zxcv10336.blogadmin.Soft;
 import io.github.zxcv10336.blogadmin.FontActivity;
+import io.github.zxcv10336.blogadmin.Fonts;
 import io.github.zxcv10336.blogadmin.FriendsActivity;
 import io.github.zxcv10336.blogadmin.Prefs;
 import io.github.zxcv10336.blogadmin.R;
@@ -40,6 +42,8 @@ public class SectionActivity extends BaseActivity {
 
     /** 「崩溃日志」那一行右边的摘要，清空之后要就地把文字换掉 */
     private TextView crashValue;
+    /** 「运行日志」那一行右边的摘要 */
+    private TextView softValue;
 
     public static final String EXTRA = "section";
     public static final String SITE = "site";
@@ -153,6 +157,12 @@ public class SectionActivity extends BaseActivity {
                 startActivity(new Intent(this, StyleActivity.class)), true);
         addRow(look, "字号", Math.round(p.fontScale() * 100) + "%", v ->
                 startActivity(new Intent(this, FontActivity.class)), false);
+        // 包里自带三款中文字体，任何机型笔画都一致；不想要就走手机自己的字
+        addSwitchRow(look, "使用系统字体", Fonts.useSystem(this), on -> {
+            Prefs.get(this).setFontMode(on ? Fonts.MODE_SYSTEM : Fonts.MODE_BUILTIN);
+            toast(on ? "已切到系统字体，重启后全部生效" : "已用内置字体，重启后全部生效");
+            recreate();
+        });
 
         LinearLayout data = addGroup("数据与存储");
         addRow(data, "下载管理", countOf(p.downloads(), "个文件"), v ->
@@ -206,6 +216,7 @@ public class SectionActivity extends BaseActivity {
         LinearLayout about = addGroup("关于");
         addRow(about, "检查更新", updateNow(), v -> checkUpdate(), true);
         crashValue = addRow(about, "崩溃日志", Crash.summary(this), v -> showCrash(), true);
+        softValue = addRow(about, "运行日志", Soft.summary(this), v -> showSoft(), true);
         addRow(about, "开源仓库", "", v -> openRepo(), false);
     }
 
@@ -438,14 +449,45 @@ private TextView addRow(LinearLayout card, String title, String value, View.OnCl
                 .setPositiveButton("复制", (d, w) -> {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager)
                             getSystemService(CLIPBOARD_SERVICE);
+                    String tail = Soft.tail(this, 60);
+                    String all = text + (tail.isEmpty() ? ""
+                            : "\n\n===== 崩溃前的运行记录 =====\n" + tail);
                     if (cm != null) {
-                        cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", text));
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", all));
                     }
-                    Toast.makeText(this, "已复制，可以直接贴给我看", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "已复制（含运行记录），可以直接贴给我看", Toast.LENGTH_SHORT).show();
                 })
                 .setNeutralButton("清空", (d, w) -> {
                     Crash.clear(this);
                     if (crashValue != null) crashValue.setText("暂无记录");
+                    Toast.makeText(this, "已清空", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("关闭", null)
+                .create();
+        dlg.show();
+    }
+
+    /** 运行日志：网络超时、图片解码失败这类软错误的现场，复制比截图准。 */
+    private void showSoft() {
+        final String text = Soft.text(this);
+        if (text == null || text.trim().isEmpty()) {
+            Toast.makeText(this, "还没有运行记录，最近没出过软错误", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
+                .setTitle("运行日志（最近 " + Math.min(320, text.split("\n").length) + " 条）")
+                .setMessage(text)
+                .setPositiveButton("复制", (d, w) -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                            getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("runtime", text));
+                    }
+                    Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show();
+                })
+                .setNeutralButton("清空", (d, w) -> {
+                    Soft.clear(this);
+                    if (softValue != null) softValue.setText("暂无记录");
                     Toast.makeText(this, "已清空", Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("关闭", null)

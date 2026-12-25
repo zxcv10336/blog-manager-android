@@ -25,7 +25,9 @@ set_prop() {
 
 # 1. JDK 17 ---------------------------------------------------------------
 if [ -z "${JAVA_HOME:-}" ] || [ ! -x "${JAVA_HOME}/bin/javac" ]; then
-  if [ -d /usr/lib/jvm/java-17-openjdk-amd64 ]; then
+  if [ -x "$HOME/jdk17/bin/javac" ]; then
+    export JAVA_HOME="$HOME/jdk17"
+  elif [ -d /usr/lib/jvm/java-17-openjdk-amd64 ]; then
     export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
   else
     log "安装 OpenJDK 17"

@@ -37,7 +37,7 @@ public final class UpdateDialog {
         status.setText("安装包 " + sizeText + " · 八条连接并行 · 卡住会自动换线");
         bar.setVisibility(View.GONE);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = new Dialogs(activity)
                 .setView(view)
                 .setPositiveButton("立即更新", null)
                 .setNegativeButton("稍后", null)

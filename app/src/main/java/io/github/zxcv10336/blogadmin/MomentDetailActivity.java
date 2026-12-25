@@ -474,7 +474,7 @@ public class MomentDetailActivity extends BaseActivity {
         final String host = hostOf(link);
         final String body = text.trim().isEmpty() ? link : text.trim() + (link.isEmpty() ? "" : "\n" + link);
         U.toast(this, "正在生成分享卡…");
-        new Thread(() -> {
+        Work.io(() -> {
             Bitmap bmp;
             try {
                 // 配图最多带四张：一张满宽、两张并排、三四张拼宫格；哪张没下下来就少画一张
@@ -513,7 +513,7 @@ public class MomentDetailActivity extends BaseActivity {
             }
             runOnUiThread(() -> SharePreview.show(this, bmp, uri, theme, body,
                     () -> shareNoteCard(shareLink(), (theme + 1) % ShareCard.THEME_NAMES.length)));
-        }, "share-note").start();
+        }, "share-note");
     }
 
     /** 卡片页脚那行小票：赞、评论、转发，都给零就干脆不印。 */
@@ -608,7 +608,7 @@ public class MomentDetailActivity extends BaseActivity {
         name.setText(c.name.isEmpty() ? "读者" : c.name);
         name.setTextColor(getColor(R.color.ink_soft));
         name.setTextSize(12f);
-        name.setTypeface(null, android.graphics.Typeface.BOLD);
+        name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
         head.addView(name);
 
         TextView time = new TextView(this);

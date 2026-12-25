@@ -216,7 +216,7 @@ public class FriendsActivity extends BaseActivity {
     }
 
     private void askDelete(final Comments.Friend f) {
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle("删除友链")
                 .setMessage("把「" + f.name + "」从友链里删掉？站点友链页会立刻消失。")
                 .setNegativeButton("取消", null)

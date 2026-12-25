@@ -108,7 +108,7 @@ public class CallService extends Service {
         live = this;
         startForeground(ID_FG, fg());
         running = true;
-        new Thread(this::loop, "call-watch-bg").start();
+        Work.io(this::loop, "call-watch-bg");
     }
 
     @Override
@@ -282,7 +282,7 @@ public class CallService extends Service {
         final String uid = ringing == null ? "" : ringing.from;
         ringingId = "";
         quiet();
-        new Thread(() -> Comments.callDecline(id), "call-miss").start();
+        Work.io(() -> Comments.callDecline(id), "call-miss");
         Comments.markLocalCall(uid, "语音通话 · 未接来电");
         Notify.push(this, "未接来电", "有语音通话打进来，你没接到", "call", "语音来电");
     }
@@ -294,7 +294,7 @@ public class CallService extends Service {
         ringingId = "";
         quiet();
         if (!theId.isEmpty()) {
-            new Thread(() -> Comments.callDecline(theId), "call-decline").start();
+            Work.io(() -> Comments.callDecline(theId), "call-decline");
             Comments.markLocalCall(uid, "语音通话 · 已拒绝");
         }
     }

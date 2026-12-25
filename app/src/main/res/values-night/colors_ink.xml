@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ink 主题色板（night） -->
+<resources>
+    <color name="ink_paper">#0A0A0A</color>
+    <color name="ink_surface">#0A0A0A</color>
+    <color name="ink_surface_sunk">#171717</color>
+    <color name="ink_ink">#FAFAFA</color>
+    <color name="ink_ink_soft">#B4B4B4</color>
+    <color name="ink_ink_faint">#757575</color>
+    <color name="ink_line">#FAFAFA</color>
+    <color name="ink_hairline">#1C1C1C</color>
+    <color name="ink_brand">#FAFAFA</color>
+    <color name="ink_brand_deep">#FFFFFF</color>
+    <color name="ink_brand_soft">#171717</color>
+    <color name="ink_brand_tint">#2A2A2A</color>
+    <color name="ink_on_brand">#0A0A0A</color>
+    <color name="ink_accent">#FF6B4A</color>
+    <color name="ink_accent_soft">#2A1512</color>
+    <color name="ink_glass_card">#0A0A0A</color>
+    <color name="ink_glass_card_deep">#0A0A0A</color>
+    <color name="ink_glass_gloss">#00FFFFFF</color>
+</resources>

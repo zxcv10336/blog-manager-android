@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 留白的底：一块平色。没有渐变、没有雾，避免和玻璃那几套看起来像同一支 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/space_paper" />
+</shape>

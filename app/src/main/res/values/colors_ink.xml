@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ink 主题色板（day） -->
+<resources>
+    <color name="ink_paper">#FFFFFF</color>
+    <color name="ink_surface">#FFFFFF</color>
+    <color name="ink_surface_sunk">#F2F2F2</color>
+    <color name="ink_ink">#0A0A0A</color>
+    <color name="ink_ink_soft">#4A4A4A</color>
+    <color name="ink_ink_faint">#8A8A8A</color>
+    <color name="ink_line">#0A0A0A</color>
+    <color name="ink_hairline">#EDEDED</color>
+    <color name="ink_brand">#0A0A0A</color>
+    <color name="ink_brand_deep">#000000</color>
+    <color name="ink_brand_soft">#F2F2F2</color>
+    <color name="ink_brand_tint">#DADADA</color>
+    <color name="ink_on_brand">#FFFFFF</color>
+    <color name="ink_accent">#FF4D2E</color>
+    <color name="ink_accent_soft">#FFE7E1</color>
+    <color name="ink_glass_card">#FFFFFF</color>
+    <color name="ink_glass_card_deep">#FFFFFF</color>
+    <color name="ink_glass_gloss">#00FFFFFF</color>
+</resources>

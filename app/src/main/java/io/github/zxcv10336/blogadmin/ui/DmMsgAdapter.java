@@ -1,5 +1,7 @@
 package io.github.zxcv10336.blogadmin.ui;
 
+
+import io.github.zxcv10336.blogadmin.Work;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -231,7 +233,7 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
                 return;
             }
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Bitmap bmp = decode(loadBytes(m), 900);
                 if (bmp == null) return;
@@ -241,7 +243,7 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
                 }
             } catch (Exception ignored) {
             }
-        }, "dm-thumb").start();
+        }, "dm-thumb");
     }
 
     // ---------------- 语音：按秒数拉长的气泡 ----------------
@@ -314,7 +316,7 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
             return;
         }
         label.setText("加载中…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 byte[] bytes = loadBytes(m);
                 if (bytes == null || bytes.length == 0) throw new Exception("空文件");
@@ -333,7 +335,7 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
                     });
                 }
             }
-        }, "dm-voice").start();
+        }, "dm-voice");
     }
 
     private void playFile(final Context ctx, File f, final View bar, final TextView label, final Comments.DmMsg m) {
@@ -564,7 +566,7 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
     /** 文件写到缓存目录，再交给系统里能打开的应用（WPS、看图工具、播放器都行）。 */
     private void openFile(Context ctx, Comments.DmMsg m, String name) {
         Toast.makeText(ctx, "正在准备文件…", Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 byte[] bytes = loadBytes(m);
                 if (bytes.length == 0) throw new Exception("文件内容为空");
@@ -579,7 +581,7 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
                 ((Activity) ctx).runOnUiThread(() -> Toast.makeText(ctx,
                         "读取失败：" + e.getMessage(), Toast.LENGTH_SHORT).show());
             }
-        }, "dm-file").start();
+        }, "dm-file");
     }
 
     private void launchFile(Context ctx, File file, String name) {

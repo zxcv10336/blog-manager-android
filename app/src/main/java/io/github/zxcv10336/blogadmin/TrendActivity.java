@@ -43,7 +43,7 @@ public class TrendActivity extends BaseActivity {
 
     private void load() {
         state.setText("正在统计近 14 天互动…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 Comments.Trend t = Comments.activity();
                 MAIN.post(() -> paint(t));
@@ -53,7 +53,7 @@ public class TrendActivity extends BaseActivity {
                     state.setText("读取失败：" + (m == null || m.isEmpty() ? "后端无响应" : m));
                 });
             }
-        }, "trend-load").start();
+        }, "trend-load");
     }
 
     private void paint(Comments.Trend t) {

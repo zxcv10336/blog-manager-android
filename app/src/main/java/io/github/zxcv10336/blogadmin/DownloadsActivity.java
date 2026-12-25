@@ -241,7 +241,7 @@ public class DownloadsActivity extends BaseActivity implements DownloadKit.Liste
         });
 
         row.setOnLongClickListener(v -> {
-            new MaterialAlertDialogBuilder(this)
+            new Dialogs(this)
                     .setTitle("删掉这一项？")
                     .setMessage(r.item.name + "\n\n本地文件、没下完的临时文件都会一起删掉，云端的不受影响。")
                     .setNegativeButton("取消", null)

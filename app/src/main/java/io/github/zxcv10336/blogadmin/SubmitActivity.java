@@ -242,7 +242,7 @@ public class SubmitActivity extends BaseActivity {
             status.setText("正文还是空的，先写几句再排版。");
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle("一键排版？")
                 .setMessage("会统一标题层级、列表符号、中文标点，给中英文之间补空格，压掉多余空行。代码块原样不动。\n\n排完觉得不好，长按下方提示文字可以撤回。")
                 .setNegativeButton("取消", null)
@@ -279,7 +279,7 @@ public class SubmitActivity extends BaseActivity {
             return;
         }
         final String block = "## 目录\n\n" + outline + "\n\n";
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle("生成目录？")
                 .setMessage("会把 " + outline.split("\n").length + " 个标题抽成目录，插在正文最前面。")
                 .setNegativeButton("取消", null)
@@ -307,7 +307,7 @@ public class SubmitActivity extends BaseActivity {
                 applyTemplate(index, tpl);
                 return;
             }
-            new MaterialAlertDialogBuilder(this)
+            new Dialogs(this)
                     .setTitle("覆盖现在的正文？")
                     .setMessage("现在写的 " + Markdown.stats(now).words + " 个字会被替换掉，标题和简介不动。")
                     .setNegativeButton("再想想", null)
@@ -697,7 +697,7 @@ public class SubmitActivity extends BaseActivity {
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         int pad = dp(18);
         input.setPadding(pad, dp(8), pad, 0);
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle("退回《" + titleOf(s) + "》")
                 .setView(input)
                 .setNegativeButton("取消", null)
@@ -707,7 +707,7 @@ public class SubmitActivity extends BaseActivity {
 
     protected void confirmPublish(Comments.Submit s) {
         if (s.isMoment()) {
-            new MaterialAlertDialogBuilder(this)
+            new Dialogs(this)
                     .setTitle("这条说说过审上线？")
                     .setMessage("说说不进仓库，通过后立刻出现在官网「动态」和作者个人主页。")
                     .setNegativeButton("再想想", null)
@@ -715,7 +715,7 @@ public class SubmitActivity extends BaseActivity {
                     .show();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle("发布《" + s.title + "》？")
                 .setMessage("会用你的 GitHub 令牌把它提交到仓库并自动部署。")
                 .setNegativeButton("再想想", null)
@@ -726,7 +726,7 @@ public class SubmitActivity extends BaseActivity {
     /** 把投稿写成 source/_posts/tougao/&lt;slug&gt;.md，再回写审核状态。 */
     protected void publish(final Comments.Submit s) {
         Toast.makeText(this, "正在提交到仓库…", Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 String date = U.now();
                 String slug = Slug.valid(Slug.make(s.title));
@@ -752,7 +752,7 @@ public class SubmitActivity extends BaseActivity {
             } catch (Exception e) {
                 U.ui(() -> Toast.makeText(this, "发布失败：" + e.getMessage(), Toast.LENGTH_LONG).show());
             }
-        }, "submit-publish").start();
+        }, "submit-publish");
     }
 
     protected void review(final Comments.Submit s, boolean approve, String reason) {

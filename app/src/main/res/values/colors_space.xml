@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  留白（space）：和前面九套完全不同的底层语汇。
+  没有底雾、没有玻璃、没有描边：纸就是一块平色，卡片靠圆角和留白浮起来。
+  主色是一支石墨（不是彩色），唯一带彩的是 accent 朱，只用在未读点和极小的提示上。
+-->
+<resources>
+    <color name="space_paper">#F6F6F8</color>
+    <color name="space_surface">#FFFFFF</color>
+    <color name="space_surface_sunk">#EFEFF2</color>
+
+    <color name="space_ink">#0E1014</color>
+    <color name="space_ink_soft">#5F6672</color>
+    <color name="space_ink_faint">#9BA1AC</color>
+    <color name="space_line">#EAEBEE</color>
+    <color name="space_hairline">#F0F0F3</color>
+
+    <color name="space_brand">#14171C</color>
+    <color name="space_brand_deep">#000000</color>
+    <color name="space_brand_soft">#F0F1F4</color>
+    <color name="space_brand_tint">#DCDEE3</color>
+    <color name="space_on_brand">#FFFFFF</color>
+
+    <color name="space_accent">#E0523F</color>
+    <color name="space_accent_soft">#FDECE9</color>
+
+    <!-- 玻璃面在留白里是不透明的一层纸，光泽全部去掉 -->
+    <color name="space_glass_card">#FFFFFF</color>
+    <color name="space_glass_card_deep">#FFFFFF</color>
+    <color name="space_glass_gloss">#00FFFFFF</color>
+</resources>

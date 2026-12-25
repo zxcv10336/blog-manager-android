@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- mono 主题色板（night） -->
+<resources>
+    <color name="mono_paper">#0B0F0C</color>
+    <color name="mono_surface">#121A14</color>
+    <color name="mono_surface_sunk">#0E150F</color>
+    <color name="mono_ink">#D9FFE6</color>
+    <color name="mono_ink_soft">#7FB595</color>
+    <color name="mono_ink_faint">#4E7361</color>
+    <color name="mono_line">#1E3328</color>
+    <color name="mono_hairline">#16241B</color>
+    <color name="mono_brand">#35E07B</color>
+    <color name="mono_brand_deep">#1E9E57</color>
+    <color name="mono_brand_soft">#12241A</color>
+    <color name="mono_brand_tint">#1E3A28</color>
+    <color name="mono_on_brand">#04140A</color>
+    <color name="mono_accent">#35E07B</color>
+    <color name="mono_accent_soft">#0F2A1A</color>
+    <color name="mono_glass_card">#121A14</color>
+    <color name="mono_glass_card_deep">#121A14</color>
+    <color name="mono_glass_gloss">#00FFFFFF</color>
+</resources>

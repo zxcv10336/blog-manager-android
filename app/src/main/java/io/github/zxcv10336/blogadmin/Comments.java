@@ -20,7 +20,7 @@ import okhttp3.Response;
  * CloudBase 匿名评论客户端：站点和 App 共用同一套数据。
  * 访客只填昵称 + 邮箱，不需要 GitHub 登录；删除靠管理令牌。
  */
-public final class Comments {
+public final class Comments extends Model {
 
     /**
      * 评论 / 账号 / 私信后端地址。开源版不内置任何地址，
@@ -50,31 +50,6 @@ public final class Comments {
             .build();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    public static class Item {
-        public String id = "";
-        public String page = "";
-        public String name = "";
-        public String email = "";
-        public String content = "";
-        public long createdAt;
-        public boolean pinned;
-        public String ip = "";
-        public String city = "";
-        public String region = "";
-        public String country = "";
-        public String ua = "";
-        public String ref = "";
-        public String tz = "";
-        public String client = "";
-        public String parentId = "";
-        public String replyToName = "";
-        public String uid = "";
-        public String avatar = "";
-        public boolean anon;
-
-        public boolean isReply() { return parentId != null && !parentId.isEmpty(); }
-    }
-
     public interface ListCb {
         void ok(List<Item> items);
         void fail(String message);
@@ -90,7 +65,9 @@ public final class Comments {
         void fail(String message);
     }
 
-    private Comments() {}
+    private Comments() {
+        super();
+    }
 
     private static volatile String geoIp = "";
     private static volatile String geoCity = "";
@@ -101,11 +78,11 @@ public final class Comments {
     /** 取一次公网 IP 与归属地，缓存 6 小时；多个免费来源依次兜底。 */
     public static void warmGeo() {
         if (System.currentTimeMillis() - geoAt < 6L * 3600 * 1000) return;
-        new Thread(() -> {
+        Work.io(() -> {
             if (tryIpip()) return;
             if (tryVore()) return;
             tryIpapi();
-        }, "geo-lookup").start();
+        }, "geo-lookup");
     }
 
     private static String get(String url) throws Exception {
@@ -257,7 +234,7 @@ public final class Comments {
     }
 
     public static void load(Context ctx, String page, ListCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject().put("action", "list").put("page", page);
                 JSONObject res = call(body);
@@ -271,7 +248,7 @@ public final class Comments {
                 final String message = e.getMessage() == null ? String.valueOf(e) : e.getMessage();
                 MAIN.post(() -> cb.fail(message));
             }
-        }, "comments-load").start();
+        }, "comments-load");
     }
 
     public static void post(Context ctx, String page, String name, String email, String content, OneCb cb) {
@@ -287,7 +264,7 @@ public final class Comments {
     /** anon=true 表示匿名评论：只留昵称，不带账号身份。 */
     public static void post(Context ctx, String page, String name, String email, String content,
                             String parentId, boolean anon, OneCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject()
                         .put("action", "add")
@@ -309,7 +286,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "comments-post").start();
+        }, "comments-post");
     }
 
     public static void loadAll(ListCb cb) {
@@ -318,7 +295,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("请先登录博主账号"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject().put("action", "all").put("token", auth);
                 JSONObject res = call(body);
@@ -331,7 +308,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "comments-all").start();
+        }, "comments-all");
     }
 
     public static void setPinned(String id, boolean pinned, DoneCb cb) {
@@ -340,7 +317,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("请先登录博主账号"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject()
                         .put("action", "pin")
@@ -352,7 +329,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "comments-pin").start();
+        }, "comments-pin");
     }
 
     public static void delete(String id, DoneCb cb) {
@@ -361,7 +338,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("请先登录博主账号"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject()
                         .put("action", "delete")
@@ -372,64 +349,11 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "comments-del").start();
+        }, "comments-del");
     }
 
     /** 友链：只存网址，标题/简介/图标由服务端抓取后回填。 */
-    public static class Friend {
-        public String id = "";
-        public String url = "";
-        public String name = "";
-        public String desc = "";
-        public String avatar = "";
-        public long createdAt = 0;
-    }
-
-    public static class User {
-        public String uid = "";
-        public String name = "";
-        public String email = "";
-        public String role = "user";
-        public String avatar = "";
-        public String bio = "";
-        public int comments = 0;
-        public long createdAt = 0;
-        public long lastLoginAt = 0;
-        public String regIp = "";
-        public String regCity = "";
-        public String regRegion = "";
-        public String regCountry = "";
-        public String regClient = "";
-        public String lastIp = "";
-        public String lastCity = "";
-        public String lastRegion = "";
-        public String lastCountry = "";
-        public String lastClient = "";
-        public boolean blocked = false;
-        public String blockReason = "";
-        /** 禁言到期，0 表示没禁言 */
-        public long mutedUntil;
-
-        public boolean isAdmin() { return "admin".equals(role); }
-        public boolean isEditor() { return "editor".equals(role); }
-        public boolean isStaff() { return isAdmin() || isEditor(); }
-    }
-
     /** 读者名片：注册天数、简介、评论数。 */
-    public static class Card {
-        public String uid = "";
-        public String name = "";
-        public String avatar = "";
-        public String bio = "";
-        public String role = "user";
-        public long createdAt;
-        public int comments;
-        /** 禁言到期时间戳，0 表示没禁言 */
-        public long mutedUntil;
-        public boolean isAdmin() { return "admin".equals(role); }
-        public boolean isEditor() { return "editor".equals(role); }
-    }
-
     public interface CardCb {
         void ok(Card card);
         void fail(String message);
@@ -437,7 +361,7 @@ public final class Comments {
 
     /** 按 uid 或昵称取读者名片；查不到时 card 为 null。 */
     public static void card(String uid, String name, CardCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject().put("action", "card");
                 if (uid != null && !uid.isEmpty()) body.put("uid", uid);
@@ -461,41 +385,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "card").start();
-    }
-
-    public static class Notice {
-        public String id = "";
-        public String kind = "comment";
-        public String page = "";
-        public String commentId = "";
-        /** 说说 id / 投稿 id：点通知时用来跳到对应内容 */
-        public String mid = "";
-        public String submissionId = "";
-        public String status = "";
-        public String fromName = "";
-        public String fromUid = "";
-        public String excerpt = "";
-        public long createdAt = 0;
-        public boolean read = false;
-
-        /** 一条通知在列表里怎么念：评论、回复、说说、点赞、审核结果、关注 */
-        public String label() {
-            String who = fromName == null || fromName.isEmpty() ? "有人" : fromName;
-            switch (kind == null ? "" : kind) {
-                case "reply": return who + " 回复了你的评论";
-                case "comment": return who + " 评论了文章";
-                case "momcomment": return who + " 评论了你的说说";
-                case "momreply": return who + " 回复了你的说说评论";
-                case "like": return who + " 赞了你的说说";
-                case "fav": return who + " 收藏了你的说说";
-                case "forward": return who + " 转发了你的说说";
-                case "follow": return who + " 关注了你";
-                case "review": return "published".equals(status) ? "投稿已通过审核" : "投稿被退回了";
-                case "submit": return who + " 投稿给你";
-                default: return who + " 有新消息";
-            }
-        }
+        }, "card");
     }
 
     public interface NoticesCb {
@@ -509,21 +399,21 @@ public final class Comments {
     public static void submitWithdraw(String id, DoneCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("未登录")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "submitwithdraw").put("token", auth).put("id", id));
                 MAIN.post(cb::ok);
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "submit-withdraw").start();
+        }, "submit-withdraw");
     }
 
     /** 撤回改完重新提交：回到待审队列。 */
     public static void submitUpdate(String id, String title, String intro, String content, DoneCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("未登录")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject()
                         .put("action", "submitupdate")
@@ -536,7 +426,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "submit-update").start();
+        }, "submit-update");
     }
 
     /** 说说撤回后改文字/删图重提：images 传保留下来的图片地址。 */
@@ -544,7 +434,7 @@ public final class Comments {
                                     java.util.List<String> newImageIds, DoneCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("未登录")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONArray arr = new JSONArray();
                 for (String u : images) arr.put(u);
@@ -561,31 +451,10 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "moment-update").start();
+        }, "moment-update");
     }
 
     // ---------- 站内投稿箱 ----------
-    public static class Submit {
-        public String id = "";
-        public String uid = "";
-        public String name = "";
-        public String title = "";
-        public String intro = "";
-        public String content = "";
-        public String status = "pending";
-        public String reason = "";
-        public String publishedPath = "";
-        public long createdAt;
-        public long reviewedAt;
-        public String kind = "post";
-        public String text = "";
-        public java.util.List<String> images = new ArrayList<>();
-        public long updatedAt;
-        public long withdrawnAt;
-
-        public boolean isMoment() { return "moment".equals(kind); }
-    }
-
     public interface SubmitListCb {
         void ok(List<Submit> items);
         void fail(String message);
@@ -619,7 +488,7 @@ public final class Comments {
     public static void submitSend(String title, String content, String intro, DoneCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("未登录")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject()
                         .put("action", "submitsend")
@@ -632,13 +501,13 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "submit-send").start();
+        }, "submit-send");
     }
 
     public static void submitList(SubmitListCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("未登录")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "submitlist").put("token", auth));
                 JSONArray arr = res.optJSONArray("data");
@@ -650,13 +519,13 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "submit-list").start();
+        }, "submit-list");
     }
 
     public static void submitReview(String id, boolean approve, String reason, String path, DoneCb cb) {
         final String auth = authToken();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("没有管理权限")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject()
                         .put("action", "submitreview")
@@ -669,20 +538,20 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "submit-review").start();
+        }, "submit-review");
     }
 
     public static void submitDelete(String id, DoneCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("未登录")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "submitdelete").put("token", auth).put("id", id));
                 MAIN.post(cb::ok);
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "submit-delete").start();
+        }, "submit-delete");
     }
 
     public static void notices(NoticesCb cb) { notices(false, cb); }
@@ -698,7 +567,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 final List<Notice> out = noticesSync(all);
                 final int unread = lastNoticeUnread;
@@ -706,7 +575,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "notices").start();
+        }, "notices");
     }
 
     /** 同步版：前台看守、消息页、下拉刷新都走这一个实现，避免两套解析逻辑跑偏。 */
@@ -751,12 +620,6 @@ public final class Comments {
 
     // ---------- 通知 / 会话列表的本地快照 ----------
     // 每次成功拉取就存一份，下次打开消息页先铺这份，网络回来再覆盖。
-
-    public static final class Snap<T> {
-        public List<T> items = new ArrayList<>();
-        public int unread = 0;
-        public long at = 0L;
-    }
 
     public static Snap<Notice> cachedNotices() {
         return readNotices("notices", true);
@@ -939,7 +802,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "mycomments").put("token", auth));
                 JSONArray arr = res.optJSONArray("data");
@@ -951,7 +814,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "my-comments").start();
+        }, "my-comments");
     }
 
     /** 标一条已读；id 传空串表示全部标已读。 */
@@ -961,7 +824,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject().put("action", "readnotice").put("token", auth);
                 if (id != null && !id.isEmpty()) body.put("id", id);
@@ -970,74 +833,11 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "notice-read").start();
+        }, "notice-read");
     }
 
     // ---------------- 私信 ----------------
-    public static class DmMsg {
-        public String id = "";
-        public String content = "";
-        public long createdAt = 0L;
-        public boolean mine;
-        /** text / image / file / location */
-        public String kind = "text";
-        public String fileId = "";
-        public String fileName = "";
-        public long fileSize = 0L;
-        public double lat = 0, lng = 0;
-        public String place = "";
-        /** 引用卡片：kind = ref 时有效，k 是 post / moment */
-        public String refKind = "";
-        public String refId = "";
-        public String refTitle = "";
-        public String refSummary = "";
-        public String refCover = "";
-        public String refUrl = "";
-        public String refAuthor = "";
-        public long refAt = 0L;
-        /** 随引用一起写的那句话 */
-        public String refText = "";
-        /** 刚发出去、还没从服务器取回来的本地 data URL，用来立刻显示图片 */
-        public String local = "";
-        /** 已经画在列表里、还在往服务器送 */
-        public boolean pending;
-        /** 送失败了，气泡旁边标一句 */
-        public boolean failed;
-        /** 群消息带上发送者，群里要按人分气泡 */
-        public String fromUid = "";
-        public String fromName = "";
-        /** 群系统消息（谁进群、谁改名）居中显示 */
-        public boolean sys;
-    }
-
     // ---------------- 群组：多人会话 ----------------
-    public static class Group {
-        public String gid = "";
-        public String name = "";
-        public String avatar = "";
-        public String ownerUid = "";
-        public String last = "";
-        public String lastFrom = "";
-        public String lastKind = "text";
-        public int memberCount = 0;
-        public int unread = 0;
-        public boolean isOwner = false;
-        public long at = 0L;
-    }
-
-    public static class GroupMember {
-        public String uid = "";
-        public String name = "";
-        public String avatar = "";
-        public String role = "user";
-        public boolean owner = false;
-    }
-
-    public static class GroupInfo {
-        public Group group = new Group();
-        public final List<GroupMember> members = new ArrayList<>();
-    }
-
     public interface GroupListCb {
         void ok(List<Group> groups, int unread);
         void fail(String message);
@@ -1104,7 +904,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "grouplist").put("token", auth));
                 JSONObject data = res.optJSONObject("data");
@@ -1118,7 +918,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "group-list").start();
+        }, "group-list");
     }
 
     /**
@@ -1143,7 +943,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONArray arr = new JSONArray();
                 if (uids != null) for (String u : uids) arr.put(u);
@@ -1157,7 +957,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "group-create").start();
+        }, "group-create");
     }
 
     /** 群消息 + 群信息，顺带把已读位置推到最新。 */
@@ -1167,7 +967,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject()
                         .put("action", "groupthread").put("token", auth).put("gid", gid));
@@ -1202,7 +1002,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "group-thread").start();
+        }, "group-thread");
     }
 
     public static void groupInfo(String gid, GroupInfoCb cb) {
@@ -1211,7 +1011,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject()
                         .put("action", "groupinfo").put("token", auth).put("gid", gid));
@@ -1220,7 +1020,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "group-info").start();
+        }, "group-info");
     }
 
     public static void groupSend(String gid, String content, DoneCb cb) {
@@ -1229,7 +1029,7 @@ public final class Comments {
 
     public static void groupSendMedia(String gid, String kind, String content, String fileName,
                                       long fileSize, String dataUrl, DoneCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject()
                         .put("action", "groupsend").put("token", Account.token())
@@ -1241,12 +1041,12 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "group-media").start();
+        }, "group-media");
     }
 
     public static void groupSendFileRef(String gid, String kind, String content, String fileName,
                                         long fileSize, String fileId, DoneCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject()
                         .put("action", "groupsend").put("token", Account.token())
@@ -1256,7 +1056,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "group-file").start();
+        }, "group-file");
     }
 
     public static void groupSendLocation(String gid, double lat, double lng, String place, DoneCb cb) {
@@ -1271,7 +1071,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject()
                         .put("action", "groupsend").put("token", auth)
@@ -1285,7 +1085,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "group-send").start();
+        }, "group-send");
     }
 
     public static void groupAdd(String gid, List<String> uids, DoneCb cb) {
@@ -1310,7 +1110,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject()
                         .put("action", "grouprename").put("token", auth)
@@ -1319,7 +1119,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "group-rename").start();
+        }, "group-rename");
     }
 
     private static void groupAdmin(String action, String gid, List<String> uids, String uid, DoneCb cb) {
@@ -1328,7 +1128,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject()
                         .put("action", action).put("token", auth).put("gid", gid);
@@ -1343,17 +1143,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "group-admin").start();
-    }
-
-    public static class DmConv {
-        public String uid = "";
-        public String name = "";
-        public String avatar = "";
-        public String last = "";
-        public long at = 0L;
-        public boolean mine;
-        public int unread = 0;
+        }, "group-admin");
     }
 
     public interface ThreadsCb {
@@ -1378,7 +1168,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 final List<DmConv> out = threadsSync();
                 final int unread = lastThreadsUnread;
@@ -1386,7 +1176,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "dm-threads").start();
+        }, "dm-threads");
     }
 
     /** 同步版会话列表：前台看守与消息页共用。 */
@@ -1509,7 +1299,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject()
                         .put("action", "dmthread").put("token", auth).put("withUid", uid));
@@ -1564,7 +1354,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "dm-thread").start();
+        }, "dm-thread");
     }
 
     /** 发一条私信（图片/文件/位置走同一个接口，由 kind 区分）。 */
@@ -1575,7 +1365,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject()
                         .put("action", "dmsend").put("token", auth)
@@ -1589,7 +1379,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "dm-send-media").start();
+        }, "dm-send-media");
     }
 
     /** 发位置：坐标和地名放正文之外，方便点开看地图。 */
@@ -1599,7 +1389,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject()
                         .put("action", "dmsend").put("token", auth)
@@ -1611,7 +1401,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "dm-send-loc").start();
+        }, "dm-send-loc");
     }
 
     // ---------- 大文件分片 ----------
@@ -1643,7 +1433,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject()
                         .put("action", "dmsend").put("token", auth)
@@ -1656,15 +1446,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "dm-send-ref").start();
-    }
-
-    public static class FileMeta {
-        public String name = "";
-        public String mime = "";
-        public int total = 0;
-        public long size = 0L;
-        public String data = "";
+        }, "dm-send-ref");
     }
 
     /** 附件元信息：单文档小文件直接带 data，大文件只是 total>0。 */
@@ -1702,7 +1484,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "dmfile").put("token", auth).put("id", id));
                 JSONObject d = res.optJSONObject("data");
@@ -1712,7 +1494,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "dm-file").start();
+        }, "dm-file");
     }
 
     /** 发一条纯文字私信。 */
@@ -1739,14 +1521,14 @@ public final class Comments {
     public static void sendDmCall(String uid, String text) {
         final String auth = Account.token();
         if (auth.isEmpty()) return;
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject()
                         .put("action", "dmsend").put("token", auth)
                         .put("toUid", uid).put("content", text).put("kind", "call"));
             } catch (Exception ignored) {
             }
-        }, "dm-call").start();
+        }, "dm-call");
     }
 
     public static void sendDm(String uid, String content, DoneCb cb) {
@@ -1755,7 +1537,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject()
                         .put("action", "dmsend").put("token", auth)
@@ -1764,14 +1546,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "dm-send").start();
-    }
-
-    public static class DmPing {
-        public String fromUid = "";
-        public String fromName = "";
-        public String excerpt = "";
-        public long createdAt = 0L;
+        }, "dm-send");
     }
 
     public interface PingCb {
@@ -1786,7 +1561,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "dmcheck").put("token", auth));
                 JSONObject data = res.optJSONObject("data");
@@ -1808,7 +1583,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "dm-check").start();
+        }, "dm-check");
     }
 
     public interface PeersCb {
@@ -1823,7 +1598,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("未登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "dmpeers").put("token", auth));
                 JSONArray arr = res.optJSONArray("data");
@@ -1843,7 +1618,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "dm-peers").start();
+        }, "dm-peers");
     }
 
     public interface UsersCb {
@@ -1858,7 +1633,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("请先登录博主账号"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "users").put("token", auth));
                 JSONArray arr = res.optJSONArray("data");
@@ -1897,7 +1672,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "users-all").start();
+        }, "users-all");
     }
 
     public interface ViewStatCb {
@@ -1932,12 +1707,12 @@ public final class Comments {
     /** 记一次浏览，失败也不打扰用户。 */
     public static void viewAdd(String path) {
         if (path == null || path.isEmpty()) return;
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "view").put("path", path));
             } catch (Exception ignored) {
             }
-        }, "view-add").start();
+        }, "view-add");
     }
 
     public interface FriendsCb {
@@ -1952,7 +1727,7 @@ public final class Comments {
 
     /** 友链列表，公开接口，未登录也能看。 */
     public static void friends(FriendsCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "friendlist"));
                 JSONArray arr = res.optJSONArray("data");
@@ -1964,14 +1739,14 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "friends-list").start();
+        }, "friends-list");
     }
 
     /** 加友链：只给网址，服务端抓标题/简介/图标。 */
     public static void friendAdd(String url, FriendCb cb) {
         final String auth = authToken();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("请先登录博主账号")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "friendadd")
                         .put("token", auth).put("url", url));
@@ -1980,21 +1755,21 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(friendMsg(e)));
             }
-        }, "friend-add").start();
+        }, "friend-add");
     }
 
     /** 删友链。 */
     public static void friendDelete(String id, DoneCb cb) {
         final String auth = authToken();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("请先登录博主账号")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "frienddel").put("token", auth).put("id", id));
                 MAIN.post(cb::ok);
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "friend-del").start();
+        }, "friend-del");
     }
 
     private static String friendMsg(Exception e) {
@@ -2026,7 +1801,7 @@ public final class Comments {
     public static void block(String uid, boolean on, String reason, DoneCb cb) {
         final String auth = authToken();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("没有管理权限")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "block").put("token", auth)
                         .put("uid", uid).put("on", on).put("reason", reason == null ? "" : reason));
@@ -2034,21 +1809,21 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "user-block").start();
+        }, "user-block");
     }
 
     /** 删号：用户、登录态、评论、私信、投稿一并清掉（不可恢复）。 */
     public static void userDelete(String uid, DoneCb cb) {
         final String auth = authToken();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("没有管理权限")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "userdel").put("token", auth).put("uid", uid));
                 MAIN.post(cb::ok);
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "user-del").start();
+        }, "user-del");
     }
 
     /** 设等级：user 读者 / editor 编辑 / admin 博主，只有博主能调。 */
@@ -2058,7 +1833,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("请先登录博主账号"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "setrole").put("token", auth)
                         .put("uid", uid).put("role", role));
@@ -2066,7 +1841,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "users-setrole").start();
+        }, "users-setrole");
     }
 
     /** 禁言：days=0 解除；编辑与博主都能用。 */
@@ -2076,7 +1851,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("请先登录"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "mute").put("token", auth)
                         .put("uid", uid).put("days", days));
@@ -2084,7 +1859,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "users-mute").start();
+        }, "users-mute");
     }
 
     /** 调整账号角色：admin 为博主，user 为普通读者。 */
@@ -2094,7 +1869,7 @@ public final class Comments {
             MAIN.post(() -> cb.fail("请先登录博主账号"));
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject()
                         .put("action", "grant")
@@ -2105,7 +1880,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "users-grant").start();
+        }, "users-grant");
     }
 
     /**
@@ -2118,42 +1893,7 @@ public final class Comments {
     }
 
     /** 一通语音的状态：SDP 与 ICE 都跟着它走。 */
-    public static class CallInfo {
-        public String id = "";
-        public String from = "";
-        public String to = "";
-        public String fromName = "";
-        public String fromAvatar = "";
-        public String state = "ringing";
-        public String offer = "";
-        public String answer = "";
-        public final java.util.List<IceItem> iceF = new ArrayList<>();
-        public final java.util.List<IceItem> iceT = new ArrayList<>();
-        public long createdAt;
-        public long answeredAt;
-        public long endedAt;
-
-        public boolean ended() {
-            return "ended".equals(state) || "declined".equals(state) || "missed".equals(state);
-        }
-    }
-
     /** 一条 ICE 候选：mid 和 mline 必须原样带回去，否则 addIceCandidate 无处安放。 */
-    public static class IceItem {
-        public String mid = "0";
-        public int idx = 0;
-        public String sdp = "";
-
-        public IceItem() {
-        }
-
-        public IceItem(String mid, int idx, String sdp) {
-            this.mid = mid;
-            this.idx = idx;
-            this.sdp = sdp;
-        }
-    }
-
     private static void fillIce(JSONArray a, java.util.List<IceItem> out) {
         if (a == null) return;
         for (int i = 0; i < a.length(); i++) {
@@ -2282,27 +2022,103 @@ public final class Comments {
     }
 
     /** 活跃度的一天：北京时间的日期与当天互动条数。 */
-    public static class TrendDay {
-        public String day = "";
-        public String label = "";
-        public int events;
-    }
-
     /** 近 14 天互动量，加一条承载红线；超过红线就该限流。 */
-    public static class Trend {
-        public final java.util.List<TrendDay> days = new ArrayList<>();
-        public int limit = 2000;
-        public int warn = 1500;
-        public int today;
-        public int peak;
-        public int avg;
-        public boolean over;
-        public boolean near;
-        public String note = "";
-    }
-
     /** 后台活跃度 + 承载红线，只有博主能读（后端 activity）。 */
     public static Trend activity() throws Exception {
+        try {
+            return activityRemote();
+        } catch (Exception e) {
+            Trend t = activityLocal();
+            if (t == null) throw e;
+            String m = e.getMessage();
+            t.note = "本地统计（评论 + 说说）· 后端没有 activity 动作"
+                    + (m == null || m.isEmpty() ? "" : "（" + m + "）");
+            return t;
+        }
+    }
+
+    /** 后端没实现 activity（unknown_action）或临时报错时的兜底：按 createdAt 在本地数，北京时间切天。 */
+    private static Trend activityLocal() {
+        final int DAYS = 14;
+        final long DAY = 86400000L;
+        final java.util.TimeZone tz = java.util.TimeZone.getTimeZone("Asia/Shanghai");
+        java.util.Calendar c = java.util.Calendar.getInstance(tz);
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        c.set(java.util.Calendar.MINUTE, 0);
+        c.set(java.util.Calendar.SECOND, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        long today0 = c.getTimeInMillis();
+        long from = today0 - (DAYS - 1) * DAY;
+        long to = today0 + DAY;
+        java.text.SimpleDateFormat keyFmt = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.CHINA);
+        keyFmt.setTimeZone(tz);
+        java.text.SimpleDateFormat labFmt = new java.text.SimpleDateFormat("M/d", java.util.Locale.CHINA);
+        labFmt.setTimeZone(tz);
+        String[] keys = new String[DAYS];
+        int[] counts = new int[DAYS];
+        Trend t = new Trend();
+        for (int i = 0; i < DAYS; i++) {
+            long tm = from + i * DAY;
+            keys[i] = keyFmt.format(new java.util.Date(tm));
+            TrendDay d = new TrendDay();
+            d.day = keys[i];
+            d.label = labFmt.format(new java.util.Date(tm));
+            t.days.add(d);
+        }
+        boolean got = false;
+        final String auth = authToken();
+        try {
+            JSONObject a = call(new JSONObject().put("action", "all").put("token", auth));
+            if (a.optBoolean("ok", false)) {
+                got = true;
+                tally(a.optJSONArray("data"), keys, counts, from, to, keyFmt);
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            JSONObject s2 = call(new JSONObject().put("action", "submitlist").put("token", auth));
+            if (s2.optBoolean("ok", false)) {
+                got = true;
+                tally(s2.optJSONArray("data"), keys, counts, from, to, keyFmt);
+            }
+        } catch (Exception ignored) {
+        }
+        if (!got) return null;
+        int total = 0, peak = 0;
+        for (int i = 0; i < DAYS; i++) {
+            t.days.get(i).events = counts[i];
+            total += counts[i];
+            if (counts[i] > peak) peak = counts[i];
+        }
+        t.limit = 2000;
+        t.warn = 1500;
+        t.today = counts[DAYS - 1];
+        t.peak = peak;
+        t.avg = Math.round(total / (float) DAYS);
+        t.over = t.today >= t.limit;
+        t.near = t.today >= t.warn;
+        return t;
+    }
+
+    private static void tally(JSONArray rows, String[] keys, int[] counts, long from, long to,
+                              java.text.SimpleDateFormat fmt) {
+        if (rows == null) return;
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject o = rows.optJSONObject(i);
+            if (o == null) continue;
+            long ts = o.optLong("createdAt", 0);
+            if (ts < from || ts >= to) continue;
+            String k = fmt.format(new java.util.Date(ts));
+            for (int j = 0; j < keys.length; j++) {
+                if (keys[j].equals(k)) {
+                    counts[j]++;
+                    break;
+                }
+            }
+        }
+    }
+
+    private static Trend activityRemote() throws Exception {
         JSONObject r = call(new JSONObject().put("action", "activity").put("token", authToken()));
         if (!r.optBoolean("ok", false)) throw new Exception(r.optString("error", "读取失败"));
         JSONObject d = r.optJSONObject("data");
@@ -2509,116 +2325,10 @@ public final class Comments {
 
 
     // ---------- 说说（动态） ----------
-    public static class Moment {
-        public String id = "";
-        /** 互动都挂在原说说上：转发卡片也带着它。 */
-        public String mid = "";
-        public String kind = "moment";
-        public String text = "";
-        public java.util.List<String> images = new ArrayList<>();
-        public String uid = "";
-        public String name = "";
-        public String avatar = "";
-        /** 级职：博主 admin / 编辑 editor / 读者 user，头像角标用 */
-        public String role = "user";
-        public long createdAt;
-        public int likes;
-        public String vis = "public";
-        public int likeCount;
-        public int favCount;
-        public int commentCount;
-        public int forwardCount;
-        public boolean myLike;
-        public boolean myFav;
-        /** 转发时引用的原说说（顺带存一份快照，原贴删了也还看得见说了什么）。 */
-        public String srcText = "";
-        public String srcName = "";
-        public String srcUid = "";
-        public long srcAt;
-        public final java.util.List<String> srcImages = new ArrayList<>();
-
-        public boolean isForward() { return "forward".equals(kind); }
-
-        static Moment parse(JSONObject o) {
-            Moment m = new Moment();
-            if (o == null) return m;
-            m.id = o.optString("id", "");
-            m.mid = o.optString("mid", m.id);
-            if (m.mid.isEmpty()) m.mid = m.id;
-            m.kind = o.optString("kind", "moment");
-            m.text = o.optString("text", "");
-            m.uid = o.optString("uid", "");
-            m.name = o.optString("name", "");
-            m.avatar = o.optString("avatar", "");
-            m.role = o.optString("role", "user");
-            m.createdAt = o.optLong("createdAt", 0L);
-            m.likes = o.optInt("likes", 0);
-            m.vis = o.optString("vis", "public");
-            m.likeCount = o.optInt("likeCount", m.likes);
-            m.favCount = o.optInt("favCount", 0);
-            m.commentCount = o.optInt("commentCount", 0);
-            m.forwardCount = o.optInt("forwardCount", 0);
-            m.myLike = o.optBoolean("myLike", false);
-            m.myFav = o.optBoolean("myFav", false);
-            JSONArray a = o.optJSONArray("images");
-            for (int i = 0; a != null && i < a.length(); i++) {
-                String u = a.optString(i, "");
-                if (!u.isEmpty()) m.images.add(u);
-            }
-            JSONObject src = o.optJSONObject("src");
-            if (src != null) {
-                m.srcText = src.optString("text", "");
-                m.srcName = src.optString("name", "");
-                m.srcUid = src.optString("uid", "");
-                m.srcAt = src.optLong("createdAt", 0L);
-                JSONArray sa = src.optJSONArray("images");
-                for (int i = 0; sa != null && i < sa.length(); i++) {
-                    String u = sa.optString(i, "");
-                    if (!u.isEmpty()) m.srcImages.add(u);
-                }
-            }
-            return m;
-        }
-    }
-
-    public static class MomentComment {
-        public String id = "";
-        public String uid = "";
-        public String name = "";
-        public String avatar = "";
-        public String text = "";
-        public String role = "user";
-        public long createdAt;
-        /** 个人主页「评论」栏用：被评论的那条说说写了什么 */
-        public String onText = "";
-        public String onName = "";
-
-        static MomentComment parse(JSONObject o) {
-            MomentComment c = new MomentComment();
-            if (o == null) return c;
-            c.id = o.optString("id", "");
-            c.uid = o.optString("uid", "");
-            c.name = o.optString("name", "");
-            c.avatar = o.optString("avatar", "");
-            c.role = o.optString("role", "user");
-            c.text = o.optString("text", "");
-            c.createdAt = o.optLong("createdAt", 0L);
-            c.onText = o.optString("onText", "");
-            c.onName = o.optString("onName", "");
-            return c;
-        }
-    }
-
     public interface CommentCb { void ok(MomentComment c); void fail(String message); }
     public interface CommentsCb { void ok(List<MomentComment> items); void fail(String message); }
     public interface CountCb { void ok(boolean on, int count); void fail(String message); }
     public interface PrivacyCb { void ok(JSONObject data); void fail(String message); }
-
-    public static class MomentPage {
-        public java.util.List<Moment> items = new ArrayList<>();
-        public int total = 0;
-        public boolean hasMore = false;
-    }
 
     public interface MomentListCb {
         void ok(MomentPage page);
@@ -2627,7 +2337,7 @@ public final class Comments {
 
     /** 公开说说流，按时间倒序。 */
     public static void momentList(int skip, MomentListCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject req = new JSONObject().put("action", "momentlist").put("skip", skip).put("size", 20);
                 String tk = Account.token();
@@ -2647,7 +2357,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "moment-list").start();
+        }, "moment-list");
     }
 
     public interface MomentOneCb {
@@ -2661,7 +2371,7 @@ public final class Comments {
      * 推荐清单里只存了正文快照，头像和图片要在这里补回来。
      */
     public static void findMoment(String id, MomentOneCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 for (int page = 0; page < 3; page++) {
                     JSONObject req = new JSONObject()
@@ -2688,7 +2398,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "moment-one").start();
+        }, "moment-one");
     }
 
     /** 发一条说说：先传图拿 id，再提交审核。 */
@@ -2699,7 +2409,7 @@ public final class Comments {
     public static void momentAdd(String text, java.util.List<String> imageIds, String vis, DoneCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("登录后才能发说说")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONArray ids = new JSONArray();
                 for (String id : imageIds) ids.put(id);
@@ -2713,54 +2423,30 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "moment-add").start();
+        }, "moment-add");
     }
 
     public static void momentDelete(String id, DoneCb cb) {
         final String auth = authToken();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("没有权限")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "momentdel").put("token", auth).put("id", id));
                 MAIN.post(cb::ok);
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "moment-del").start();
+        }, "moment-del");
     }
 
     /** 个人主页：资料 + 已上线文章 + 已上线说说。 */
-    public static class UserPage {
-        public Card user = new Card();
-        public final java.util.List<Submit> posts = new ArrayList<>();
-        public final java.util.List<Moment> moments = new ArrayList<>();
-        public final java.util.List<Moment> forwards = new ArrayList<>();
-        public final java.util.List<Moment> likes = new ArrayList<>();
-        public final java.util.List<Moment> favs = new ArrayList<>();
-        public final java.util.List<MomentComment> comments = new ArrayList<>();
-        public boolean self;
-        /** 这一页是不是我自己（博主看别人时 self=true，但 isMe=false） */
-        public boolean isMe;
-        public boolean following;
-        /** 对方有没有关注我：只他没关注我时按钮写「回关」 */
-        public boolean followedBy;
-        public boolean mutual;
-        /** 关注了多少人 / 被多少人关注 */
-        public int followCount;
-        public int fansCount;
-        public boolean showForwards = true;
-        public boolean showLikes = true;
-        public boolean showFavs = true;
-        public boolean showComments = true;
-    }
-
     public interface UserPageCb {
         void ok(UserPage page);
         void fail(String message);
     }
 
     public static void userPage(String uid, String name, UserPageCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject().put("action", "userpage");
                 if (uid != null && !uid.isEmpty()) body.put("uid", uid);
@@ -2837,14 +2523,14 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "user-page").start();
+        }, "user-page");
     }
 
     // ---------- 说说互动：点赞 / 收藏 / 转发 / 评论 / 关注 / 隐私 ----------
     private static void toggleReact(String act, String id, boolean on, CountCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("登录后才能操作")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject()
                         .put("action", act).put("token", auth).put("id", id).put("on", on));
@@ -2855,7 +2541,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "moment-react").start();
+        }, "moment-react");
     }
 
     public static void momentLike(String id, boolean on, CountCb cb) {
@@ -2869,7 +2555,7 @@ public final class Comments {
     public static void momentForward(String id, String text, String vis, DoneCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("登录后才能转发")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject()
                         .put("action", "momforward").put("token", auth)
@@ -2879,24 +2565,24 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "moment-forward").start();
+        }, "moment-forward");
     }
 
     public static void forwardDelete(String id, DoneCb cb) {
         final String auth = authToken();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("没有权限")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "fwddel").put("token", auth).put("id", id));
                 MAIN.post(cb::ok);
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "forward-del").start();
+        }, "forward-del");
     }
 
     public static void momentComments(String id, CommentsCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "momcomments").put("id", id));
                 JSONObject d = res.optJSONObject("data");
@@ -2909,13 +2595,13 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "moment-comments").start();
+        }, "moment-comments");
     }
 
     public static void momentCommentAdd(String id, String text, CommentCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("登录后才能评论")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject()
                         .put("action", "momcommentadd").put("token", auth)
@@ -2927,48 +2613,30 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "moment-comment-add").start();
+        }, "moment-comment-add");
     }
 
     public static void momentCommentDel(String id, DoneCb cb) {
         final String auth = authToken();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("没有权限")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "momcommentdel").put("token", auth).put("id", id));
                 MAIN.post(cb::ok);
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "moment-comment-del").start();
+        }, "moment-comment-del");
     }
 
     /** 关注名单里的一行：他和我之间是什么关系，决定按钮写「关注 / 已关注 / 互关 / 回关」 */
-    public static class FollowUser {
-        public String uid = "";
-        public String name = "读者";
-        public String avatar = "";
-        public String role = "user";
-        public String bio = "";
-        public long createdAt;
-        public boolean self;
-        public boolean following;
-        public boolean followedBy;
-        public boolean mutual;
-    }
-
-    public static class FollowList {
-        public String kind = "following";
-        public final java.util.List<FollowUser> items = new ArrayList<>();
-    }
-
     public interface FollowListCb {
         void ok(FollowList list);
         void fail(String message);
     }
 
     public static void followList(String uid, String kind, FollowListCb cb) {
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject body = new JSONObject().put("action", "followlist")
                         .put("uid", uid == null ? "" : uid)
@@ -2999,13 +2667,13 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "follow-list").start();
+        }, "follow-list");
     }
 
     public static void follow(String uid, boolean on, DoneCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("登录后才能关注")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 call(new JSONObject().put("action", "follow").put("token", auth)
                         .put("uid", uid).put("on", on));
@@ -3013,13 +2681,13 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "follow").start();
+        }, "follow");
     }
 
     public static void getPrivacy(PrivacyCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("登录后才有隐私设置")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "privacy").put("token", auth));
                 JSONObject d = res.optJSONObject("data");
@@ -3027,13 +2695,13 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "privacy-get").start();
+        }, "privacy-get");
     }
 
     public static void setPrivacy(JSONObject set, PrivacyCb cb) {
         final String auth = Account.token();
         if (auth.isEmpty()) { MAIN.post(() -> cb.fail("登录后才有隐私设置")); return; }
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 JSONObject res = call(new JSONObject().put("action", "privacy")
                         .put("token", auth).put("set", set));
@@ -3042,7 +2710,7 @@ public final class Comments {
             } catch (Exception e) {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
-        }, "privacy-set").start();
+        }, "privacy-set");
     }
 
     // ---------- 说说配图：切块上传，后端给一个公开地址 ----------
@@ -3075,9 +2743,4 @@ public final class Comments {
     }
 
     /** 陌生人只准发一条：要继续聊得先互相关注。 */
-    public static class NeedFollow extends Exception {
-        public NeedFollow() {
-            super("对方还没关注你，互关之后才能继续发消息");
-        }
-    }
 }

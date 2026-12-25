@@ -16,6 +16,9 @@ public class App extends Application implements Application.ActivityLifecycleCal
         I = this;
         // 崩了要留下现场：装在最前面，之后任何线程的未捕获异常都能记一笔
         Crash.install();
+        // 每次启动记一行版本和主题：日后看运行日志，能对上"哪个版本开始出问题"
+        Soft.note("boot", "v" + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE
+                + ") · 主题 " + Skin.effective(this));
         // 日夜模式在建任何界面之前定下来，避免开屏先闪一下白底
         androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
                 Skin.nightModeFor(Skin.effective(this), Prefs.get(this).nightMode()));

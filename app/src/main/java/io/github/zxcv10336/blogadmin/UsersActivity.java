@@ -167,7 +167,7 @@ public class UsersActivity extends BaseActivity {
         final String[] labels = {"博主 · 全部权限", "编辑 · 审稿、删文、拉黑禁言", "读者 · 只能发说说和互动"};
         int cur = 2;
         for (int i = 0; i < roles.length; i++) if (roles[i].equals(u.role)) cur = i;
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle(u.name + " 的权限")
                 .setSingleChoiceItems(labels, cur, (d, which) -> {
                     d.dismiss();
@@ -244,7 +244,7 @@ private void toggleBlock(final Comments.User u) {
         reason.setInputType(InputType.TYPE_CLASS_TEXT);
         int pad = dp(18);
         reason.setPadding(pad, dp(6), pad, 0);
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle("拉黑 " + u.name + "？")
                 .setMessage("拉黑后他会被踢下线，无法登录、评论、私信和投稿。")
                 .setView(reason)
@@ -268,7 +268,7 @@ private void toggleBlock(final Comments.User u) {
             Toast.makeText(this, "博主账号不能删除", Toast.LENGTH_SHORT).show();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle("删除账号 " + u.name + "？")
                 .setMessage("账号、登录态、评论、私信、投稿会一起清掉，不能恢复。只想禁止发言就选拉黑。")
                 .setNegativeButton("取消", null)

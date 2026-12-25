@@ -87,14 +87,14 @@ public final class CloudStatus {
 
     public static void refresh(Context c, Callback cb) {
         final Context app = c.getApplicationContext();
-        new Thread(() -> {
+        Work.io(() -> {
             Info info = fetch(c);
             if (info != null && info.raw != null) Prefs.get(app).saveCloudJson(info.raw);
             if (info == null) info = cached(app);
             String backend = probe(c);
             final Info out = info == null ? new Info() : info;
             MAIN.post(() -> cb.onDone(out, backend));
-        }).start();
+        });
     }
 
     private static Info fetch(Context c) {

@@ -202,7 +202,7 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
             @Override
             public void run() {
                 if (ended || !incoming || VoiceCall.busy() || isFinishing()) return;
-                new Thread(() -> {
+                Work.io(() -> {
                     Comments.CallInfo st = null;
                     try {
                         st = Comments.callState(callId);
@@ -217,7 +217,7 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
                             MAIN.postDelayed(this, 3000);
                         }
                     });
-                }, "call-ring-check").start();
+                }, "call-ring-check");
             }
         }, 3000);
     }

@@ -44,7 +44,7 @@ public final class CallWatch {
             MAIN.postDelayed(() -> tick(act), 2000);
             return;
         }
-        new Thread(() -> {
+        Work.io(() -> {
             Comments.CallInfo in = null;
             try {
                 in = Comments.callIncoming();
@@ -63,6 +63,6 @@ public final class CallWatch {
                 }
                 MAIN.postDelayed(() -> tick(act), 2000);
             });
-        }, "call-watch").start();
+        }, "call-watch");
     }
 }

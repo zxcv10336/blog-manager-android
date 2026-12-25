@@ -25,6 +25,8 @@ public class GlassNavBar extends LinearLayout {
     private final RectF lensBox = new RectF();
     private final Path clip = new Path();
 
+    private boolean flat;
+    private final android.graphics.Paint flatPen = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
     private android.view.View selected;
     private float lensLeft, lensWidth;
     private android.animation.ValueAnimator anim;
@@ -40,6 +42,12 @@ public class GlassNavBar extends LinearLayout {
         setWillNotDraw(false);
         setOrientation(HORIZONTAL);
         setClipToPadding(false);
+    }
+
+    /** 留白模式：不画玻璃条也不画镜片，选中态交给外层给的那块实心底。 */
+    public void setFlat(boolean on) {
+        flat = on;
+        invalidate();
     }
 
     public void setBackdrop(Bitmap bmp) {
@@ -58,7 +66,7 @@ public class GlassNavBar extends LinearLayout {
             return;
         }
         float d = getResources().getDisplayMetrics().density;
-        float inset = 3 * d;
+        float inset = (flat ? 8 : 3) * d;
         float[] cell = cellOf(target);
         float toLeft = cell[0] + inset;
         float toWidth = Math.max(1f, cell[1] - inset * 2);
@@ -124,6 +132,20 @@ public class GlassNavBar extends LinearLayout {
     @Override protected void onDraw(Canvas canvas) {
         box.set(0, 0, getWidth(), getHeight());
         if (box.isEmpty()) return;
+        if (flat) {
+            // 留白：dock 的底由外层背景画（bg_space_dock），这里只画一道短横，标出当前在哪一格
+            if (lensWidth > 0) {
+                float d = getResources().getDisplayMetrics().density;
+                float h = 2.5f * d;
+                float w = Math.min(lensWidth * 0.44f, 22f * d);
+                float cx = lensLeft + lensWidth / 2f;
+                float by = getHeight() - 11f * d;
+                flatPen.setColor(io.github.zxcv10336.blogadmin.Skin.attr(getContext(), R.attr.cInk));
+                canvas.drawRoundRect(cx - w / 2f, by - h, cx + w / 2f, by, h, h, flatPen);
+            }
+            super.onDraw(canvas);
+            return;
+        }
         bar.setBounds(0, 0, getWidth(), getHeight());
         bar.draw(canvas);
 

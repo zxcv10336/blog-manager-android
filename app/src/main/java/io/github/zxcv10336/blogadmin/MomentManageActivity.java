@@ -141,10 +141,10 @@ public class MomentManageActivity extends BaseActivity {
     }
 
     private void loadManual() {
-        new Thread(() -> {
+        Work.io(() -> {
             final List<Recommend.Item> got = Recommend.manualItems(getApplicationContext());
             U.ui(() -> manual = got);
-        }, "moment-manage-rec").start();
+        }, "moment-manage-rec");
     }
 
     private void render() {
@@ -241,7 +241,7 @@ public class MomentManageActivity extends BaseActivity {
     private void pin(Comments.Moment m, boolean on) {
         final String by = Account.name() == null || Account.name().isEmpty() ? "博主" : Account.name();
         Toast.makeText(this, on ? "正在推上精选…" : "正在撤下…", Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
+        Work.io(() -> {
             Recommend.Done done = new Recommend.Done() {
                 @Override public void ok(List<Recommend.Item> items) {
                     U.ui(() -> {
@@ -260,7 +260,7 @@ public class MomentManageActivity extends BaseActivity {
             };
             if (on) Recommend.pinMoment(getApplicationContext(), m, by, done);
             else Recommend.unpin(getApplicationContext(), m.id, done);
-        }, "moment-manage-pin").start();
+        }, "moment-manage-pin");
     }
 
     private void confirmDelete(Comments.Moment m) {

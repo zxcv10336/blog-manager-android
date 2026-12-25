@@ -280,7 +280,7 @@ public class ManualActivity extends BaseActivity {
     private void styleChip(TextView t, boolean on) {
         t.setBackgroundResource(on ? R.drawable.bg_pill_brand : R.drawable.bg_glass_field);
         t.setTextColor(getColor(on ? R.color.on_brand : R.color.ink_soft));
-        t.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        t.setTypeface(t.getTypeface(), on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
     }
 
     private void render(String which) {
@@ -306,7 +306,7 @@ public class ManualActivity extends BaseActivity {
         h.setText(s.name);
         h.setTextSize(14.5f);
         h.setTextColor(getColor(R.color.ink));
-        h.setTypeface(null, android.graphics.Typeface.BOLD);
+        h.setTypeface(h.getTypeface(), android.graphics.Typeface.BOLD);
         card.addView(h);
 
         for (Item it : s.items) {
@@ -314,7 +314,7 @@ public class ManualActivity extends BaseActivity {
             head.setText("· " + it.head);
             head.setTextSize(12.5f);
             head.setTextColor(getColor(R.color.ink));
-            head.setTypeface(null, android.graphics.Typeface.BOLD);
+            head.setTypeface(head.getTypeface(), android.graphics.Typeface.BOLD);
             head.setPadding(0, dp(11), 0, 0);
             card.addView(head);
 

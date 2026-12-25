@@ -79,7 +79,7 @@ public final class Views {
         synchronized (SEEN) {
             first = SEEN.add("hit:" + key);
         }
-        new Thread(() -> {
+        Work.io(() -> {
             if (first) {
                 int n = call("hit", key);
                 int total = call("hit", "site-total");
@@ -96,7 +96,7 @@ public final class Views {
             } else {
                 post(() -> cb.fail("还没数到"));
             }
-        }, "views-hit").start();
+        }, "views-hit");
     }
 
     private static void post(Runnable r) {

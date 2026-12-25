@@ -113,10 +113,10 @@ public class PostManageActivity extends BaseActivity {
     }
 
     private void loadManual() {
-        new Thread(() -> {
+        Work.io(() -> {
             final List<Recommend.Item> got = Recommend.manualItems(getApplicationContext());
             U.ui(() -> manual = got);
-        }, "post-manage-rec").start();
+        }, "post-manage-rec");
     }
 
     private void render() {
@@ -202,7 +202,7 @@ public class PostManageActivity extends BaseActivity {
     private void pin(Post p, boolean on) {
         final String by = Account.name() == null || Account.name().isEmpty() ? "博主" : Account.name();
         Toast.makeText(this, on ? "正在上推荐…" : "正在撤下推荐…", Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
+        Work.io(() -> {
             Recommend.Done done = new Recommend.Done() {
                 @Override public void ok(List<Recommend.Item> items) {
                     U.ui(() -> {
@@ -221,17 +221,17 @@ public class PostManageActivity extends BaseActivity {
             };
             if (on) Recommend.pin(getApplicationContext(), p, by, done);
             else Recommend.unpin(getApplicationContext(), p.path, done);
-        }, "post-manage-pin").start();
+        }, "post-manage-pin");
     }
 
     private void confirmDelete(Post p) {
-        new MaterialAlertDialogBuilder(this)
+        new Dialogs(this)
                 .setTitle("删除这篇？")
                 .setMessage(p.title + "\n\n会从仓库里删掉 " + p.path + "，提交后自动重新构建。")
                 .setNegativeButton("取消", null)
                 .setPositiveButton("删除", (d, w) -> {
                     Toast.makeText(this, "正在删除…", Toast.LENGTH_SHORT).show();
-                    new Thread(() -> {
+                    Work.io(() -> {
                         try {
                             new Api(Prefs.get(this)).delete(p.path, p.sha, "删除文章：" + p.title);
                             U.ui(() -> {
@@ -241,7 +241,7 @@ public class PostManageActivity extends BaseActivity {
                         } catch (Exception e) {
                             U.ui(() -> Toast.makeText(this, "删除失败：" + e.getMessage(), Toast.LENGTH_LONG).show());
                         }
-                    }, "post-manage-del").start();
+                    }, "post-manage-del");
                 })
                 .show();
     }

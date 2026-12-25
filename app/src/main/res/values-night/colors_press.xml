@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- press 主题色板（night） -->
+<resources>
+    <color name="press_paper">#12100E</color>
+    <color name="press_surface">#1A1815</color>
+    <color name="press_surface_sunk">#201D19</color>
+    <color name="press_ink">#F2EDE3</color>
+    <color name="press_ink_soft">#B3AC9F</color>
+    <color name="press_ink_faint">#7E776B</color>
+    <color name="press_line">#302C26</color>
+    <color name="press_hairline">#26221D</color>
+    <color name="press_brand">#C0473F</color>
+    <color name="press_brand_deep">#8E2E28</color>
+    <color name="press_brand_soft">#2A1C19</color>
+    <color name="press_brand_tint">#3E2A26</color>
+    <color name="press_on_brand">#FFF6EF</color>
+    <color name="press_accent">#D76B45</color>
+    <color name="press_accent_soft">#2E1B14</color>
+    <color name="press_glass_card">#1A1815</color>
+    <color name="press_glass_card_deep">#1A1815</color>
+    <color name="press_glass_gloss">#00FFFFFF</color>
+</resources>

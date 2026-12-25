@@ -202,6 +202,13 @@ public final class Prefs {
 
     public void setFontScale(float v) { sp.edit().putFloat("font_scale", v <= 0 ? 1f : v).apply(); }
 
+    /** builtin 用包里自带的三款中文字体，system 用手机自己的。 */
+    public String fontMode() { return sp.getString("font_mode", "builtin"); }
+
+    public void setFontMode(String v) {
+        sp.edit().putString("font_mode", v == null || v.isEmpty() ? "builtin" : v).apply();
+    }
+
     /** -1 跟随系统 / 1 日间 / 2 夜间，与 AppCompatDelegate 常量一致。 */
     public int nightMode() { return sp.getInt("night_mode", -1); }
 

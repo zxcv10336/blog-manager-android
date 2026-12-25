@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.BlogAdmin" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- 默认走包里自带的中文字体：任何机型笔画一致。设置里可切回系统字体（由 Fonts 遍历覆盖）。 -->
+        <item name="android:fontFamily">@font/font_sans_sc</item>
+        <item name="fontFamily">@font/font_sans_sc</item>
         <item name="colorPrimary">@color/brand</item>
         <item name="colorOnPrimary">@color/on_brand</item>
         <item name="colorPrimaryContainer">@color/brand_soft</item>
@@ -22,7 +25,7 @@
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
         <item name="android:textColorPrimary">@color/ink</item>
         <item name="android:textColorSecondary">@color/ink_soft</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/font_sans_sc</item>
 
         <item name="cBrand">@color/brand</item>
         <item name="cBrandDeep">@color/brand_deep</item>
@@ -43,7 +46,12 @@
         <item name="cAmbientSky">@color/ambient_sky</item>
         <item name="cAmbientA">@color/ambient_a</item>
         <item name="cAmbientB">@color/ambient_b</item>
-        <item name="cAmbientC">@color/ambient_c</item>
+                <item name="cAmbientC">@color/ambient_c</item>
+        <item name="cRadiusCard">16dp</item>
+        <item name="cRadiusSheet">26dp</item>
+        <item name="cRadiusPill">999dp</item>
+        <item name="cSurfaceSunk">@color/surface_alt</item>
+        <item name="cAccent">@color/brand</item>
 
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.BlogAdmin.Dialog</item>
     </style>
@@ -169,5 +177,255 @@
         <item name="cAmbientA">@color/sunset_ambient_a</item>
         <item name="cAmbientB">@color/sunset_ambient_b</item>
         <item name="cAmbientC">@color/sunset_ambient_c</item>
+    </style>
+    <!-- 留白 · space：底层重做的一套。平色纸、无雾无玻璃无描边，卡片靠圆角和留白浮起来 -->
+    <style name="Theme.BlogAdmin.Space" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/space_brand</item>
+        <item name="colorOnPrimary">@color/space_on_brand</item>
+        <item name="colorPrimaryContainer">@color/space_brand_soft</item>
+        <item name="colorOnPrimaryContainer">@color/space_ink</item>
+        <item name="colorSecondary">@color/space_accent</item>
+        <item name="colorSurface">@color/space_surface</item>
+        <item name="colorOnSurface">@color/space_ink</item>
+        <item name="colorSurfaceVariant">@color/space_surface_sunk</item>
+        <item name="colorOnSurfaceVariant">@color/space_ink_soft</item>
+        <item name="colorOutline">@color/space_line</item>
+        <item name="colorOutlineVariant">@color/space_line</item>
+        <item name="android:colorBackground">@color/space_paper</item>
+        <item name="android:windowBackground">@drawable/bg_space_paper</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:textColorPrimary">@color/space_ink</item>
+        <item name="android:textColorSecondary">@color/space_ink_soft</item>
+
+        <item name="cBrand">@color/space_brand</item>
+        <item name="cBrandDeep">@color/space_brand_deep</item>
+        <item name="cBrandSoft">@color/space_brand_soft</item>
+        <item name="cBrandTint">@color/space_brand_tint</item>
+        <item name="cPaper">@color/space_paper</item>
+        <item name="cSurface">@color/space_surface</item>
+        <item name="cSurfaceSunk">@color/space_surface_sunk</item>
+        <item name="cAccent">@color/space_accent</item>
+        <item name="cInk">@color/space_ink</item>
+        <item name="cInkSoft">@color/space_ink_soft</item>
+        <item name="cInkFaint">@color/space_ink_faint</item>
+        <item name="cLine">@color/space_line</item>
+        <item name="cOnBrand">@color/space_on_brand</item>
+        <item name="cGlassCard">@color/space_glass_card</item>
+        <item name="cGlassCardDeep">@color/space_glass_card_deep</item>
+        <item name="cGlassGloss">@color/space_glass_gloss</item>
+        <item name="cHairline">@color/space_hairline</item>
+        <item name="cAmbientBase">@color/space_paper</item>
+        <item name="cAmbientSky">#00FFFFFF</item>
+        <item name="cAmbientA">#00FFFFFF</item>
+        <item name="cAmbientB">#00FFFFFF</item>
+        <item name="cAmbientC">#00FFFFFF</item>
+
+        <item name="cRadiusCard">24dp</item>
+        <item name="cRadiusSheet">28dp</item>
+        <item name="cRadiusPill">999dp</item>
+    </style>
+
+    <style name="Theme.BlogAdmin.Ink" parent="Theme.BlogAdmin">
+        <item name="cRadiusCard">0dp</item>
+        <item name="cRadiusSheet">0dp</item>
+        <item name="cRadiusPill">3dp</item>
+        <item name="colorPrimary">@color/ink_brand</item>
+        <item name="colorOnPrimary">@color/ink_on_brand</item>
+        <item name="colorPrimaryContainer">@color/ink_brand_soft</item>
+        <item name="colorOnPrimaryContainer">@color/ink_ink</item>
+        <item name="colorSecondary">@color/ink_accent</item>
+        <item name="colorSurface">@color/ink_surface</item>
+        <item name="colorOnSurface">@color/ink_ink</item>
+        <item name="colorSurfaceVariant">@color/ink_surface_sunk</item>
+        <item name="colorOnSurfaceVariant">@color/ink_ink_soft</item>
+        <item name="colorOutline">@color/ink_line</item>
+        <item name="colorOutlineVariant">@color/ink_line</item>
+        <item name="android:colorBackground">@color/ink_paper</item>
+        <item name="android:windowBackground">@drawable/bg_skin_paper</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:textColorPrimary">@color/ink_ink</item>
+        <item name="android:textColorSecondary">@color/ink_ink_soft</item>
+
+        <item name="cBrand">@color/ink_brand</item>
+        <item name="cBrandDeep">@color/ink_brand_deep</item>
+        <item name="cBrandSoft">@color/ink_brand_soft</item>
+        <item name="cBrandTint">@color/ink_brand_tint</item>
+        <item name="cPaper">@color/ink_paper</item>
+        <item name="cSurface">@color/ink_surface</item>
+        <item name="cSurfaceSunk">@color/ink_surface_sunk</item>
+        <item name="cAccent">@color/ink_accent</item>
+        <item name="cInk">@color/ink_ink</item>
+        <item name="cInkSoft">@color/ink_ink_soft</item>
+        <item name="cInkFaint">@color/ink_ink_faint</item>
+        <item name="cLine">@color/ink_line</item>
+        <item name="cOnBrand">@color/ink_on_brand</item>
+        <item name="cGlassCard">@color/ink_glass_card</item>
+        <item name="cGlassCardDeep">@color/ink_glass_card_deep</item>
+        <item name="cGlassGloss">@color/ink_glass_gloss</item>
+        <item name="cHairline">@color/ink_hairline</item>
+        <item name="cAmbientBase">@color/ink_paper</item>
+        <item name="cAmbientSky">#00FFFFFF</item>
+        <item name="cAmbientA">#00FFFFFF</item>
+        <item name="cAmbientB">#00FFFFFF</item>
+        <item name="cAmbientC">#00FFFFFF</item>
+
+    
+    </style>
+
+    <style name="Theme.BlogAdmin.Press" parent="Theme.BlogAdmin">
+        <item name="android:fontFamily">@font/font_serif_sc</item>
+        <item name="fontFamily">@font/font_serif_sc</item>
+        <item name="colorPrimary">@color/press_brand</item>
+        <item name="colorOnPrimary">@color/press_on_brand</item>
+        <item name="colorPrimaryContainer">@color/press_brand_soft</item>
+        <item name="colorOnPrimaryContainer">@color/press_ink</item>
+        <item name="colorSecondary">@color/press_accent</item>
+        <item name="colorSurface">@color/press_surface</item>
+        <item name="colorOnSurface">@color/press_ink</item>
+        <item name="colorSurfaceVariant">@color/press_surface_sunk</item>
+        <item name="colorOnSurfaceVariant">@color/press_ink_soft</item>
+        <item name="colorOutline">@color/press_line</item>
+        <item name="colorOutlineVariant">@color/press_line</item>
+        <item name="android:colorBackground">@color/press_paper</item>
+        <item name="android:windowBackground">@drawable/bg_skin_paper</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:textColorPrimary">@color/press_ink</item>
+        <item name="android:textColorSecondary">@color/press_ink_soft</item>
+
+        <item name="cBrand">@color/press_brand</item>
+        <item name="cBrandDeep">@color/press_brand_deep</item>
+        <item name="cBrandSoft">@color/press_brand_soft</item>
+        <item name="cBrandTint">@color/press_brand_tint</item>
+        <item name="cPaper">@color/press_paper</item>
+        <item name="cSurface">@color/press_surface</item>
+        <item name="cSurfaceSunk">@color/press_surface_sunk</item>
+        <item name="cAccent">@color/press_accent</item>
+        <item name="cInk">@color/press_ink</item>
+        <item name="cInkSoft">@color/press_ink_soft</item>
+        <item name="cInkFaint">@color/press_ink_faint</item>
+        <item name="cLine">@color/press_line</item>
+        <item name="cOnBrand">@color/press_on_brand</item>
+        <item name="cGlassCard">@color/press_glass_card</item>
+        <item name="cGlassCardDeep">@color/press_glass_card_deep</item>
+        <item name="cGlassGloss">@color/press_glass_gloss</item>
+        <item name="cHairline">@color/press_hairline</item>
+        <item name="cAmbientBase">@color/press_paper</item>
+        <item name="cAmbientSky">#00FFFFFF</item>
+        <item name="cAmbientA">#00FFFFFF</item>
+        <item name="cAmbientB">#00FFFFFF</item>
+        <item name="cAmbientC">#00FFFFFF</item>
+
+        <item name="cRadiusCard">2dp</item>
+        <item name="cRadiusSheet">2dp</item>
+        <item name="cRadiusPill">0dp</item>
+    </style>
+
+    <style name="Theme.BlogAdmin.Mono" parent="Theme.BlogAdmin">
+        <item name="android:fontFamily">@font/font_mono_sc</item>
+        <item name="fontFamily">@font/font_mono_sc</item>
+        <item name="colorPrimary">@color/mono_brand</item>
+        <item name="colorOnPrimary">@color/mono_on_brand</item>
+        <item name="colorPrimaryContainer">@color/mono_brand_soft</item>
+        <item name="colorOnPrimaryContainer">@color/mono_ink</item>
+        <item name="colorSecondary">@color/mono_accent</item>
+        <item name="colorSurface">@color/mono_surface</item>
+        <item name="colorOnSurface">@color/mono_ink</item>
+        <item name="colorSurfaceVariant">@color/mono_surface_sunk</item>
+        <item name="colorOnSurfaceVariant">@color/mono_ink_soft</item>
+        <item name="colorOutline">@color/mono_line</item>
+        <item name="colorOutlineVariant">@color/mono_line</item>
+        <item name="android:colorBackground">@color/mono_paper</item>
+        <item name="android:windowBackground">@drawable/bg_skin_paper</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:textColorPrimary">@color/mono_ink</item>
+        <item name="android:textColorSecondary">@color/mono_ink_soft</item>
+
+        <item name="cBrand">@color/mono_brand</item>
+        <item name="cBrandDeep">@color/mono_brand_deep</item>
+        <item name="cBrandSoft">@color/mono_brand_soft</item>
+        <item name="cBrandTint">@color/mono_brand_tint</item>
+        <item name="cPaper">@color/mono_paper</item>
+        <item name="cSurface">@color/mono_surface</item>
+        <item name="cSurfaceSunk">@color/mono_surface_sunk</item>
+        <item name="cAccent">@color/mono_accent</item>
+        <item name="cInk">@color/mono_ink</item>
+        <item name="cInkSoft">@color/mono_ink_soft</item>
+        <item name="cInkFaint">@color/mono_ink_faint</item>
+        <item name="cLine">@color/mono_line</item>
+        <item name="cOnBrand">@color/mono_on_brand</item>
+        <item name="cGlassCard">@color/mono_glass_card</item>
+        <item name="cGlassCardDeep">@color/mono_glass_card_deep</item>
+        <item name="cGlassGloss">@color/mono_glass_gloss</item>
+        <item name="cHairline">@color/mono_hairline</item>
+        <item name="cAmbientBase">@color/mono_paper</item>
+        <item name="cAmbientSky">#00FFFFFF</item>
+        <item name="cAmbientA">#00FFFFFF</item>
+        <item name="cAmbientB">#00FFFFFF</item>
+        <item name="cAmbientC">#00FFFFFF</item>
+
+        <item name="cRadiusCard">0dp</item>
+        <item name="cRadiusSheet">0dp</item>
+        <item name="cRadiusPill">0dp</item>
+    </style>
+
+    <style name="Theme.BlogAdmin.Candy" parent="Theme.BlogAdmin">
+        <item name="cRadiusCard">22dp</item>
+        <item name="cRadiusSheet">26dp</item>
+        <item name="cRadiusPill">999dp</item>
+        <item name="colorPrimary">@color/candy_brand</item>
+        <item name="colorOnPrimary">@color/candy_on_brand</item>
+        <item name="colorPrimaryContainer">@color/candy_brand_soft</item>
+        <item name="colorOnPrimaryContainer">@color/candy_ink</item>
+        <item name="colorSecondary">@color/candy_accent</item>
+        <item name="colorSurface">@color/candy_surface</item>
+        <item name="colorOnSurface">@color/candy_ink</item>
+        <item name="colorSurfaceVariant">@color/candy_surface_sunk</item>
+        <item name="colorOnSurfaceVariant">@color/candy_ink_soft</item>
+        <item name="colorOutline">@color/candy_line</item>
+        <item name="colorOutlineVariant">@color/candy_line</item>
+        <item name="android:colorBackground">@color/candy_paper</item>
+        <item name="android:windowBackground">@drawable/bg_skin_paper</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:textColorPrimary">@color/candy_ink</item>
+        <item name="android:textColorSecondary">@color/candy_ink_soft</item>
+
+        <item name="cBrand">@color/candy_brand</item>
+        <item name="cBrandDeep">@color/candy_brand_deep</item>
+        <item name="cBrandSoft">@color/candy_brand_soft</item>
+        <item name="cBrandTint">@color/candy_brand_tint</item>
+        <item name="cPaper">@color/candy_paper</item>
+        <item name="cSurface">@color/candy_surface</item>
+        <item name="cSurfaceSunk">@color/candy_surface_sunk</item>
+        <item name="cAccent">@color/candy_accent</item>
+        <item name="cInk">@color/candy_ink</item>
+        <item name="cInkSoft">@color/candy_ink_soft</item>
+        <item name="cInkFaint">@color/candy_ink_faint</item>
+        <item name="cLine">@color/candy_line</item>
+        <item name="cOnBrand">@color/candy_on_brand</item>
+        <item name="cGlassCard">@color/candy_glass_card</item>
+        <item name="cGlassCardDeep">@color/candy_glass_card_deep</item>
+        <item name="cGlassGloss">@color/candy_glass_gloss</item>
+        <item name="cHairline">@color/candy_hairline</item>
+        <item name="cAmbientBase">@color/candy_paper</item>
+        <item name="cAmbientSky">#00FFFFFF</item>
+        <item name="cAmbientA">#00FFFFFF</item>
+        <item name="cAmbientB">#00FFFFFF</item>
+        <item name="cAmbientC">#00FFFFFF</item>
+
     </style>
 </resources>

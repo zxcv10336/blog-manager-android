@@ -1,5 +1,8 @@
 package io.github.zxcv10336.blogadmin.ui;
 
+
+import io.github.zxcv10336.blogadmin.Work;
+import io.github.zxcv10336.blogadmin.Dialogs;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -95,6 +98,9 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
         if (refreshing) return;
         refreshing = true;
         DIRTY = false;
+        // 缓存先出：上次拉到的列表直接铺上去，首屏不用对着骨架屏等网络。
+        // 网络回来后再整体替换，用户看到的是"立刻有内容，然后悄悄变新"。
+        primeFromCache();
         if (show || all == null || all.isEmpty()) swipe.setRefreshing(true);
         showSkeleton();
         swipe.postDelayed(refreshGuard, 12_000L);
@@ -234,7 +240,7 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
                     openMoment(item);
                     return;
                 }
-                new MaterialAlertDialogBuilder(requireContext())
+                new Dialogs(requireContext())
                         .setTitle("推荐里的说说")
                         .setItems(new String[]{"取消推荐"}, (d, w) -> unpinMoment(item))
                         .show();
@@ -386,6 +392,26 @@ public class PostsFragment extends Fragment implements MainActivity.Refreshable 
                 siteFallback(msg);
             }
         });
+    }
+
+    /**
+     * 用上次落盘的列表先把界面填上（只在列表还是空的时候做一次）。
+     * 解析几十篇文章的 JSON 大约几十毫秒，比重走一遍网络快一个数量级。
+     */
+    private void primeFromCache() {
+        if (all != null && !all.isEmpty()) return;
+        if (!isAdded()) return;
+        try {
+            LinkedHashMap<String, String> b = new LinkedHashMap<>();
+            java.util.List<Post> cached = RepoLoader.loadCache(requireContext(), b);
+            if (cached == null || cached.isEmpty()) return;
+            all = cached;
+            books.clear();
+            books.putAll(b);
+            applyFilter(search == null || search.getText() == null ? "" : search.getText().toString());
+        } catch (Throwable t) {
+            io.github.zxcv10336.blogadmin.Soft.w("posts.cache", t);
+        }
     }
 
     /** 拉一次浏览量，回填到各篇文章上，列表里就能看到「N 阅读」。 */
@@ -652,7 +678,7 @@ private void updateStats(List<?> shown) {
         menu.add("复制链接");
         if (manage) menu.add("删除文章");
         String[] items = menu.toArray(new String[0]);
-        new MaterialAlertDialogBuilder(requireContext())
+        new Dialogs(requireContext())
                 .setTitle(post.title)
                 .setItems(items, (d, which) -> {
                     String pick = items[which];
@@ -680,7 +706,7 @@ private void updateStats(List<?> shown) {
         if (manualLoading) return;
         manualLoading = true;
         if (manual == null) manual = new ArrayList<>();
-        new Thread(() -> {
+        Work.io(() -> {
             final List<Recommend.Item> got =
                     Recommend.manualItems(requireContext().getApplicationContext());
             U.ui(() -> {
@@ -693,7 +719,7 @@ private void updateStats(List<?> shown) {
                     applyFilter(search.getText() == null ? "" : search.getText().toString());
                 }
             });
-        }, "rec-manual").start();
+        }, "rec-manual");
     }
 
     /** 博主、编辑长按文章：上推荐 / 撤推荐，写进仓库的 recommend.json，读者端一分钟内能刷到。 */
@@ -701,7 +727,7 @@ private void updateStats(List<?> shown) {
         if (!Account.canModerate() || Prefs.get(requireContext()).readerMode()) return;
         final String by = Account.name() == null ? "博主" : Account.name();
         U.toast(getContext(), pin ? "正在上推荐…" : "正在撤下推荐…");
-        new Thread(() -> {
+        Work.io(() -> {
             Recommend.Done done = new Recommend.Done() {
                 @Override public void ok(List<Recommend.Item> items) {
                     U.ui(() -> {
@@ -719,7 +745,7 @@ private void updateStats(List<?> shown) {
             android.content.Context app = requireContext().getApplicationContext();
             if (pin) Recommend.pin(app, post, by, done);
             else Recommend.unpin(app, post.path, done);
-        }, "rec-write").start();
+        }, "rec-write");
     }
 
     private static java.util.Set<String> keysOf(List<Recommend.Item> items) {
@@ -778,7 +804,7 @@ private void updateStats(List<?> shown) {
     /** 把一条说说从推荐里撤掉。 */
     private void unpinMoment(Recommend.Item item) {
         U.toast(getContext(), "正在撤下…");
-        new Thread(() -> {
+        Work.io(() -> {
             Recommend.Done done = new Recommend.Done() {
                 @Override public void ok(List<Recommend.Item> items) {
                     U.ui(() -> {
@@ -794,11 +820,11 @@ private void updateStats(List<?> shown) {
                 }
             };
             Recommend.unpin(requireContext().getApplicationContext(), item.id, done);
-        }, "rec-write").start();
+        }, "rec-write");
     }
 
     private void confirmDelete(Post post) {
-        new MaterialAlertDialogBuilder(requireContext())
+        new Dialogs(requireContext())
                 .setTitle("删除这篇？")
                 .setMessage(post.title + "\n\n会从仓库里删掉 " + post.path + "，提交后自动重新构建。")
                 .setNegativeButton("取消", null)
@@ -808,7 +834,7 @@ private void updateStats(List<?> shown) {
 
     private void delete(Post post) {
         U.toast(getContext(), "正在删除…");
-        new Thread(() -> {
+        Work.io(() -> {
             try {
                 new Api(Prefs.get(requireContext())).delete(post.path, post.sha, "删除文章：" + post.title);
                 U.ui(() -> {
@@ -818,6 +844,6 @@ private void updateStats(List<?> shown) {
             } catch (Exception e) {
                 U.toast(getContext(), "删除失败：" + e.getMessage());
             }
-        }).start();
+        });
     }
 }

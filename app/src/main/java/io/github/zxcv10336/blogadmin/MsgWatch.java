@@ -99,7 +99,7 @@ public final class MsgWatch {
     private static void poll() {
         if (busy || !Account.loggedIn() || !Comments.configured()) return;
         busy = true;
-        new Thread(() -> {
+        Work.io(() -> {
             // 通知不在这里拉：Notify 那条线每 25 秒拉一次，拉完 publishNotices 给过来
             List<Comments.Notice> notices = null;
             int nu = 0;
@@ -132,6 +132,6 @@ public final class MsgWatch {
                 if (fn != null || fc != null) lastSyncAt = System.currentTimeMillis();
                 for (OnData l : LISTENERS) l.onData(fn, fnu, fc, fcu);
             });
-        }, "msg-watch").start();
+        }, "msg-watch");
     }
 }

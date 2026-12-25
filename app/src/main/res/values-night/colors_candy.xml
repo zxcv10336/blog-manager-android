@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- candy 主题色板（night） -->
+<resources>
+    <color name="candy_paper">#0E0A18</color>
+    <color name="candy_surface">#171226</color>
+    <color name="candy_surface_sunk">#120D1E</color>
+    <color name="candy_ink">#F3EEFF</color>
+    <color name="candy_ink_soft">#A79BC4</color>
+    <color name="candy_ink_faint">#6F6488</color>
+    <color name="candy_line">#272040</color>
+    <color name="candy_hairline">#1E1930</color>
+    <color name="candy_brand">#8A5CFF</color>
+    <color name="candy_brand_deep">#6D3BF5</color>
+    <color name="candy_brand_soft">#211A38</color>
+    <color name="candy_brand_tint">#3A2E5C</color>
+    <color name="candy_on_brand">#FFFFFF</color>
+    <color name="candy_accent">#FF7FBA</color>
+    <color name="candy_accent_soft">#2E162A</color>
+    <color name="candy_glass_card">#171226</color>
+    <color name="candy_glass_card_deep">#171226</color>
+    <color name="candy_glass_gloss">#00FFFFFF</color>
+</resources>

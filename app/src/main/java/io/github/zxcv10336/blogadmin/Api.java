@@ -25,6 +25,7 @@ public final class Api {
     private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
 
     private final OkHttpClient http;
+    private final android.content.Context ctx;
 
     private final String base;
     private final String token;
@@ -33,6 +34,7 @@ public final class Api {
     private final String branch;
 
     public Api(Prefs p) {
+        this.ctx = p.context();
         this.http = Net.client(p.context());
         this.base = p.api();
         this.token = p.token();
@@ -75,11 +77,25 @@ public final class Api {
                 .header("X-GitHub-Api-Version", "2022-11-28")
                 .header("User-Agent", "Yunshangyi-BlogAdmin")
                 .method(method, rb);
-        Response resp;
+        // 断网时不必等到 12 秒连接超时，直接告诉用户
+        if (!Net.online(ctx)) throw new ApiException(-1, "当前没有网络连接，请先联网再试");
+
+        Response resp = null;
         try {
             resp = http.newCall(b.build()).execute();
         } catch (IOException e) {
-            throw new ApiException(0, "网络连接失败：" + e.getMessage());
+            // GET 幂等，被打断就再试一次；POST/PUT/DELETE 绝不重试，免得重复提交
+            if ("GET".equals(method)) {
+                try {
+                    resp = http.newCall(b.build()).execute();
+                } catch (IOException e2) {
+                    Soft.w("api " + method + " " + path, e2);
+                    throw new ApiException(0, friendly(e2));
+                }
+            } else {
+                Soft.w("api " + method + " " + path, e);
+                throw new ApiException(0, friendly(e));
+            }
         }
         String text = "";
         try {
@@ -94,6 +110,7 @@ public final class Api {
                 if (err.has("message")) msg = err.optString("message");
             } catch (Exception ignored) {
             }
+            Soft.note("api " + method + " " + path, "HTTP " + code + " " + msg);
             throw new ApiException(code, msg);
         }
         if (text == null || text.trim().isEmpty()) {
@@ -110,6 +127,19 @@ public final class Api {
         } catch (Exception e) {
             return new JSONObject();
         }
+    }
+
+    /** 把各种 IOException 归成一句人话，别把 SSLHandshakeException 这种原样甩给用户。 */
+    private static String friendly(IOException e) {
+        if (e == null) return "网络连接失败";
+        String n = e.getClass().getSimpleName();
+        String m = e.getMessage() == null ? "" : e.getMessage();
+        if (e instanceof java.net.SocketTimeoutException) return "连接超时，网络可能有点慢，稍后再试";
+        if (e instanceof java.net.UnknownHostException) return "解析不到服务器地址，检查一下网络或代理设置";
+        if (e instanceof javax.net.ssl.SSLException || n.contains("SSL")) return "安全连接建立失败，检查代理或系统时间";
+        if (m.contains("timeout") || m.contains("timed out")) return "连接超时，网络可能有点慢，稍后再试";
+        if (m.contains("Failed to connect") || m.contains("Connection refused")) return "连不上服务器，稍后再试";
+        return "网络连接失败：" + (m.isEmpty() ? n : m);
     }
 
     public JSONObject me() throws Exception {
