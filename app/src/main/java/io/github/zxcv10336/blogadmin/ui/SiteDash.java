@@ -1,6 +1,7 @@
 package io.github.zxcv10336.blogadmin.ui;
 
 
+import io.github.zxcv10336.blogadmin.BuildConfig;
 import io.github.zxcv10336.blogadmin.Work;
 import android.app.Activity;
 import android.content.Intent;
@@ -892,13 +893,37 @@ public class SiteDash {
         return String.format(java.util.Locale.CHINA, "%.1f", v);
     }
 
+    /**
+     * 控制台地址不写死：环境 ID 就在后端域名里（blog-comments-xxxx-1302066905.ap-shanghai.app.tcloudbase.com
+     * 的第一段去掉末尾的 "-<APPID>"）。没配后端、或者后端不是 CloudBase，就别给这个入口。
+     */
     private void openConsole() {
+        String envId = consoleEnvId();
+        if (envId.isEmpty()) {
+            Toast.makeText(ctx, "当前后端不是腾讯云 CloudBase，没有可打开的控制台", Toast.LENGTH_SHORT).show();
+            return;
+        }
         try {
             ctx.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                    "https://tcb.cloud.tencent.com/dev?envId=blog-comments-d2gksh59ma1ca2251#/env/package-usage/basic")));
+                    "https://tcb.cloud.tencent.com/dev?envId=" + envId + "#/env/package-usage/basic")));
         } catch (Exception e) {
             Toast.makeText(ctx, "没找到浏览器", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private static String consoleEnvId() {
+        String api = BuildConfig.COMMENTS_API == null ? "" : BuildConfig.COMMENTS_API.trim();
+        if (api.isEmpty()) return "";
+        String host;
+        try {
+            host = android.net.Uri.parse(api).getHost();
+        } catch (Exception e) {
+            return "";
+        }
+        if (host == null || !host.endsWith(".app.tcloudbase.com")) return "";
+        String first = host.substring(0, host.indexOf('.'));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*?)-\\d+$").matcher(first);
+        return m.matches() ? m.group(1) : first;
     }
 
     /** 续费之后到期日变了，自己改一下，卡片和天数就跟着走。 */
