@@ -488,8 +488,11 @@ public final class Comments {
                 case "momcomment": return who + " 评论了你的说说";
                 case "momreply": return who + " 回复了你的说说评论";
                 case "like": return who + " 赞了你的说说";
+                case "fav": return who + " 收藏了你的说说";
+                case "forward": return who + " 转发了你的说说";
                 case "follow": return who + " 关注了你";
-                case "review": return "published".equals(status) ? "投稿已通过审核" : "投稿未通过审核";
+                case "review": return "published".equals(status) ? "投稿已通过审核" : "投稿被退回了";
+                case "submit": return who + " 投稿给你";
                 default: return who + " 有新消息";
             }
         }
@@ -741,6 +744,8 @@ public final class Comments {
         int unread = data == null ? 0 : data.optInt("unread", 0);
         lastNoticeUnread = unread;
         saveNotices(out, unread);
+        // 历史视图另存一份：已读的也要留着，通知页翻旧账靠它
+        if (all) saveNoticesAll(out, unread);
         return out;
     }
 
@@ -754,8 +759,17 @@ public final class Comments {
     }
 
     public static Snap<Notice> cachedNotices() {
+        return readNotices("notices", true);
+    }
+
+    /** 通知页铺底用：连已读的一起铺，历史不会因为「看过了」就消失。 */
+    public static Snap<Notice> cachedNoticesAll() {
+        return readNotices("notices_all", false);
+    }
+
+    private static Snap<Notice> readNotices(String key, boolean onlyUnread) {
         Snap<Notice> snap = new Snap<>();
-        String raw = Cache.get("notices");
+        String raw = Cache.get(key);
         if (raw.isEmpty()) return snap;
         try {
             JSONObject j = new JSONObject(raw);
@@ -778,16 +792,54 @@ public final class Comments {
                 n.excerpt = o.optString("e", "");
                 n.createdAt = o.optLong("t2", 0L);
                 n.read = o.optBoolean("r", false);
+                if (n.id.isEmpty()) continue;
+                if (onlyUnread && n.read) continue;
                 snap.items.add(n);
             }
+            if (onlyUnread) {
+                // 旧版本可能把已读的一起存过：这里再按本地已读集合过一遍
+                java.util.Set<String> gone = readGone();
+                snap.items.removeIf(x -> gone.contains(x.id));
+            } else {
+                // 历史视图：本地记过的已读也算已读，数量对得上
+                java.util.Set<String> gone = readGone();
+                for (Notice x : snap.items) if (gone.contains(x.id)) x.read = true;
+            }
+            if (snap.unread > snap.items.size()) snap.unread = snap.items.size();
         } catch (Exception ignored) {
         }
         return snap;
     }
 
+    /** 本地记下的「点过哪些通知」；拿不到就当空集，不让它打断流程。 */
+    private static java.util.Set<String> readGone() {
+        try {
+            return Prefs.get(App.ctx()).readNotices();
+        } catch (Throwable t) {
+            return new java.util.HashSet<>();
+        }
+    }
+
+    /**
+     * 存通知快照。只存「还没点开的」：服务端标了已读的、本地记过点过的都剔掉。
+     *
+     * 快照是给界面开场铺底用的，如果连已读的一起存，冷启动先把已读的铺出来、
+     * 网络回来之前就一直挂着，看起来就是「看过的通知不消失」。未读数同理，按剔完的算。
+     */
     public static void saveNotices(List<Notice> items, int unread) {
+        List<Notice> kept = new ArrayList<>();
+        java.util.Set<String> gone = readGone();
+        if (items != null) {
+            for (Notice n : items) {
+                if (n == null || n.id.isEmpty()) continue;
+                if (n.read || gone.contains(n.id)) continue;
+                kept.add(n);
+            }
+        }
+        int unreadNow = Math.min(unread, kept.size());
+        if (kept.isEmpty() && unreadNow > 0) unreadNow = 0;
         JSONArray arr = new JSONArray();
-        for (Notice n : items) {
+        for (Notice n : kept) {
             JSONObject o = new JSONObject();
             try {
                 o.put("id", n.id).put("k", n.kind).put("p", n.page).put("c", n.commentId)
@@ -800,10 +852,38 @@ public final class Comments {
         }
         JSONObject j = new JSONObject();
         try {
-            j.put("u", unread).put("t", System.currentTimeMillis()).put("i", arr);
+            j.put("u", unreadNow).put("t", System.currentTimeMillis()).put("i", arr);
         } catch (Exception ignored) {
         }
         Cache.put("notices", j.toString());
+    }
+
+    /**
+     * 历史快照（含已读）。序列化结构和「只存未读」那份一样，只是不过滤：
+     * 通知页要能翻到上周谁点过赞、哪条投稿过了审。
+     */
+    public static void saveNoticesAll(List<Notice> items, int unread) {
+        JSONArray arr = new JSONArray();
+        if (items != null) {
+            for (Notice n : items) {
+                if (n == null || n.id.isEmpty()) continue;
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("id", n.id).put("k", n.kind).put("p", n.page).put("c", n.commentId)
+                            .put("m", n.mid).put("s", n.submissionId).put("st", n.status)
+                            .put("fn", n.fromName).put("fu", n.fromUid).put("e", n.excerpt)
+                            .put("t2", n.createdAt).put("r", n.read);
+                } catch (Exception ignored) {
+                }
+                arr.put(o);
+            }
+        }
+        JSONObject j = new JSONObject();
+        try {
+            j.put("u", unread).put("t", System.currentTimeMillis()).put("i", arr);
+        } catch (Exception ignored) {
+        }
+        Cache.put("notices_all", j.toString());
     }
 
     public static Snap<DmConv> cachedConvs() {
@@ -906,12 +986,364 @@ public final class Comments {
         public long fileSize = 0L;
         public double lat = 0, lng = 0;
         public String place = "";
+        /** 引用卡片：kind = ref 时有效，k 是 post / moment */
+        public String refKind = "";
+        public String refId = "";
+        public String refTitle = "";
+        public String refSummary = "";
+        public String refCover = "";
+        public String refUrl = "";
+        public String refAuthor = "";
+        public long refAt = 0L;
+        /** 随引用一起写的那句话 */
+        public String refText = "";
         /** 刚发出去、还没从服务器取回来的本地 data URL，用来立刻显示图片 */
         public String local = "";
         /** 已经画在列表里、还在往服务器送 */
         public boolean pending;
         /** 送失败了，气泡旁边标一句 */
         public boolean failed;
+        /** 群消息带上发送者，群里要按人分气泡 */
+        public String fromUid = "";
+        public String fromName = "";
+        /** 群系统消息（谁进群、谁改名）居中显示 */
+        public boolean sys;
+    }
+
+    // ---------------- 群组：多人会话 ----------------
+    public static class Group {
+        public String gid = "";
+        public String name = "";
+        public String avatar = "";
+        public String ownerUid = "";
+        public String last = "";
+        public String lastFrom = "";
+        public String lastKind = "text";
+        public int memberCount = 0;
+        public int unread = 0;
+        public boolean isOwner = false;
+        public long at = 0L;
+    }
+
+    public static class GroupMember {
+        public String uid = "";
+        public String name = "";
+        public String avatar = "";
+        public String role = "user";
+        public boolean owner = false;
+    }
+
+    public static class GroupInfo {
+        public Group group = new Group();
+        public final List<GroupMember> members = new ArrayList<>();
+    }
+
+    public interface GroupListCb {
+        void ok(List<Group> groups, int unread);
+        void fail(String message);
+    }
+
+    public interface GroupInfoCb {
+        void ok(GroupInfo info);
+        void fail(String message);
+    }
+
+    public interface GroupThreadCb {
+        void ok(GroupInfo info, List<DmMsg> items);
+        void fail(String message);
+    }
+
+    public interface GidCb {
+        void ok(String gid);
+        void fail(String message);
+    }
+
+    private static Group parseGroup(JSONObject o) {
+        Group g = new Group();
+        if (o == null) return g;
+        g.gid = o.optString("gid", "");
+        g.name = o.optString("name", "");
+        g.avatar = o.optString("avatar", "");
+        g.ownerUid = o.optString("ownerUid", "");
+        g.last = o.optString("last", "");
+        g.lastFrom = o.optString("lastFrom", "");
+        g.lastKind = o.optString("lastKind", "text");
+        g.memberCount = o.optInt("memberCount", 0);
+        g.unread = o.optInt("unread", 0);
+        g.isOwner = o.optBoolean("isOwner", false);
+        g.at = o.optLong("at", 0L);
+        return g;
+    }
+
+    private static GroupInfo parseGroupInfo(JSONObject o) {
+        GroupInfo info = new GroupInfo();
+        if (o == null) return info;
+        info.group = parseGroup(o);
+        if (info.group.gid.isEmpty()) info.group.gid = o.optString("gid", "");
+        JSONArray arr = o.optJSONArray("members");
+        if (arr != null) {
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject m = arr.optJSONObject(i);
+                if (m == null) continue;
+                GroupMember gm = new GroupMember();
+                gm.uid = m.optString("uid", "");
+                gm.name = m.optString("name", "");
+                gm.avatar = m.optString("avatar", "");
+                gm.role = m.optString("role", "user");
+                gm.owner = m.optBoolean("owner", false);
+                info.members.add(gm);
+            }
+        }
+        return info;
+    }
+
+    /** 我加入的群，按最后一条消息时间倒序。 */
+    public static void groupList(GroupListCb cb) {
+        final String auth = Account.token();
+        if (auth.isEmpty()) {
+            MAIN.post(() -> cb.fail("未登录"));
+            return;
+        }
+        new Thread(() -> {
+            try {
+                JSONObject res = call(new JSONObject().put("action", "grouplist").put("token", auth));
+                JSONObject data = res.optJSONObject("data");
+                JSONArray arr = data == null ? null : data.optJSONArray("items");
+                final List<Group> out = new ArrayList<>();
+                if (arr != null) {
+                    for (int i = 0; i < arr.length(); i++) out.add(parseGroup(arr.optJSONObject(i)));
+                }
+                final int unread = data == null ? 0 : data.optInt("unread", 0);
+                MAIN.post(() -> cb.ok(out, unread));
+            } catch (Exception e) {
+                MAIN.post(() -> cb.fail(msg(e)));
+            }
+        }, "group-list").start();
+    }
+
+    /**
+     * 同步版群列表：只给后台轮询线程用，返回 {未读总数, 群个数}。
+     * 消息页那张群卡要跟着别人发来的群消息实时跳数字，不能等用户切页签才刷。
+     */
+    public static int[] groupListSync() throws Exception {
+        String auth = Account.token();
+        if (auth.isEmpty()) throw new Exception("未登录");
+        JSONObject res = call(new JSONObject().put("action", "grouplist").put("token", auth));
+        JSONObject data = res.optJSONObject("data");
+        JSONArray arr = data == null ? null : data.optJSONArray("items");
+        int unread = data == null ? 0 : data.optInt("unread", 0);
+        int count = arr == null ? 0 : arr.length();
+        return new int[]{unread, count};
+    }
+
+    /** 建群：自己 + uids。 */
+    public static void groupCreate(String name, List<String> uids, GidCb cb) {
+        final String auth = Account.token();
+        if (auth.isEmpty()) {
+            MAIN.post(() -> cb.fail("未登录"));
+            return;
+        }
+        new Thread(() -> {
+            try {
+                JSONArray arr = new JSONArray();
+                if (uids != null) for (String u : uids) arr.put(u);
+                JSONObject res = call(new JSONObject()
+                        .put("action", "groupcreate").put("token", auth)
+                        .put("name", name).put("uids", arr));
+                JSONObject data = res.optJSONObject("data");
+                final String gid = data == null ? "" : data.optString("gid", "");
+                if (gid.isEmpty()) throw new Exception("建群失败");
+                MAIN.post(() -> cb.ok(gid));
+            } catch (Exception e) {
+                MAIN.post(() -> cb.fail(msg(e)));
+            }
+        }, "group-create").start();
+    }
+
+    /** 群消息 + 群信息，顺带把已读位置推到最新。 */
+    public static void groupThread(String gid, GroupThreadCb cb) {
+        final String auth = Account.token();
+        if (auth.isEmpty()) {
+            MAIN.post(() -> cb.fail("未登录"));
+            return;
+        }
+        new Thread(() -> {
+            try {
+                JSONObject res = call(new JSONObject()
+                        .put("action", "groupthread").put("token", auth).put("gid", gid));
+                JSONObject data = res.optJSONObject("data");
+                final GroupInfo info = parseGroupInfo(data == null ? null : data.optJSONObject("group"));
+                JSONArray arr = data == null ? null : data.optJSONArray("items");
+                final List<DmMsg> out = new ArrayList<>();
+                if (arr != null) {
+                    for (int i = 0; i < arr.length(); i++) {
+                        JSONObject o = arr.optJSONObject(i);
+                        if (o == null) continue;
+                        DmMsg m = new DmMsg();
+                        m.id = o.optString("id", "");
+                        m.content = o.optString("content", "");
+                        m.createdAt = o.optLong("createdAt", 0L);
+                        m.mine = o.optBoolean("mine", false);
+                        m.kind = o.optString("kind", "text");
+                        m.fromUid = o.optString("fromUid", "");
+                        m.fromName = o.optString("fromName", "");
+                        m.sys = "sys".equals(m.kind);
+                        m.fileId = o.optString("fileId", "");
+                        m.fileName = o.optString("fileName", "");
+                        m.fileSize = o.optLong("fileSize", 0L);
+                        m.lat = o.optDouble("lat", 0);
+                        m.lng = o.optDouble("lng", 0);
+                        m.place = o.optString("place", "");
+                        out.add(m);
+                    }
+                }
+                if (gid != null && !gid.isEmpty()) cacheThread(gid, out);
+                MAIN.post(() -> cb.ok(info, out));
+            } catch (Exception e) {
+                MAIN.post(() -> cb.fail(msg(e)));
+            }
+        }, "group-thread").start();
+    }
+
+    public static void groupInfo(String gid, GroupInfoCb cb) {
+        final String auth = Account.token();
+        if (auth.isEmpty()) {
+            MAIN.post(() -> cb.fail("未登录"));
+            return;
+        }
+        new Thread(() -> {
+            try {
+                JSONObject res = call(new JSONObject()
+                        .put("action", "groupinfo").put("token", auth).put("gid", gid));
+                final GroupInfo info = parseGroupInfo(res.optJSONObject("data"));
+                MAIN.post(() -> cb.ok(info));
+            } catch (Exception e) {
+                MAIN.post(() -> cb.fail(msg(e)));
+            }
+        }, "group-info").start();
+    }
+
+    public static void groupSend(String gid, String content, DoneCb cb) {
+        groupSendRaw(gid, "text", content, "", 0L, "", "", 0, 0, cb);
+    }
+
+    public static void groupSendMedia(String gid, String kind, String content, String fileName,
+                                      long fileSize, String dataUrl, DoneCb cb) {
+        new Thread(() -> {
+            try {
+                JSONObject body = new JSONObject()
+                        .put("action", "groupsend").put("token", Account.token())
+                        .put("gid", gid).put("kind", kind).put("content", content)
+                        .put("fileName", fileName).put("fileSize", fileSize);
+                if (dataUrl != null && !dataUrl.isEmpty()) body.put("data", dataUrl);
+                call(body);
+                MAIN.post(cb::ok);
+            } catch (Exception e) {
+                MAIN.post(() -> cb.fail(msg(e)));
+            }
+        }, "group-media").start();
+    }
+
+    public static void groupSendFileRef(String gid, String kind, String content, String fileName,
+                                        long fileSize, String fileId, DoneCb cb) {
+        new Thread(() -> {
+            try {
+                call(new JSONObject()
+                        .put("action", "groupsend").put("token", Account.token())
+                        .put("gid", gid).put("kind", kind).put("content", content)
+                        .put("fileName", fileName).put("fileSize", fileSize).put("fileId", fileId));
+                MAIN.post(cb::ok);
+            } catch (Exception e) {
+                MAIN.post(() -> cb.fail(msg(e)));
+            }
+        }, "group-file").start();
+    }
+
+    public static void groupSendLocation(String gid, double lat, double lng, String place, DoneCb cb) {
+        groupSendRaw(gid, "location", place, "", 0L, "", "", lat, lng, cb);
+    }
+
+    private static void groupSendRaw(String gid, String kind, String content, String fileName,
+                                     long fileSize, String fileId, String dataUrl,
+                                     double lat, double lng, DoneCb cb) {
+        final String auth = Account.token();
+        if (auth.isEmpty()) {
+            MAIN.post(() -> cb.fail("未登录"));
+            return;
+        }
+        new Thread(() -> {
+            try {
+                JSONObject body = new JSONObject()
+                        .put("action", "groupsend").put("token", auth)
+                        .put("gid", gid).put("kind", kind).put("content", content);
+                if (!fileName.isEmpty()) body.put("fileName", fileName).put("fileSize", fileSize);
+                if (!fileId.isEmpty()) body.put("fileId", fileId);
+                if (dataUrl != null && !dataUrl.isEmpty()) body.put("data", dataUrl);
+                if ("location".equals(kind)) body.put("lat", lat).put("lng", lng).put("place", content);
+                call(body);
+                MAIN.post(cb::ok);
+            } catch (Exception e) {
+                MAIN.post(() -> cb.fail(msg(e)));
+            }
+        }, "group-send").start();
+    }
+
+    public static void groupAdd(String gid, List<String> uids, DoneCb cb) {
+        groupAdmin("groupadd", gid, uids, "", cb);
+    }
+
+    public static void groupKick(String gid, String uid, DoneCb cb) {
+        groupAdmin("groupkick", gid, null, uid, cb);
+    }
+
+    public static void groupQuit(String gid, DoneCb cb) {
+        groupAdmin("groupquit", gid, null, "", cb);
+    }
+
+    public static void groupDel(String gid, DoneCb cb) {
+        groupAdmin("groupdel", gid, null, "", cb);
+    }
+
+    public static void groupRename(String gid, String name, DoneCb cb) {
+        final String auth = Account.token();
+        if (auth.isEmpty()) {
+            MAIN.post(() -> cb.fail("未登录"));
+            return;
+        }
+        new Thread(() -> {
+            try {
+                call(new JSONObject()
+                        .put("action", "grouprename").put("token", auth)
+                        .put("gid", gid).put("name", name));
+                MAIN.post(cb::ok);
+            } catch (Exception e) {
+                MAIN.post(() -> cb.fail(msg(e)));
+            }
+        }, "group-rename").start();
+    }
+
+    private static void groupAdmin(String action, String gid, List<String> uids, String uid, DoneCb cb) {
+        final String auth = Account.token();
+        if (auth.isEmpty()) {
+            MAIN.post(() -> cb.fail("未登录"));
+            return;
+        }
+        new Thread(() -> {
+            try {
+                JSONObject body = new JSONObject()
+                        .put("action", action).put("token", auth).put("gid", gid);
+                if (uids != null) {
+                    JSONArray arr = new JSONArray();
+                    for (String u : uids) arr.put(u);
+                    body.put("uids", arr);
+                }
+                if (uid != null && !uid.isEmpty()) body.put("uid", uid);
+                call(body);
+                MAIN.post(cb::ok);
+            } catch (Exception e) {
+                MAIN.post(() -> cb.fail(msg(e)));
+            }
+        }, "group-admin").start();
     }
 
     public static class DmConv {
@@ -987,8 +1419,13 @@ public final class Comments {
     }
 
     /** 上一次打开某个会话时的消息：先贴出来，网络回来再替换，不用盯着空屏等。 */
-    private static final java.util.Map<String, List<DmMsg>> THREAD_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
+    /** 只留最近打开的 12 个会话：聊得多了不至于把整段历史全压在内存里。 */
+    private static final android.util.LruCache<String, List<DmMsg>> THREAD_CACHE =
+            new android.util.LruCache<String, List<DmMsg>>(12) {
+                @Override protected int sizeOf(String k, List<DmMsg> v) {
+                    return 1;
+                }
+            };
 
     /**
      * 先内存、再本地磁盘。进程被杀之后内存没了，磁盘里那份还在，
@@ -1019,7 +1456,10 @@ public final class Comments {
             try {
                 o.put("id", m.id).put("c", m.content).put("t", m.createdAt).put("m", m.mine)
                         .put("k", m.kind).put("fid", m.fileId).put("fn", m.fileName)
-                        .put("fs", m.fileSize).put("lat", m.lat).put("lng", m.lng).put("pl", m.place);
+                        .put("fs", m.fileSize).put("lat", m.lat).put("lng", m.lng).put("pl", m.place)
+                        .put("rk", m.refKind).put("ri", m.refId).put("rt", m.refTitle)
+                        .put("rs", m.refSummary).put("rc", m.refCover).put("ru", m.refUrl)
+                        .put("ra", m.refAuthor).put("rat", m.refAt).put("rtx", m.refText);
             } catch (Exception ignored) {
             }
             arr.put(o);
@@ -1046,6 +1486,15 @@ public final class Comments {
                 m.lat = o.optDouble("lat", 0);
                 m.lng = o.optDouble("lng", 0);
                 m.place = o.optString("pl", "");
+                m.refKind = o.optString("rk", "");
+                m.refId = o.optString("ri", "");
+                m.refTitle = o.optString("rt", "");
+                m.refSummary = o.optString("rs", "");
+                m.refCover = o.optString("rc", "");
+                m.refUrl = o.optString("ru", "");
+                m.refAuthor = o.optString("ra", "");
+                m.refAt = o.optLong("rat", 0L);
+                m.refText = o.optString("rtx", "");
                 out.add(m);
             }
         } catch (Exception ignored) {
@@ -1084,6 +1533,18 @@ public final class Comments {
                         m.lat = o.optDouble("lat", 0);
                         m.lng = o.optDouble("lng", 0);
                         m.place = o.optString("place", "");
+                        JSONObject rf = o.optJSONObject("ref");
+                        if (rf != null) {
+                            m.refKind = rf.optString("k", "post");
+                            m.refId = rf.optString("id", "");
+                            m.refTitle = rf.optString("title", "");
+                            m.refSummary = rf.optString("summary", "");
+                            m.refCover = rf.optString("cover", "");
+                            m.refUrl = rf.optString("url", "");
+                            m.refAuthor = rf.optString("author", "");
+                            m.refAt = rf.optLong("at", 0L);
+                        }
+                        m.refText = o.optString("text", "");
                         out.add(m);
                     }
                 }
@@ -1257,6 +1718,24 @@ public final class Comments {
     /** 发一条纯文字私信。 */
 
     /** 通话记录：挂在私信里，双方都在同一条时间线上看到。 */
+    // 刚挂断的那条通话记录：服务端落库要一个来回，先在对方会话里本地显示，
+    // 等 load() 拿到真记录再撤掉这条占位，避免「挂断后半天不出现」
+    public static volatile String pendingCallUid = "";
+    public static volatile String pendingCallText = "";
+    public static volatile long pendingCallAt = 0L;
+
+    public static void markLocalCall(String uid, String text) {
+        pendingCallUid = uid == null ? "" : uid;
+        pendingCallText = text == null ? "" : text;
+        pendingCallAt = System.currentTimeMillis();
+    }
+
+    public static void clearLocalCall() {
+        pendingCallUid = "";
+        pendingCallText = "";
+        pendingCallAt = 0L;
+    }
+
     public static void sendDmCall(String uid, String text) {
         final String auth = Account.token();
         if (auth.isEmpty()) return;
@@ -1726,10 +2205,14 @@ public final class Comments {
         return parseCall(r.optJSONObject("data"));
     }
 
-    /** 有人正在打给我：没有就返回 null。 */
+    /** 有人正在打给我：没有就返回 null。后端还没打通话接口时抛 backend_no_call。 */
     public static CallInfo callIncoming() throws Exception {
         JSONObject r = call(new JSONObject().put("action", "callincoming").put("token", authToken()));
-        if (!r.optBoolean("ok", false)) return null;
+        if (!r.optBoolean("ok", false)) {
+            // 后端那套没部署通话接口：别当成「没人打来」一直空转
+            if ("unknown_action".equals(r.optString("error", ""))) throw new Exception("backend_no_call");
+            return null;
+        }
         return parseCall(r.optJSONObject("data"));
     }
 
@@ -1895,7 +2378,8 @@ public final class Comments {
             if (b == null || b.url == null || !b.url.startsWith("https://")) return "";
             java.net.URL u = new java.net.URL(b.url);
             String host = u.getHost();
-            if (!host.endsWith(".supabase.co")) return "";
+            // 只有这份后端自带 Realtime 才直连 wss，其它后端退回中转
+            if (!host.contains("supabase")) return "";
             if (BuildConfig.SUPABASE_ANON.isEmpty()) return "";
             return "wss://" + host + "/realtime/v1/websocket?apikey="
                     + java.net.URLEncoder.encode(BuildConfig.SUPABASE_ANON, "UTF-8") + "&vsn=1.0.0";
@@ -2164,6 +2648,47 @@ public final class Comments {
                 MAIN.post(() -> cb.fail(msg(e)));
             }
         }, "moment-list").start();
+    }
+
+    public interface MomentOneCb {
+        void ok(Moment m);
+
+        void fail(String message);
+    }
+
+    /**
+     * 按 id 找一条说说。后端没有单条接口，就翻列表前几页找；
+     * 推荐清单里只存了正文快照，头像和图片要在这里补回来。
+     */
+    public static void findMoment(String id, MomentOneCb cb) {
+        new Thread(() -> {
+            try {
+                for (int page = 0; page < 3; page++) {
+                    JSONObject req = new JSONObject()
+                            .put("action", "momentlist")
+                            .put("skip", page * 20)
+                            .put("size", 20);
+                    String tk = Account.token();
+                    if (!tk.isEmpty()) req.put("token", tk);
+                    JSONObject res = call(req);
+                    JSONObject d = res.optJSONObject("data");
+                    JSONArray arr = d == null ? null : d.optJSONArray("items");
+                    if (arr == null || arr.length() == 0) break;
+                    for (int i = 0; i < arr.length(); i++) {
+                        JSONObject o = arr.optJSONObject(i);
+                        if (o != null && id.equals(o.optString("id", ""))) {
+                            Moment m = Moment.parse(o);
+                            MAIN.post(() -> cb.ok(m));
+                            return;
+                        }
+                    }
+                    if (!d.optBoolean("hasMore", false)) break;
+                }
+                MAIN.post(() -> cb.fail("后端里没找到这条说说"));
+            } catch (Exception e) {
+                MAIN.post(() -> cb.fail(msg(e)));
+            }
+        }, "moment-one").start();
     }
 
     /** 发一条说说：先传图拿 id，再提交审核。 */

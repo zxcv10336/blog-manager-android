@@ -53,7 +53,6 @@ public class UserPageActivity extends BaseActivity {
     private Comments.UserPage page;
     /** 六个分栏：文章 / 说说 / 转发 / 点赞 / 评论 / 收藏 */
     private int tab = 0;
-    private String pendingTab = "";
     private int wantTab = -1;
     /** 看的是不是自己的主页：自己的说说在这里能删，别人的只能作者本人或博主删。 */
     private boolean self = false;

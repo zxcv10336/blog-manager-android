@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/swipe"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/account_card"
@@ -12,10 +23,10 @@
         android:layout_marginStart="16dp"
         android:layout_marginTop="14dp"
         android:layout_marginEnd="16dp"
-        app:cardBackgroundColor="@color/glass_card"
+        app:cardBackgroundColor="?attr/cGlassCard"
         app:cardCornerRadius="18dp"
         app:cardElevation="0dp"
-        app:strokeColor="@color/glass_line"
+        app:strokeColor="?attr/cHairline"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -45,7 +56,7 @@
                         android:layout_height="54dp"
                         app:cardCornerRadius="27dp"
                         app:cardElevation="0dp"
-                        app:strokeColor="@color/glass_line"
+                        app:strokeColor="?attr/cHairline"
                         app:strokeWidth="1dp">
 
                         <ImageView
@@ -239,10 +250,10 @@
         android:layout_marginTop="10dp"
         android:layout_marginEnd="16dp"
         android:visibility="gone"
-        app:cardBackgroundColor="@color/glass_card"
+        app:cardBackgroundColor="?attr/cGlassCard"
         app:cardCornerRadius="22dp"
         app:cardElevation="0dp"
-        app:strokeColor="@color/glass_line"
+        app:strokeColor="?attr/cHairline"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -358,8 +369,7 @@
     <LinearLayout
         android:id="@+id/deploy_section"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="wrap_content"
         android:orientation="vertical">
 
         <com.google.android.material.card.MaterialCardView
@@ -368,10 +378,10 @@
             android:layout_marginStart="16dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="16dp"
-            app:cardBackgroundColor="@color/glass_card"
+            app:cardBackgroundColor="?attr/cGlassCard"
             app:cardCornerRadius="22dp"
             app:cardElevation="0dp"
-            app:strokeColor="@color/glass_line"
+            app:strokeColor="?attr/cHairline"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -433,6 +443,29 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="16dp"
+            app:cardBackgroundColor="?attr/cGlassCard"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="0dp"
+            app:strokeColor="?attr/cHairline"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:id="@+id/console_body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="10dp" />
+        </com.google.android.material.card.MaterialCardView>
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -440,26 +473,22 @@
             android:layout_marginTop="18dp"
             android:layout_marginEnd="20dp"
             android:layout_marginBottom="4dp"
-            android:text="构建历史"
+            android:text="Actions 构建记录"
             android:textColor="?attr/cInkSoft"
             android:textSize="12sp"
             android:textStyle="bold" />
 
-        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-            android:id="@+id/swipe"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/runs"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/runs"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingStart="16dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="24dp" />
-        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-    </LinearLayout>
-</LinearLayout>
+            android:layout_height="wrap_content"
+            android:nestedScrollingEnabled="false"
+            android:clipToPadding="false"
+            android:paddingStart="16dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp" />
+        </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

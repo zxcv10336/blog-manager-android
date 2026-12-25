@@ -114,21 +114,15 @@ else
   log "使用现有版本 $NAME（versionCode $CODE）"
 fi
 
-# 6. 打包 -----------------------------------------------------------------
-log "开始编译（自用 + 开源两个渠道）"
-"$GRADLE" -p "$PROJ" assemblePersonalRelease assembleOssRelease --no-daemon -q
+# 6. 打包（单包：一套 APK 两种身份） -------------------------------------
+log "开始编译（单包）"
+"$GRADLE" -p "$PROJ" assembleRelease --no-daemon -q
 
-APK_P="$PROJ/app/build/outputs/apk/personal/release/app-personal-release.apk"
-APK_O="$PROJ/app/build/outputs/apk/oss/release/app-oss-release.apk"
-[ -f "$APK_P" ] || die "没找到自用产物 $APK_P"
-[ -f "$APK_O" ] || die "没找到开源产物 $APK_O"
+APK="$PROJ/app/build/outputs/apk/release/app-release.apk"
+[ -f "$APK" ] || die "没找到产物 $APK"
 
 # 7. 校验并输出 -----------------------------------------------------------
-"$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$APK_P" || die "自用包签名校验失败"
-"$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$APK_O" || die "开源包签名校验失败"
-TARGET_P="$OUT_DIR/博客管理器_自用_v${NAME}.apk"
-TARGET_O="$OUT_DIR/博客管理器_开源_v${NAME}.apk"
-cp -f "$APK_P" "$TARGET_P"
-cp -f "$APK_O" "$TARGET_O"
-log "自用：$TARGET_P（$(du -h "$TARGET_P" | cut -f1)）"
-log "开源：$TARGET_O（$(du -h "$TARGET_O" | cut -f1)）"
+DST="$OUT_DIR/博客管理器_v${NAME}.apk"
+"$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$APK" || die "签名校验失败：$APK"
+cp -f "$APK" "$DST"
+log "产物：$DST（$(du -h "$DST" | cut -f1)）"

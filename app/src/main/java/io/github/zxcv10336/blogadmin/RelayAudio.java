@@ -6,8 +6,6 @@ import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.AudioTrack;
 import android.media.MediaRecorder;
-import android.media.audiofx.AcousticEchoCanceler;
-import android.media.audiofx.NoiseSuppressor;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
@@ -34,9 +32,8 @@ public final class RelayAudio {
     private static final int RATE = 8000;        // 下行（播放）用电话带宽
     /** 采集固定 16k：不少机型在 VOICE_COMMUNICATION 下按 8k 开麦会直接给静音，采完再降一半到 8k。 */
     private static final int RATE_IN = 16000;
-    private static final int FRAME = 160;        // 20ms 的 8k 采样数
     private static final int FRAME_IN = 320;     // 20ms 的 16k 采样数
-    private static final int BATCH = 2560;       // 320ms 一次上传
+    private static final int BATCH = 640;        // 40ms 一次上传：320ms 一包听感就是「对方慢半句」
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private final Context ctx;
@@ -53,8 +50,6 @@ public final class RelayAudio {
 
     private volatile AudioRecord rec;
     private AudioTrack track;
-    private AcousticEchoCanceler aec;
-    private NoiseSuppressor ns;
     private AudioManager am;
 
     private Thread capThread;
@@ -192,6 +187,10 @@ public final class RelayAudio {
     }
 
     private AudioRecord openRec(int source, int buf) {
+        if (App.ctx().checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            return null;
+        }
         try {
             AudioRecord r = new AudioRecord(source, RATE_IN, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, buf);
@@ -229,7 +228,7 @@ public final class RelayAudio {
                     int n = rec.read(pcm, 0, FRAME_IN);
                     if (n <= 0) {
                         if (++bad == 60) state("麦克风读不到声音，检查是不是被别的应用占着");
-                        Thread.sleep(10);
+                        Thread.sleep(5);
                         continue;
                     }
                     bad = 0;
@@ -322,7 +321,7 @@ public final class RelayAudio {
                         AudioFormat.ENCODING_PCM_16BIT);
                 track = new AudioTrack(AudioManager.STREAM_VOICE_CALL, RATE,
                         AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
-                        Math.max(min * 4, RATE * 2), AudioTrack.MODE_STREAM); // 2 秒缓冲吃抖动
+                        Math.max(min * 2, RATE / 4), AudioTrack.MODE_STREAM); // 约 250ms 缓冲：够吃抖动，又不会让人声拖后
                 track.play();
 
                 while (running) {
@@ -333,7 +332,15 @@ public final class RelayAudio {
                         items = null;
                     }
                     if (!running) return;
-                    if (items == null || items.isEmpty()) continue;
+                    if (items == null || items.isEmpty()) {
+                        // 轮询必须喘气：原来空结果也立刻再问，一秒几十次请求，CPU 和网络一起堵，声音自然断续
+                        try {
+                            Thread.sleep(100);
+                        } catch (InterruptedException ie) {
+                            return;
+                        }
+                        continue;
+                    }
                     for (String[] it : items) {
                         long s = 0;
                         try {
@@ -354,6 +361,11 @@ public final class RelayAudio {
                             track.write(pcm, 0, pcm.length);
                             downChunks++;
                         }
+                    }
+                    try {
+                        Thread.sleep(10);
+                    } catch (InterruptedException ie) {
+                        return;
                     }
                 }
             } catch (Throwable e) {

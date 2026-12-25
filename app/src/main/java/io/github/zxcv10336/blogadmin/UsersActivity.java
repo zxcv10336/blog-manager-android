@@ -221,36 +221,7 @@ public class UsersActivity extends BaseActivity {
                         }));
     }
 
-    /** 设为博主 / 取消博主：走后端 grant，按邮箱改角色。 */
-    private void toggleRole(final Comments.User u) {
-        final boolean toAdmin = !u.isAdmin();
-        if (u.email == null || u.email.isEmpty()) {
-            Toast.makeText(this, "这个账号没有邮箱，改不了角色", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (u.email.equalsIgnoreCase(Account.email())) {
-            Toast.makeText(this, "不能改自己的角色", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        AppDialog.confirm(this, toAdmin ? "设为博主？" : "取消博主？",
-                toAdmin ? u.name + " 将获得置顶、删除评论和账号管理权限。"
-                        : u.name + " 将失去后台管理权限。",
-                toAdmin ? "设为博主" : "取消", toAdmin, () ->
-                        Comments.grant(u.email, toAdmin ? "admin" : "user", new Comments.DoneCb() {
-                            @Override public void ok() {
-                                Toast.makeText(UsersActivity.this,
-                                        toAdmin ? "已设为博主" : "已取消博主", Toast.LENGTH_SHORT).show();
-                                load();
-                            }
-
-                            @Override public void fail(String message) {
-                                Toast.makeText(UsersActivity.this, "操作失败：" + message,
-                                        Toast.LENGTH_SHORT).show();
-                            }
-                        }));
-    }
-
-    private void toggleBlock(final Comments.User u) {
+private void toggleBlock(final Comments.User u) {
         if (u.isAdmin()) {
             Toast.makeText(this, "博主账号不能拉黑", Toast.LENGTH_SHORT).show();
             return;

@@ -17,7 +17,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.graphics.drawable.RoundedBitmapDrawable;
 import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory;
-import androidx.appcompat.widget.SwitchCompat;
+import android.widget.CompoundButton;
 
 import com.google.android.material.appbar.MaterialToolbar;
 
@@ -36,7 +36,7 @@ public class ProfileActivity extends BaseActivity {
     private TextView status;
     private TextView save;
 
-    private SwitchCompat viewSwitch;
+    private CompoundButton viewSwitch;
     private TextView viewDesc;
 
     /** 权限视角开关：只切换浏览身份，博主权限不动。 */

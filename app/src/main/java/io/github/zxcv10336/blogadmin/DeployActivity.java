@@ -23,7 +23,7 @@ public class DeployActivity extends BaseActivity {
         padTop(findViewById(R.id.toolbar));
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.setTitle("部署");
+        toolbar.setTitle("GitHub 控制台");
         toolbar.setNavigationOnClickListener(v -> finish());
 
         if (savedInstanceState == null) {

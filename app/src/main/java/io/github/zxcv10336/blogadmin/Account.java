@@ -235,6 +235,7 @@ public final class Account {
         Prefs.get(ctx).clearAccount();
         fire();
         BgPoll.cancel(ctx);
+        CallService.stop(ctx);
         if (t.isEmpty()) return;
         new Thread(() -> {
             try {
@@ -246,6 +247,8 @@ public final class Account {
 
     private static void apply(Context ctx, String newToken, JSONObject user) {
         token = newToken == null ? "" : newToken;
+        // 登录了就把后台来电看守拉起来：退到后台也得听得见
+        CallService.start(ctx);
         name = user.optString("name", "");
         email = user.optString("email", "");
         role = user.optString("role", "user");

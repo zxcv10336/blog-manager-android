@@ -39,6 +39,12 @@ import java.util.Locale;
 public class EditActivity extends BaseActivity {
 
     private MaterialToolbar toolbar;
+
+    // 自动存草稿：每 25 秒静默落一次，忘了点「草稿」也不至于写完丢稿
+    private final android.os.Handler autoSave = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable autoTick = this::autoSaveTick;
+    private String lastAutoBody = "";
+    private boolean autoPaused = false;
     private MaterialAutoCompleteTextView bookView;
     private TextInputEditText titleView, slugView, dateView, tagsView, descView, bodyView;
     private MaterialButton publishBtn, draftBtn, imageBtn, audioBtn, videoBtn;
@@ -164,6 +170,47 @@ public class EditActivity extends BaseActivity {
             toolbar.setTitle("写文章");
             restoreDraft();
         }
+        autoSave.postDelayed(autoTick, 25_000L);
+    }
+
+    private void autoSaveTick() {
+        if (autoPaused) return;
+        try {
+            String body = text(bodyView);
+            if (!body.trim().isEmpty() && !body.equals(lastAutoBody)) {
+                lastAutoBody = body;
+                saveDraft(false);
+                String hm = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+                        .format(new java.util.Date());
+                toolbar.setSubtitle("草稿已自动保存 · " + hm);
+            }
+        } catch (Exception ignored) {
+        }
+        autoSave.postDelayed(autoTick, 25_000L);
+    }
+
+    @Override
+    protected void onPause() {
+        autoPaused = true;
+        try {
+            if (!text(bodyView).trim().isEmpty()) saveDraft(false);
+        } catch (Exception ignored) {
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        autoPaused = false;
+        autoSave.removeCallbacks(autoTick);
+        autoSave.postDelayed(autoTick, 25_000L);
+    }
+
+    @Override
+    protected void onDestroy() {
+        autoSave.removeCallbacks(autoTick);
+        super.onDestroy();
     }
 
     private boolean onMenu(@NonNull MenuItem item) {

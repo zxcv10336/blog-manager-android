@@ -12,29 +12,23 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.SwitchCompat;
+import android.widget.CompoundButton;
 import androidx.fragment.app.Fragment;
 
 import io.github.zxcv10336.blogadmin.Account;
 import io.github.zxcv10336.blogadmin.BuildConfig;
-import io.github.zxcv10336.blogadmin.CommentsAdminActivity;
 import io.github.zxcv10336.blogadmin.DownloadsActivity;
-import io.github.zxcv10336.blogadmin.FriendsActivity;
 import io.github.zxcv10336.blogadmin.GuideActivity;
 import io.github.zxcv10336.blogadmin.LoginActivity;
 import io.github.zxcv10336.blogadmin.MainActivity;
 import io.github.zxcv10336.blogadmin.MyCommentsActivity;
 import io.github.zxcv10336.blogadmin.Prefs;
-import io.github.zxcv10336.blogadmin.PrivacyActivity;
 import io.github.zxcv10336.blogadmin.ProfileActivity;
 import io.github.zxcv10336.blogadmin.R;
 import io.github.zxcv10336.blogadmin.Skin;
-import io.github.zxcv10336.blogadmin.StyleActivity;
-import io.github.zxcv10336.blogadmin.SubmissionsActivity;
 import io.github.zxcv10336.blogadmin.SubmitActivity;
 import io.github.zxcv10336.blogadmin.UpdateDialog;
 import io.github.zxcv10336.blogadmin.UpdateManager;
-import io.github.zxcv10336.blogadmin.UsersActivity;
 
 /**
  * 我的。自用版按「站点设置 / 软件设置 / 投稿」分组；
@@ -49,7 +43,7 @@ public class MeFragment extends Fragment {
     private TextView loginBtn;
     private TextView registerBtn;
     private View actions;
-    private SwitchCompat viewSwitch;
+    private CompoundButton viewSwitch;
     private View viewBox;
     /** 程序里回填开关状态时，别让它反过来再保存一次 */
     private boolean syncing;
@@ -146,16 +140,21 @@ public class MeFragment extends Fragment {
     private void paintViewMode() {
         boolean reader = Prefs.get(requireContext()).readerMode();
         // 只有博主账号能切视角；普通账号默认就是读者端
-        boolean boss = Account.isAdmin();
-        if (viewBox != null) viewBox.setVisibility(boss ? View.VISIBLE : View.GONE);
+        // 博主和编辑都能切视角；普通读者本来就是读者端，不给这个开关
+        boolean canSwitch = Account.canModerate();
+        if (viewBox != null) viewBox.setVisibility(canSwitch ? View.VISIBLE : View.GONE);
         if (viewSwitch != null) {
-            viewSwitch.setEnabled(boss);
-            viewSwitch.setClickable(boss);
+            viewSwitch.setEnabled(canSwitch);
+            viewSwitch.setClickable(canSwitch);
         }
-        if (!boss) return;
-        viewDesc.setText(reader
-                ? "读者视角：站点设置收起，出现投稿入口"
-                : "博主视角：可管评论、置顶、删除、发私信");
+        if (!canSwitch) return;
+        if (reader) {
+            viewDesc.setText("读者视角：管理与审稿收起，只留阅读、评论和投稿");
+        } else if (Account.isAdmin()) {
+            viewDesc.setText("博主视角：可管评论、置顶、删除、发私信");
+        } else {
+            viewDesc.setText("编辑视角：可管评论与读者账号，写稿走投稿、审稿归博主");
+        }
     }
 
     /** 我的只留三行：站点设置 / 博客管理 / 软件设置，具体选项进二级页。 */
@@ -170,12 +169,8 @@ public class MeFragment extends Fragment {
             addSection("管理");
             addRow("站点设置", "", v ->
                     openSection(SectionActivity.SITE), true);
-            addRow("软件设置", "", v ->
-                    openSection(SectionActivity.APP), true);
-            addRow("隐私设置", "主页的点赞、收藏、评论、转发给谁看", v ->
-                    startActivity(new Intent(requireContext(), PrivacyActivity.class)), false);
-            addRow("下载管理", "", v -> openDownloads(), false);
-            addRow("阅读足迹", "", v -> startActivity(new android.content.Intent(requireContext(), io.github.zxcv10336.blogadmin.HistoryActivity.class)), false);
+            addRow("软件设置", "主题、字号、缓存、隐私与更新", v ->
+                    openSection(SectionActivity.APP), false);
             addGuideRows();
             return;
         }
@@ -183,18 +178,19 @@ public class MeFragment extends Fragment {
         if (editor && !reader) {
             // 编辑只开放审稿、评论管理（含拉黑禁言）与写文章，账号库和站点设置不给
             addSection("编辑后台");
-            // 编辑的站点管理里只有内容侧三件事，后端/友链/部署由 SectionActivity 按角色裁掉
-            addRow("站点管理", "评论、投稿审核、读者账号（按权限开放）", v ->
+            // 编辑的站点管理里只剩评论侧与读者账号：审稿是博主的活，后端/友链/部署一样不给
+            addRow("站点管理", "评论管理、读者账号（审稿只归博主）", v ->
                     openSection(SectionActivity.SITE), true);
             addSection("我的");
-            addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), true);
-            addRow("隐私设置", "主页的点赞、收藏、评论、转发给谁看", v ->
-                    startActivity(new Intent(requireContext(), PrivacyActivity.class)), false);
+            addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), false);
+            addRow("我的群聊", "建房、拉人、群里的消息都在这里", v ->
+                    io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()), false);
+            addSection("投稿");
+            addRow("写稿投稿", "编辑写稿也走投稿，交博主审核", v ->
+                    startActivity(new Intent(requireContext(), SubmitActivity.class)), false);
             addSection("外观");
-            addRow("软件设置", "", v ->
-                    openSection(SectionActivity.APP), true);
-            addRow("下载管理", "", v -> openDownloads(), false);
-            addRow("阅读足迹", "", v -> startActivity(new android.content.Intent(requireContext(), io.github.zxcv10336.blogadmin.HistoryActivity.class)), false);
+            addRow("软件设置", "主题、字号、缓存、隐私与更新", v ->
+                    openSection(SectionActivity.APP), false);
             addGuideRows();
             return;
         }
@@ -203,41 +199,48 @@ public class MeFragment extends Fragment {
             // 博主切到读者视角：投稿出现，管理入口收起
             addSection("读者");
             addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), true);
+            addRow("离线文章", "自己存下来的正文，没网也能读", v ->
+                startActivity(new Intent(requireContext(), io.github.zxcv10336.blogadmin.OfflineActivity.class)), false);
+            addRow("阅读账本", "继续读的篇目 + 近七天时长、连续天数、12 周热力格", v ->
+                startActivity(new Intent(requireContext(), io.github.zxcv10336.blogadmin.ReadTrailActivity.class)), false);
+            addRow("我的群聊", "建房、拉人、群里的消息都在这里", v ->
+                    io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()), false);
             addRow("评论", "收到的回复（含历史）和发出去的评论", v ->
                     startActivity(new Intent(requireContext(), MyCommentsActivity.class)), true);
             addSection("投稿");
             addRow("写稿投稿", "写好交博主审核，不用 GitHub", v ->
                     startActivity(new Intent(requireContext(), SubmitActivity.class)), false);
-            addSection("账号");
-            addRow("隐私设置", "主页的点赞、收藏、评论、转发给谁看", v ->
-                    startActivity(new Intent(requireContext(), PrivacyActivity.class)), true);
             addSection("外观");
-            addRow("软件设置", "", v ->
-                    openSection(SectionActivity.APP), true);
-            addRow("下载管理", "", v -> openDownloads(), false);
-            addRow("阅读足迹", "", v -> startActivity(new android.content.Intent(requireContext(), io.github.zxcv10336.blogadmin.HistoryActivity.class)), false);
+            addRow("软件设置", "主题、字号、缓存、隐私与更新", v ->
+                    openSection(SectionActivity.APP), false);
             addGuideRows();
             return;
         }
 
         addSection("我的");
         addRow("我的主页", "自己发的说说都在这里，可以删", v -> openMyPage(), true);
+            addRow("离线文章", "自己存下来的正文，没网也能读", v ->
+                startActivity(new Intent(requireContext(), io.github.zxcv10336.blogadmin.OfflineActivity.class)), false);
+            addRow("阅读账本", "继续读的篇目 + 近七天时长、连续天数、12 周热力格", v ->
+                startActivity(new Intent(requireContext(), io.github.zxcv10336.blogadmin.ReadTrailActivity.class)), false);
+        addRow("我的群聊", "建房、拉人、群里的消息都在这里", v ->
+                io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()), false);
         addRow("评论", "收到的回复（含历史）和发出去的评论", v ->
                 startActivity(new Intent(requireContext(), MyCommentsActivity.class)), false);
-        addSection("账号");
-        addRow("隐私设置", "主页的点赞、收藏、评论、转发给谁看", v ->
-                startActivity(new Intent(requireContext(), PrivacyActivity.class)), true);
+        addSection("投稿");
+        addRow("写稿投稿", "写好交博主审核，通过后上线，不用 GitHub", v ->
+                startActivity(new Intent(requireContext(), SubmitActivity.class)), false);
         addSection("外观");
-        addRow("软件设置", "", v ->
-                openSection(SectionActivity.APP), true);
-        addRow("下载管理", "", v -> openDownloads(), false);
-        addRow("阅读足迹", "", v -> startActivity(new android.content.Intent(requireContext(), io.github.zxcv10336.blogadmin.HistoryActivity.class)), false);
+        addRow("软件设置", "主题、字号、缓存、隐私与更新", v ->
+                openSection(SectionActivity.APP), false);
         addGuideRows();
     }
 
     /** 「我的」里的须知入口：按身份给对应的那份，博主三份都能翻。 */
     private void addGuideRows() {
         addSection("须知");
+        addRow("使用手册", "从进软件到发说说、投稿、审稿、网页端加友链", v ->
+                io.github.zxcv10336.blogadmin.ManualActivity.open(requireContext(), false), true);
         if (Account.isAdmin()) {
             addRow("告博主书", "用法、审核安全边界、出事了怎么办", v ->
                     GuideActivity.open(requireContext(), "admin", false), true);
@@ -254,6 +257,9 @@ public class MeFragment extends Fragment {
             addRow("告读者书", "欢迎、用法与社区约定", v ->
                     GuideActivity.open(requireContext(), "reader", false), false);
         }
+        addSection("关于");
+        addRow("关于本软件", "是什么、能做哪些、找到我、源代码", v ->
+                io.github.zxcv10336.blogadmin.AboutActivity.open(requireContext()), false);
     }
 
     private void openMyPage() {
@@ -315,6 +321,7 @@ public class MeFragment extends Fragment {
         row.addView(arrow);
 
         row.setOnClickListener(onClick);
+        io.github.zxcv10336.blogadmin.Press.tap(row);
         rows.addView(row);
 
         if (divider) {

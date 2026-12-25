@@ -38,6 +38,19 @@
             android:textSize="12sp" />
 
         <TextView
+            android:id="@+id/dm_groups"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_glass_btn_outline"
+            android:gravity="center"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="群聊"
+            android:textColor="?attr/cBrand"
+            android:textSize="12sp" />
+
+        <TextView
             android:id="@+id/dm_new"
             android:layout_width="wrap_content"
             android:layout_height="34dp"

@@ -1,0 +1,15 @@
+name = "yunshangyi"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# 只处理 /comments 这一条路径，其余交给 404
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "yunshangyi"
+database_id = "把 wrangler d1 create 输出的 id 填这里"
+
+[vars]
+# 管理接口用的口令，App 里仪表盘那套是自用包才带 token
+# ADMIN_TOKEN 建议用 wrangler secret put ADMIN_TOKEN 设置，不要写在这里

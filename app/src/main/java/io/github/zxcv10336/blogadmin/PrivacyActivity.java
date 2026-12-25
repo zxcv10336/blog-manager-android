@@ -1,12 +1,10 @@
 package io.github.zxcv10336.blogadmin;
 
 import android.os.Bundle;
-import android.view.View;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.widget.SwitchCompat;
+import android.widget.CompoundButton;
 
 import com.google.android.material.appbar.MaterialToolbar;
 
@@ -20,10 +18,10 @@ import io.github.zxcv10336.blogadmin.ui.BaseActivity;
  */
 public class PrivacyActivity extends BaseActivity {
 
-    private SwitchCompat swForwards;
-    private SwitchCompat swLikes;
-    private SwitchCompat swFavs;
-    private SwitchCompat swComments;
+    private CompoundButton swForwards;
+    private CompoundButton swLikes;
+    private CompoundButton swFavs;
+    private CompoundButton swComments;
     private TextView state;
     private boolean syncing;
 
@@ -83,7 +81,7 @@ public class PrivacyActivity extends BaseActivity {
         syncing = false;
     }
 
-    private void bind(SwitchCompat sw, String key) {
+    private void bind(CompoundButton sw, String key) {
         sw.setOnCheckedChangeListener((b, on) -> {
             if (syncing) return;
             if (!Account.loggedIn()) {

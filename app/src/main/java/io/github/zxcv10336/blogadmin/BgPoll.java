@@ -4,7 +4,6 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 
 import java.util.List;
 
@@ -32,11 +31,7 @@ public final class BgPoll {
         long at = System.currentTimeMillis() + EVERY;
         PendingIntent pi = pending(ctx);
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-            } else {
-                am.set(AlarmManager.RTC_WAKEUP, at, pi);
-            }
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         } catch (Throwable ignored) {
         }
     }
@@ -48,9 +43,8 @@ public final class BgPoll {
 
     private static PendingIntent pending(Context ctx) {
         Intent i = new Intent(ctx, PollReceiver.class).setAction(ACTION);
-        int flag = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flag |= PendingIntent.FLAG_IMMUTABLE;
-        return PendingIntent.getBroadcast(ctx, REQ, i, flag);
+        return PendingIntent.getBroadcast(ctx, REQ, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** 真正干活：查一次消息，比上次记录的新的就发通知。 */
@@ -62,6 +56,8 @@ public final class BgPoll {
 
         Comments.notices(new Comments.NoticesCb() {
             @Override public void ok(List<Comments.Notice> items, int unread) {
+                Notify.feed(items);
+                Notify.pollGroup();
                 if (items == null || items.isEmpty()) return;
                 Comments.Notice top = items.get(0);
                 if (lastNotice <= 0) {
@@ -82,6 +78,7 @@ public final class BgPoll {
 
         Comments.dmCheck(new Comments.PingCb() {
             @Override public void ok(int unread, Comments.DmPing latest) {
+                Notify.feedDm(latest);
                 if (latest == null) return;
                 if (lastDm <= 0) {
                     p.saveLastDmAt(latest.createdAt);

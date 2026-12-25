@@ -24,10 +24,10 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/glass_card"
+                app:cardBackgroundColor="?attr/cGlassCard"
                 app:cardCornerRadius="22dp"
                 app:cardElevation="0dp"
-                app:strokeColor="@color/glass_line"
+                app:strokeColor="?attr/cHairline"
                 app:strokeWidth="1dp">
 
                 <LinearLayout

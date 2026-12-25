@@ -18,7 +18,6 @@ import java.util.Locale;
 import io.github.zxcv10336.blogadmin.ui.AccountDialog;
 import io.github.zxcv10336.blogadmin.ui.AppDialog;
 import io.github.zxcv10336.blogadmin.ui.Av;
-import io.github.zxcv10336.blogadmin.ui.UserCard;
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
 
 /** 评论管理：登录博主账号后查看、置顶、删除全站评论。 */

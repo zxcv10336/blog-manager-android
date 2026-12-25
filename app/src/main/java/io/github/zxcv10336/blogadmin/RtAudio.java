@@ -45,8 +45,9 @@ public final class RtAudio {
     private static final int RATE_IN = 16000;
     private static final int FRAME_IN = 320;      // 20ms @16k
     private static final int PKT = 320;           // 40ms @8k：一帧一个 WebSocket 消息
-    private static final int JITTER_START = 2;    // 先攒 80ms 再出声
-    private static final int JITTER_MAX = 6;      // 超过 240ms 就丢旧的追上
+    private static final short[] SILENCE = new short[PKT];
+    private static final int JITTER_START = 3;    // 先攒 120ms 再出声：网络稍微抖一下不至于一直断
+    private static final int JITTER_MAX = 10;     // 超过 400ms 就丢旧的追上
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static OkHttpClient CLIENT;
@@ -353,6 +354,10 @@ public final class RtAudio {
     }
 
     private AudioRecord openRec(int source, int buf) {
+        if (App.ctx().checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            return null;
+        }
         try {
             AudioRecord r = new AudioRecord(source, RATE_IN, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, buf);
@@ -418,7 +423,12 @@ public final class RtAudio {
                         }
                         pkt = jitter.pollFirst();
                     }
-                    if (pkt == null) continue;
+                    if (pkt == null) {
+                        // 对方没说话或包丢了：也要按 40ms 的节奏喂静音，
+                        // 否则播放器一直欠载，听感就是一句一顿、越聊越拖
+                        if (track != null && running) track.write(SILENCE, 0, SILENCE.length);
+                        continue;
+                    }
                     if (track != null && running) {
                         track.write(pkt, 0, pkt.length);
                         downPkts++;

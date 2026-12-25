@@ -83,6 +83,12 @@
             android:paddingBottom="2dp" />
     </HorizontalScrollView>
 
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -190,6 +196,80 @@
                 android:textColor="?attr/cInk"
                 android:textSize="11sp" />
         </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/dc_tool_ref"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_glass_outline"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:contentDescription="引用"
+                android:src="@drawable/ic_quote" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="引用"
+                android:textColor="?attr/cInk"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:id="@+id/dc_refbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_glass_outline"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="11dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="7dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:contentDescription="引用"
+            android:src="@drawable/ic_quote"
+            android:tint="?attr/cBrand" />
+
+        <TextView
+            android:id="@+id/dc_refbar_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="7dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text=""
+            android:textColor="?attr/cInk"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/dc_refbar_x"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="10dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="2dp"
+            android:text="×"
+            android:textColor="@color/ink_faint"
+            android:textSize="17sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -201,6 +281,28 @@
         android:paddingTop="6dp"
         android:paddingEnd="16dp"
         android:paddingBottom="14dp">
+
+        <ImageView
+            android:id="@+id/dc_voice"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_glass_outline"
+            android:contentDescription="切换语音输入"
+            android:padding="9dp"
+            android:src="@drawable/ic_mic" />
+
+        <TextView
+            android:id="@+id/dc_hold"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_glass_field"
+            android:gravity="center"
+            android:text="按住 说话"
+            android:textColor="?attr/cInk"
+            android:textSize="13.5sp"
+            android:visibility="gone" />
 
         <EditText
             android:id="@+id/dc_input"

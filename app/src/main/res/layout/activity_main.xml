@@ -37,9 +37,8 @@
 
             <LinearLayout
                 android:id="@+id/header_who"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -82,6 +81,39 @@
             </LinearLayout>
 
 
+            <!-- 流体云胶囊：未读消息与「接着读」共用这一格，点开是一张小面板 -->
+            <LinearLayout
+                android:id="@+id/ambient"
+                android:layout_width="0dp"
+                android:layout_height="26dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_ambient_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:visibility="gone">
+
+                <View
+                    android:id="@+id/ambient_dot"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_dot_brand" />
+
+                <TextView
+                    android:id="@+id/ambient_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?attr/cInk"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
             <TextView
                 android:id="@+id/header_login"
                 android:layout_width="wrap_content"
@@ -92,7 +124,7 @@
                 android:paddingStart="12dp"
                 android:paddingEnd="12dp"
                 android:text="登录"
-                android:textColor="?attr/cBrand"
+                android:textColor="#FFFFFF"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
 
@@ -104,68 +136,70 @@
                 android:contentDescription="搜索"
                 android:padding="8dp"
                 android:src="@drawable/ic_search"
-                android:tint="?attr/cInkSoft" />
+                app:tint="?attr/cInkSoft" />
         </LinearLayout>
 
             <!-- 文章 / 动态：两个模块的入口，压在同一块顶栏玻璃上 -->
-            <LinearLayout
+            <!-- 文章 / 精选 / 动态：一枚会滑动的胶囊，不是三段各自换底色 -->
+            <FrameLayout
                 android:id="@+id/seg"
                 android:layout_width="match_parent"
                 android:layout_height="34dp"
                 android:layout_marginStart="18dp"
                 android:layout_marginTop="2dp"
                 android:layout_marginEnd="18dp"
-                android:background="@drawable/bg_glass_outline"
-                android:orientation="horizontal"
-                android:padding="3dp">
+                android:background="@drawable/bg_stats_pill">
 
-                <TextView
-                    android:id="@+id/seg_posts"
+                <View
+                    android:id="@+id/seg_cursor"
                     android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_pill_brand"
-                    android:gravity="center"
-                    android:text="文章"
-                    android:textColor="?attr/cOnBrand"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:layout_height="0dp"
+                    android:layout_gravity="top|start"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginTop="3dp"
+                    android:background="@drawable/bg_pill_brand" />
 
-                <TextView
-                    android:id="@+id/seg_moments"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:text="动态"
-                    android:textColor="@color/ink_faint"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                    android:orientation="horizontal"
+                    android:padding="3dp">
 
-            <!-- 分类胶囊：挂在文章/动态切换下面，属于文章模块 -->
-            <HorizontalScrollView
-                android:id="@+id/chips_scroll"
-                android:layout_width="match_parent"
-                android:layout_height="34dp"
-                android:layout_marginStart="18dp"
-                android:layout_marginTop="4dp"
-                android:layout_marginEnd="12dp"
-                android:layout_marginBottom="4dp"
-                android:clipToPadding="false"
-                android:fadingEdge="horizontal"
-                android:scrollbars="none"
-                android:visibility="gone">
+                    <TextView
+                        android:id="@+id/seg_posts"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:gravity="center"
+                        android:text="文章"
+                        android:textColor="?attr/cOnBrand"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/chips"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:gravity="center_vertical"
-                    app:chipSpacingHorizontal="6dp"
-                    app:selectionRequired="true"
-                    app:singleLine="true"
-                    app:singleSelection="true" />
-            </HorizontalScrollView>
+                    <TextView
+                        android:id="@+id/seg_featured"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:gravity="center"
+                        android:text="精选"
+                        android:textColor="@color/ink_faint"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/seg_moments"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:gravity="center"
+                        android:text="动态"
+                        android:textColor="@color/ink_faint"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </FrameLayout>
 
         </LinearLayout>
     </LinearLayout>
@@ -191,8 +225,8 @@
             android:text="写文章"
             android:textColor="?attr/cOnBrand"
             app:backgroundTint="?attr/cBrand"
-            app:cornerRadius="18dp"
-            app:elevation="8dp"
+            app:cornerRadius="22dp"
+            app:elevation="12dp"
             app:icon="@drawable/ic_add"
             app:iconTint="?attr/cOnBrand" />
 

@@ -31,12 +31,15 @@ android {
         applicationId "io.github.zxcv10336.blogadmin"
         minSdk 24
         targetSdk 34
-        versionCode 158
-        versionName "1.50.0"
+        versionCode 245
+        versionName "1.96.39"
         buildConfigField "String", "DEFAULT_BRANCH", '"main"'
         buildConfigField "String", "DEFAULT_API", '"https://api.github.com"'
         buildConfigField "String", "UPDATE_OWNER", '"zxcv10336"'
         buildConfigField "String", "UPDATE_REPO", '"zxcv10336.github.io"'
+        // 开源渠道的更新来源：不带后端配置的包查这个仓库，两条渠道各走各的，不会互相装错包
+        buildConfigField "String", "UPDATE_REPO_OSS", '"blog-manager-android"'
+        buildConfigField "String", "UPDATE_REPO_SELFUSE", '"blog-manager-selfuse"'
         // 单包：一套 APK 跑两种身份。博客账号登录进读者端，博主账号登录进管理端；
         // GitHub 授权只作为发布/改稿的写权限，不再单独出读者包，也不内置任何令牌。
         buildConfigField "String", "DEFAULT_OWNER", '""'

@@ -1,6 +1,7 @@
 package io.github.zxcv10336.blogadmin;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MenuItem;
@@ -17,16 +18,19 @@ import androidx.annotation.NonNull;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import java.util.TimeZone;
 
 import io.github.zxcv10336.blogadmin.ui.AppDialog;
 import io.github.zxcv10336.blogadmin.ui.Av;
-import io.github.zxcv10336.blogadmin.ui.UserCard;
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
+import io.github.zxcv10336.blogadmin.ui.Photos;
+import io.github.zxcv10336.blogadmin.ui.ShareCard;
+import io.github.zxcv10336.blogadmin.ui.SharePreview;
 
 /** 已发布文章的阅读页：原生渲染正文，顶部和底部都能进「修改文章」。 */
 public class ReadActivity extends BaseActivity {
@@ -48,9 +52,32 @@ public class ReadActivity extends BaseActivity {
     private String page = "";
     private String title = "";
     private String date = "";
+    /** 第一个标签，分享卡底部当话题用。 */
+    private String firstTag = "";
     private boolean edited;
     private boolean loadedOnce;
     private int loadSeq;
+
+    // 朗读：正文转成段落交给系统语音，底部挂一条控制栏
+    private TtsPlayer voice;
+    private LinearLayout voiceBar;
+    private TextView voiceTip;
+    private String voiceBody = "";
+    private final float[] rates = {1f, 1.25f, 0.85f};
+
+    // 续读：按文章记住滚到哪儿了，下次进来接着看，不用重新翻
+    private androidx.core.widget.NestedScrollView scroller;
+    private float posSaved = -1f;
+    private long readStart = 0L;       // 本次停留起点，用来记阅读时长
+    private boolean sessionCounted = false;
+    /** 跳转动画期间不记位置，否则会把中途那一下当成「读到这儿」。 */
+    private boolean posQuiet = false;
+    /** 缓存先画一遍、网络再刷一遍，别把提示条插两次。 */
+    private boolean posTipShown = false;
+
+    // 离线：自己存的正文，没网也能读
+    private List<String> curTags = new java.util.ArrayList<>();
+    private boolean offlineOnly = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,6 +115,8 @@ public class ReadActivity extends BaseActivity {
         titleView.setText(title);
         meta.setText(date);
 
+        bindScrollMemory();
+
         commentsTitle = findViewById(R.id.comments_title);
         commentsStatus = findViewById(R.id.comments_status);
         commentsList = findViewById(R.id.comments_list);
@@ -99,12 +128,76 @@ public class ReadActivity extends BaseActivity {
                 Prefs.get(this).setCommentAnon(on));
         commentSend.setOnClickListener(v -> sendComment());
 
-        load();
+        offlineOnly = getIntent().getBooleanExtra("offline", false);
+        if (offlineOnly) {
+            Offline.Item off = Offline.load(this, path);
+            if (off != null && !off.body.isEmpty()) {
+                meta.setText("离线 · " + (off.date == null ? "" : off.date));
+                bind(off.title, off.date, off.tags, off.body);
+                U.toast(this, "读的是离线保存的那份");
+            } else {
+                offlineOnly = false;
+                load();
+            }
+        } else {
+            load();
+        }
+    }
+
+    /** 菜单里「离线保存」的标题跟着状态走：存过就写「已离线」。 */
+    @Override
+    public boolean onPrepareOptionsMenu(android.view.Menu menu) {
+        MenuItem it = menu.findItem(R.id.action_offline);
+        if (it != null) {
+            boolean site = path.startsWith("/");
+            it.setVisible(!site);
+            it.setTitle(Offline.has(this, path) ? "已离线（点此移除）" : "离线保存");
+        }
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        // 文章配图存相册：老系统要存储权限，结果从这里回到看图逻辑
+        io.github.zxcv10336.blogadmin.ui.Photos.onPermissionResult(this, requestCode, grantResults);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // 退出前把阅读位置记进「继续读」索引；读到 97% 以上算读完，行里会标出来
+        if (!path.isEmpty()) {
+            float r = posSaved >= 0f ? posSaved : posStore().getFloat(posKey(), 0f);
+            ReadTrail.note(this, path, title, r);
+        }
+        // 本次停留算进阅读账本；被来电或跳转打断也算，按实际秒数记
+        if (readStart > 0L) {
+            ReadTrail.addSeconds(this, (System.currentTimeMillis() - readStart) / 1000L);
+            readStart = 0L;
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (voice != null) {
+            voice.release();
+            voice = null;
+        }
+        super.onDestroy();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        readStart = System.currentTimeMillis();
+        if (!sessionCounted) {
+            sessionCounted = true;
+            ReadTrail.countSession(this);
+            ReadTrail.prune(this);
+        }
         if (edited) {
             edited = false;
             load();
@@ -458,11 +551,254 @@ public class ReadActivity extends BaseActivity {
     }
 
     private boolean onMenu(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_voice) {
+            toggleVoice();
+            return true;
+        }
+        if (item.getItemId() == R.id.action_share) {
+            sharePost();
+            return true;
+        }
+        if (item.getItemId() == R.id.action_offline) {
+            toggleOffline();
+            return true;
+        }
         if (item.getItemId() == R.id.action_edit) {
             openEdit();
             return true;
         }
         return false;
+    }
+
+    /**
+     * 分享：先挑一套卡片配色，把文章画成图发出去；
+     * 想省事也可以只发标题和链接。
+     */
+    private void sharePost() {
+        String link = shareLink();
+        if (link.isEmpty()) {
+            U.toast(this, "还没设置站点地址，先去设置里填一下");
+            return;
+        }
+        int n = ShareCard.THEME_NAMES.length;
+        String[] labels = new String[n + 1];
+        System.arraycopy(ShareCard.THEME_NAMES, 0, labels, 0, n);
+        labels[n] = "只发标题和链接";
+        int last = Prefs.get(this).shareTheme();
+        String lastHint = ShareCard.THEME_NAMES[Math.max(0, Math.min(last, n - 1))].split(" · ")[0];
+        AppDialog.sheet(this, "分享这篇文章", "挑一套配色，生成一张能直接发的图（上次用的是 " + lastHint + "）",
+                labels, -1, i -> {
+                    if (i >= n) shareText(link);
+                    else {
+                        Prefs.get(this).setShareTheme(i);
+                        shareCard(link, i);
+                    }
+                });
+    }
+
+    /** 纯文字：标题 + 站内链接，交给系统分享面板。 */
+    private void shareText(String link) {
+        String name = title == null ? "" : title.trim();
+        String text = name.isEmpty() ? link : name + "\n" + link;
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, name)
+                .putExtra(Intent.EXTRA_TEXT, text);
+        try {
+            startActivity(Intent.createChooser(send, "分享这篇文章"));
+        } catch (Exception e) {
+            copyText(text, "没有可分享的应用，链接已复制");
+        }
+    }
+
+    /** 生成分享卡：后台画图、写缓存目录，再通过 FileProvider 把图片交给别的应用。 */
+    private void shareCard(String link, int theme) {
+        final String name = title == null ? "" : title.trim();
+        final String excerpt = ShareCard.clean(voiceBody);
+        final String when = date == null ? "" : date.trim();
+        final String host = hostOf(link);
+        final String tag = firstTag;
+        final String body = name.isEmpty() ? link : name + "\n" + link;
+        U.toast(this, "正在生成分享卡…");
+        new Thread(() -> {
+            final Bitmap bmp;
+            try {
+                bmp = ShareCard.render(name, excerpt, "", when, host, tag, theme);
+            } catch (Throwable t) {
+                runOnUiThread(() -> U.toast(this, "卡片生成失败，再试一次"));
+                return;
+            }
+            File dir = new File(getCacheDir(), "share");
+            if (!dir.exists() && !dir.mkdirs()) {
+                runOnUiThread(() -> U.toast(this, "卡片存不下，检查下存储空间"));
+                return;
+            }
+            File file = new File(dir, "card-" + System.currentTimeMillis() + ".png");
+            SharePreview.trimCache(dir);
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+            } catch (Exception e) {
+                runOnUiThread(() -> U.toast(this, "卡片生成失败，再试一次"));
+                return;
+            }
+            android.net.Uri uri;
+            try {
+                uri = androidx.core.content.FileProvider.getUriForFile(
+                        this, getPackageName() + ".fileprovider", file);
+            } catch (Exception e) {
+                runOnUiThread(() -> U.toast(this, "卡片路径没配上，先用文字分享"));
+                return;
+            }
+            runOnUiThread(() -> SharePreview.show(ReadActivity.this, bmp, uri, theme, body,
+                    () -> shareCard(shareLink(), (theme + 1) % ShareCard.THEME_NAMES.length)));
+        }, "share-card").start();
+    }
+
+    private void copyText(String text, String tip) {
+        android.content.ClipboardManager cm =
+                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("share", text));
+        U.toast(this, tip);
+    }
+
+    /** 从完整链接里取域名，卡片底部只放这个，不写长网址。 */
+    private static String hostOf(String link) {
+        try {
+            java.net.URI uri = java.net.URI.create(link);
+            String h = uri.getHost();
+            return h == null ? "" : h;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** 站内路径加站点域名；page 为空时按来源文件推一个。 */
+    private String shareLink() {
+        String pagePath = page == null || page.isEmpty() ? Comments.pageOf(path, null) : page;
+        String base = Prefs.get(this).site();
+        if (base == null) base = "";
+        base = base.trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        if (base.isEmpty() || pagePath == null || pagePath.isEmpty()) return "";
+        return base + pagePath;
+    }
+
+    /** 朗读 / 收起：正文为空时给个提示，别静默。 */
+    private void toggleVoice() {
+        if (voiceBar != null && voiceBar.getVisibility() == View.VISIBLE) {
+            stopVoice();
+            return;
+        }
+        java.util.List<String> chunks = TtsPlayer.chunks(voiceBody);
+        if (chunks.isEmpty()) {
+            U.toast(this, "正文还没读出来，稍等一下再点");
+            return;
+        }
+        buildVoiceBar();
+        voiceBar.setVisibility(View.VISIBLE);
+        if (voice == null) voice = new TtsPlayer();
+        voice.start(this, new TtsPlayer.Cb() {
+            @Override public void onProgress(int idx, int total) {
+                voiceTip.setText("朗读中 " + (idx + 1) + "/" + total + " 段");
+            }
+
+            @Override public void onFinish() {
+                voiceTip.setText("读完了");
+                voiceBar.postDelayed(() -> {
+                    if (voiceBar != null) voiceBar.setVisibility(View.GONE);
+                }, 1600);
+            }
+
+            @Override public void onUnavailable(String why) {
+                U.toast(ReadActivity.this, why);
+                if (voiceBar != null) voiceBar.setVisibility(View.GONE);
+            }
+        }, chunks, rates[0]);
+    }
+
+    private void stopVoice() {
+        if (voice != null) voice.stop();
+        if (voiceBar != null) voiceBar.setVisibility(View.GONE);
+    }
+
+    /** 底部控制栏：状态、语速、停止。只在朗读时出现。 */
+    private void buildVoiceBar() {
+        if (voiceBar != null) return;
+        voiceBar = new LinearLayout(this);
+        voiceBar.setOrientation(LinearLayout.HORIZONTAL);
+        voiceBar.setGravity(Gravity.CENTER_VERTICAL);
+        voiceBar.setBackgroundResource(R.drawable.bg_glass_field);
+        voiceBar.setPadding(dp(14), dp(8), dp(8), dp(8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        int m = dp(12);
+        lp.setMargins(m, 0, m, m);
+        voiceBar.setLayoutParams(lp);
+
+        TextView icon = new TextView(this);
+        icon.setText("🔊");
+        icon.setTextSize(13f);
+        icon.setPadding(0, 0, dp(8), 0);
+        voiceBar.addView(icon);
+
+        voiceTip = new TextView(this);
+        voiceTip.setTextSize(11.5f);
+        voiceTip.setSingleLine(true);
+        voiceTip.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        voiceTip.setTextColor(Skin.inkSoft(this));
+        voiceBar.addView(voiceTip, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        final int[] ri = {0};
+        TextView rateBtn = new TextView(this);
+        rateBtn.setText("1.0×");
+        rateBtn.setTextSize(11.5f);
+        rateBtn.setTextColor(Skin.brand(this));
+        rateBtn.setPadding(dp(10), dp(6), dp(10), dp(6));
+        rateBtn.setOnClickListener(v -> {
+            ri[0] = (ri[0] + 1) % rates.length;
+            float r = rates[ri[0]];
+            rateBtn.setText(r == 1f ? "1.0×" : (r > 1f ? "1.25×" : "0.85×"));
+            if (voice != null) voice.setRate(r);
+        });
+        voiceBar.addView(rateBtn);
+
+        TextView stop = new TextView(this);
+        stop.setText("停止");
+        stop.setTextSize(11.5f);
+        stop.setTextColor(Skin.inkSoft(this));
+        stop.setPadding(dp(10), dp(6), dp(10), dp(6));
+        stop.setOnClickListener(v -> stopVoice());
+        voiceBar.addView(stop);
+
+        View root = findViewById(R.id.root);
+        if (root instanceof LinearLayout) ((LinearLayout) root).addView(voiceBar);
+    }
+
+    /** 存 / 取消离线：正文已经渲染出来才存，避免存下空壳。 */
+    private void toggleOffline() {
+        if (path.isEmpty() || path.startsWith("/")) return;
+        if (Offline.has(this, path)) {
+            Offline.remove(this, path);
+            invalidateOptionsMenu();
+            U.toast(this, "已从离线里移除");
+            return;
+        }
+        final String body = voiceBody;
+        if (body == null || body.trim().isEmpty()) {
+            U.toast(this, "正文还没读出来，稍等一下再存");
+            return;
+        }
+        final String t = titleView.getText() == null ? "" : titleView.getText().toString();
+        final String dt = date == null ? "" : date;
+        final List<String> tg = new ArrayList<>(curTags);
+        new Thread(() -> {
+            boolean ok = Offline.save(this, path, t, dt, tg, body);
+            U.ui(() -> {
+                invalidateOptionsMenu();
+                U.toast(ReadActivity.this, ok ? "已存到离线，没网也能读" : "存不下，检查下存储空间");
+            });
+        }, "offline-save").start();
     }
 
     private void openEdit() {
@@ -488,6 +824,7 @@ public class ReadActivity extends BaseActivity {
         new Thread(() -> {
             // 上次读过的正文先铺上去，再问 GitHub 要最新的：回头翻同一篇不用再等一次接口
             String cacheKey = "doc_" + path;
+            final boolean[] cachedShown = {false};
             if (!loadedOnce) {
                 String cached = Cache.get(cacheKey);
                 if (!cached.isEmpty()) {
@@ -499,7 +836,10 @@ public class ReadActivity extends BaseActivity {
                         final String ctTitle = o.optString("title", title);
                         final String ctDate = o.optString("date", date);
                         final String ctBody = o.optString("body", "");
-                        if (!ctBody.isEmpty()) U.ui(() -> bind(ctTitle, ctDate, ct, ctBody));
+                        if (!ctBody.isEmpty()) {
+                            cachedShown[0] = true;
+                            U.ui(() -> bind(ctTitle, ctDate, ct, ctBody));
+                        }
                     } catch (Exception ignored) {
                     }
                 }
@@ -526,8 +866,19 @@ public class ReadActivity extends BaseActivity {
                 U.ui(() -> bind(finalTitle, finalDate, tags, finalBody));
             } catch (Exception e) {
                 U.ui(() -> {
-                    U.toast(this, "读取失败：" + e.getMessage());
-                    if (!loadedOnce) finish();
+                    // 有上次缓存就留着让人继续读，别一断网就把页面关掉
+                    Offline.Item off = Offline.load(this, path);
+                    if (off != null && !off.body.isEmpty()) {
+                        bind(off.title, off.date, off.tags, off.body);
+                        U.toast(this, "网络不通，读的是离线保存的那份");
+                        return;
+                    }
+                    if (cachedShown[0]) {
+                        U.toast(this, "网络读取失败，正在看上次缓存的内容");
+                    } else {
+                        U.toast(this, "读取失败：" + e.getMessage());
+                        if (!loadedOnce) finish();
+                    }
                 });
             }
         }, "read-load").start();
@@ -606,6 +957,85 @@ public class ReadActivity extends BaseActivity {
 
         countView();
 
+        firstTag = (tags == null || tags.isEmpty() || tags.get(0) == null) ? "" : tags.get(0);
+        curTags = tags == null ? new java.util.ArrayList<>() : new ArrayList<>(tags);
+        voiceBody = bodyText;
+        invalidateOptionsMenu();
         Md.render(this, body, bodyText, App.siteBase());
+        restorePos();
+    }
+
+    // ---------------- 续读 ----------------
+
+    /** 位置按比例存（0–1），换了字号、换了屏宽也还落到同一段。 */
+    private android.content.SharedPreferences posStore() {
+        return getSharedPreferences("read_pos", MODE_PRIVATE);
+    }
+
+    private String posKey() {
+        return "p_" + Integer.toHexString(path.hashCode());
+    }
+
+    private void bindScrollMemory() {
+        scroller = findViewById(R.id.scroll);
+        if (scroller == null) return;
+        scroller.setOnScrollChangeListener((androidx.core.widget.NestedScrollView v, int x, int y, int ox, int oy) -> {
+            if (posQuiet || path.isEmpty()) return;
+            int span = v.getChildAt(0) == null ? 0
+                    : Math.max(1, v.getChildAt(0).getHeight() - v.getHeight());
+            float ratio = Math.min(1f, Math.max(0f, y / (float) span));
+            if (Math.abs(ratio - posSaved) < 0.01f) return;
+            posSaved = ratio;
+            posStore().edit().putFloat(posKey(), ratio).apply();
+        });
+    }
+
+    /** 读完回来：在正文顶上放一行「上次读到 62%」，点了回去，不点就从头看。 */
+    private void restorePos() {
+        if (posTipShown || scroller == null || path.isEmpty()) return;
+        // 从「继续读」点进来：不弹提示行，直接落回那一段
+        float jump = getIntent().getFloatExtra("jump", -1f);
+        if (jump >= 0f) {
+            posTipShown = true;
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> jumpTo(jump), 320);
+            return;
+        }
+        final float ratio = posStore().getFloat(posKey(), 0f);
+        if (ratio < 0.03f) return;
+        final int pct = Math.round(ratio * 100);
+        posTipShown = true;
+        TextView tip = new TextView(this);
+        tip.setText("上次读到 " + pct + "% · 点这里接着看");
+        tip.setTextSize(11.5f);
+        tip.setTextColor(Skin.brand(this));
+        tip.setBackgroundResource(R.drawable.bg_glass_field);
+        int ph = dp(10), pv = dp(8);
+        tip.setPadding(ph + dp(2), pv, ph + dp(2), pv);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(10);
+        tip.setLayoutParams(lp);
+        tip.setOnClickListener(v -> {
+            jumpTo(ratio);
+            tip.animate().alpha(0f).setDuration(180).withEndAction(() -> body.removeView(tip)).start();
+        });
+        body.addView(tip, 0);
+        // 不点就一直挂着，读完这条下次进来会换成新的百分比
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (tip.getParent() != null) {
+                tip.animate().alpha(0f).setDuration(400).withEndAction(() -> body.removeView(tip)).start();
+            }
+        }, 12000);
+    }
+
+    private void jumpTo(final float ratio) {
+        if (scroller == null || scroller.getChildAt(0) == null) return;
+        posQuiet = true;
+        final int span = Math.max(0, scroller.getChildAt(0).getHeight() - scroller.getHeight());
+        scroller.smoothScrollTo(0, Math.round(span * Math.min(1f, Math.max(0f, ratio))));
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            posSaved = ratio;
+            posQuiet = false;
+        }, 900);
     }
 }

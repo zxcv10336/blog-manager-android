@@ -34,10 +34,13 @@ public class MsgFeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private static final int TYPE_HEAD = 0;
     private static final int TYPE_NOTICE = 1;
     private static final int TYPE_DM = 2;
+    private static final int TYPE_DAY = 3;
 
     private static class Row {
         String title;
         String count;
+        /** 日期分段的小标题：今天 / 昨天 / 最近七天 / 更早 */
+        String day;
         Comments.Notice notice;
         Comments.DmConv conv;
     }
@@ -51,27 +54,89 @@ public class MsgFeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         this.onConv = c;
     }
 
+    /** 单栏页面（全部通知）不需要「通知与互动」这种分栏标题，关掉即可 */
+    public boolean showHeads = true;
+
+    /** 通知按天分段：账本攒到一百多条以后，光靠时间倒序翻不动。 */
+    public boolean groupByDay = false;
+
+    /** 上次列表的指纹：内容没变就不重绘，20 秒一轮的轮询不再让列表一闪一闪。 */
+    private String lastSig = "";
+
     public void set(List<Comments.Notice> notices, List<Comments.DmConv> convs) {
-        rows.clear();
+        java.util.ArrayList<Row> next = new java.util.ArrayList<>();
         if (notices != null && !notices.isEmpty()) {
-            rows.add(head("通知与互动", notices.size() + " 条"));
-            for (Comments.Notice n : notices) {
-                Row r = new Row();
-                r.notice = n;
-                rows.add(r);
+            if (groupByDay) {
+                String last = null;
+                for (Comments.Notice n : notices) {
+                    String d = dayBucket(n.createdAt);
+                    if (!d.equals(last)) {
+                        Row h = new Row();
+                        h.day = d;
+                        next.add(h);
+                        last = d;
+                    }
+                    Row r = new Row();
+                    r.notice = n;
+                    next.add(r);
+                }
+            } else {
+                if (showHeads) next.add(head("通知与互动", notices.size() + " 条"));
+                for (Comments.Notice n : notices) {
+                    Row r = new Row();
+                    r.notice = n;
+                    next.add(r);
+                }
             }
         }
         if (convs != null && !convs.isEmpty()) {
             int unread = 0;
             for (Comments.DmConv c : convs) unread += c.unread;
-            rows.add(head("私信", unread > 0 ? unread + " 条未读" : convs.size() + " 个会话"));
+            if (showHeads) next.add(head("私信", unread > 0 ? unread + " 条未读" : convs.size() + " 个会话"));
             for (Comments.DmConv c : convs) {
                 Row r = new Row();
                 r.conv = c;
-                rows.add(r);
+                next.add(r);
             }
         }
+        StringBuilder sb = new StringBuilder();
+        for (Row r : next) {
+            if (r.notice != null) {
+                sb.append('n').append(r.notice.id).append(r.notice.read ? '1' : '0')
+                        .append(r.notice.excerpt).append(r.notice.status);
+            } else if (r.conv != null) {
+                sb.append('c').append(r.conv.uid).append(r.conv.unread)
+                        .append(r.conv.at).append(r.conv.last);
+            } else if (r.day != null) {
+                sb.append('d').append(r.day);
+            } else {
+                sb.append('h').append(r.title).append(r.count);
+            }
+            sb.append('\n');
+        }
+        String sig = sb.toString();
+        if (sig.equals(lastSig)) return;
+        lastSig = sig;
+        rows.clear();
+        rows.addAll(next);
         notifyDataSetChanged();
+    }
+
+    /** 时间落在哪一段。不用「本周」，跨月时那种说法反而让人算不清。 */
+    private static String dayBucket(long ts) {
+        if (ts <= 0) return "更早";
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        int y = now.get(java.util.Calendar.YEAR), d = now.get(java.util.Calendar.DAY_OF_YEAR);
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(ts);
+        if (c.get(java.util.Calendar.YEAR) == y && c.get(java.util.Calendar.DAY_OF_YEAR) == d) return "今天";
+        java.util.Calendar yest = (java.util.Calendar) now.clone();
+        yest.add(java.util.Calendar.DAY_OF_YEAR, -1);
+        if (c.get(java.util.Calendar.YEAR) == yest.get(java.util.Calendar.YEAR)
+                && c.get(java.util.Calendar.DAY_OF_YEAR) == yest.get(java.util.Calendar.DAY_OF_YEAR)) return "昨天";
+        long diff = now.getTimeInMillis() - ts;
+        if (diff > 0 && diff < 7L * 24 * 3600 * 1000) return "最近七天";
+        return "更早";
     }
 
     private static Row head(String title, String count) {
@@ -86,6 +151,7 @@ public class MsgFeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         Row r = rows.get(position);
         if (r.notice != null) return TYPE_NOTICE;
         if (r.conv != null) return TYPE_DM;
+        if (r.day != null) return TYPE_DAY;
         return TYPE_HEAD;
     }
 
@@ -99,12 +165,19 @@ public class MsgFeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         if (viewType == TYPE_DM) {
             return new DmVH(inf.inflate(R.layout.item_dm, parent, false));
         }
+        if (viewType == TYPE_DAY) {
+            return new DayVH(inf.inflate(R.layout.item_day_header, parent, false));
+        }
         return new HeadVH(inf.inflate(R.layout.item_book_header, parent, false));
     }
 
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         Row r = rows.get(position);
+        if (holder instanceof DayVH) {
+            ((DayVH) holder).title.setText(r.day == null ? "" : r.day);
+            return;
+        }
         if (holder instanceof HeadVH) {
             HeadVH h = (HeadVH) holder;
             h.title.setText(r.title);
@@ -123,6 +196,11 @@ public class MsgFeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             h.page.setVisibility(page.isEmpty() ? View.GONE : View.VISIBLE);
             h.time.setText(fmt(n.createdAt));
             h.dot.setVisibility(n.read ? View.GONE : View.VISIBLE);
+            // 历史里看过的淡一点：这一页现在连以前的点赞、审核结果一起列着，得能一眼分出新的
+            float a = n.read ? 0.58f : 1f;
+            h.title.setAlpha(a);
+            h.excerpt.setAlpha(a);
+            h.avatar.setAlpha(n.read ? 0.75f : 1f);
             h.itemView.setOnClickListener(v -> {
                 if (onNotice != null) onNotice.open(n);
             });
@@ -169,6 +247,15 @@ public class MsgFeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             super(v);
             title = v.findViewById(R.id.book_title);
             count = v.findViewById(R.id.book_count);
+        }
+    }
+
+    static class DayVH extends RecyclerView.ViewHolder {
+        final TextView title;
+
+        DayVH(@NonNull View v) {
+            super(v);
+            title = v.findViewById(R.id.day_title);
         }
     }
 

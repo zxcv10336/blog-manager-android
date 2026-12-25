@@ -1,7 +1,9 @@
 package io.github.zxcv10336.blogadmin;
 
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
@@ -12,8 +14,10 @@ import android.widget.Toast;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import io.github.zxcv10336.blogadmin.ui.AppDialog;
 import io.github.zxcv10336.blogadmin.ui.BaseActivity;
 import io.github.zxcv10336.blogadmin.ui.PostsFragment;
 
@@ -27,6 +31,16 @@ public class SubmitActivity extends BaseActivity {
     private TextView send;
     private TextView status;
     private LinearLayout list;
+
+    // ---- 长文写作：结构统计、实时高亮、草稿、自动编辑 ----
+    private static final String DRAFT = "submit_draft";
+    private TextView stat;
+    private LinearLayout tools;
+    private final List<Object> marks = new ArrayList<>();
+    private final android.os.Handler hl = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable hlTask;
+    private Runnable draftTask;
+    private String lastTidy = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,7 +79,286 @@ public class SubmitActivity extends BaseActivity {
 
         send.setOnClickListener(v -> submit());
         // 子类审稿台会覆写 load()，字段在它自己的 onCreate 里才就绪，这里不能抢先调用
-        if (getClass() == SubmitActivity.class) load();
+        if (getClass() == SubmitActivity.class) {
+            setupEditor();
+            load();
+        }
+    }
+
+    // ---------------- 长文写作辅助 ----------------
+
+    private void setupEditor() {
+        stat = findViewById(R.id.sub_stat);
+        tools = findViewById(R.id.sub_tools);
+
+        addTool("H2", () -> insert("\n## "));
+        addTool("B 粗", () -> insert("**粗体**", 2, 2));
+        addTool("• 列表", () -> insert("\n- "));
+        addTool("❝ 引用", () -> insert("\n> "));
+        addTool("</> 代码", () -> insert("\n```\n\n```\n", 5, 5));
+        addTool("— 分割", () -> insert("\n\n---\n\n"));
+
+        contentInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+
+            @Override public void afterTextChanged(Editable s) {
+                paintStat();
+                scheduleHighlight();
+                scheduleDraft();
+            }
+        });
+
+        findViewById(R.id.sub_preview).setOnClickListener(v -> preview());
+        findViewById(R.id.sub_tidy).setOnClickListener(v -> askTidy());
+        findViewById(R.id.sub_outline).setOnClickListener(v -> makeOutline());
+        findViewById(R.id.sub_template).setOnClickListener(v -> pickTemplate());
+
+        status.setOnLongClickListener(v -> {
+            if (lastTidy == null) return false;
+            contentInput.setText(lastTidy);
+            contentInput.setSelection(lastTidy.length());
+            status.setText("已撤回上一次排版。");
+            lastTidy = null;
+            return true;
+        });
+
+        if (editingId.isEmpty()) restoreDraft();
+        paintStat();
+        scheduleHighlight();
+    }
+
+    private void addTool(String label, Runnable action) {
+        TextView chip = new TextView(this);
+        chip.setText(label);
+        chip.setTextSize(10.5f);
+        chip.setTextColor(Skin.brand(this));
+        chip.setGravity(Gravity.CENTER);
+        chip.setBackgroundResource(R.drawable.bg_book_pill);
+        chip.setPadding(dp(9), 0, dp(9), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(26));
+        lp.rightMargin = dp(7);
+        chip.setLayoutParams(lp);
+        chip.setOnClickListener(v -> action.run());
+        tools.addView(chip);
+    }
+
+    /** 在光标处插入片段；selFrom/selLen 用来把光标或选区落在片段中间。 */
+    private void insert(String piece) {
+        insert(piece, -1, -1);
+    }
+
+    private void insert(String piece, int selStart, int selLen) {
+        Editable e = contentInput.getText();
+        int st = Math.max(0, contentInput.getSelectionStart());
+        int en = Math.max(0, contentInput.getSelectionEnd());
+        if (st > en) {
+            int t = st;
+            st = en;
+            en = t;
+        }
+        e.replace(st, en, piece);
+        int base = st;
+        if (selStart >= 0 && selLen > 0) {
+            contentInput.setSelection(Math.min(base + selStart, e.length()),
+                    Math.min(base + selStart + selLen, e.length()));
+        } else if (selStart >= 0) {
+            int at = Math.min(base + selStart, e.length());
+            contentInput.setSelection(at);
+        } else {
+            int at = Math.min(base + piece.length(), e.length());
+            contentInput.setSelection(at);
+        }
+    }
+
+    private void paintStat() {
+        if (stat == null) return;
+        Markdown.Stats st = Markdown.stats(contentInput.getText().toString());
+        stat.setText(st.line());
+        stat.setTextColor(st.words == 0 ? Skin.inkFaint(this) : Skin.inkSoft(this));
+    }
+
+    /** 高亮跟着手停一下再画，免得每敲一个字都全篇重扫。 */
+    private void scheduleHighlight() {
+        if (hlTask != null) hl.removeCallbacks(hlTask);
+        hlTask = () -> {
+            Editable e = contentInput.getText();
+            Markdown.highlight(e, this, marks);
+        };
+        hl.postDelayed(hlTask, 260);
+    }
+
+    private void scheduleDraft() {
+        if (draftTask != null) hl.removeCallbacks(draftTask);
+        draftTask = () -> saveDraft(false);
+        hl.postDelayed(draftTask, 1200);
+    }
+
+    private void saveDraft(boolean force) {
+        if (!editingId.isEmpty()) return;
+        String title = titleInput.getText().toString();
+        String intro = introInput.getText().toString();
+        String body = contentInput.getText().toString();
+        if (!force && title.trim().isEmpty() && body.trim().isEmpty()) return;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject()
+                    .put("title", title).put("intro", intro).put("content", body);
+            Prefs.get(this).saveDraft(DRAFT, o.toString());
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void restoreDraft() {
+        String raw = Prefs.get(this).loadDraft(DRAFT);
+        if (raw == null || raw.isEmpty()) return;
+        if (!titleInput.getText().toString().trim().isEmpty()) return;
+        if (!contentInput.getText().toString().trim().isEmpty()) return;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(raw);
+            String body = o.optString("content", "");
+            if (body.trim().isEmpty()) return;
+            titleInput.setText(o.optString("title", ""));
+            introInput.setText(o.optString("intro", ""));
+            contentInput.setText(body);
+            contentInput.setSelection(body.length());
+            status.setText("接上了上次没写完的草稿，发表或清空后自动丢弃。");
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (getClass() == SubmitActivity.class && contentInput != null) saveDraft(true);
+    }
+
+    // ---------------- 自动编辑 ----------------
+
+    private void askTidy() {
+        String src = contentInput.getText().toString();
+        if (src.trim().isEmpty()) {
+            status.setText("正文还是空的，先写几句再排版。");
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("一键排版？")
+                .setMessage("会统一标题层级、列表符号、中文标点，给中英文之间补空格，压掉多余空行。代码块原样不动。\n\n排完觉得不好，长按下方提示文字可以撤回。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("开始", (d, w) -> doTidy())
+                .show();
+    }
+
+    private void doTidy() {
+        String src = contentInput.getText().toString();
+        String tidy = Markdown.tidy(src);
+        if (tidy.equals(src)) {
+            status.setText("已经是干净的排版，没有可改的地方。");
+            return;
+        }
+        lastTidy = src;
+        contentInput.setText(tidy);
+        contentInput.setSelection(tidy.length());
+        int changed = 0;
+        String[] a = src.split("\n", -1);
+        String[] b = tidy.split("\n", -1);
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            String x = i < a.length ? a[i].trim() : "";
+            String y = i < b.length ? b[i].trim() : "";
+            if (!x.equals(y)) changed++;
+        }
+        status.setText("排版完成，调整了 " + changed + " 行 · 长按这行可撤回");
+    }
+
+    private void makeOutline() {
+        String src = contentInput.getText().toString();
+        String outline = Markdown.outline(src);
+        if (outline.isEmpty()) {
+            status.setText("还没识别到标题。用「H2」写几个 ## 小标题，再生成目录。");
+            return;
+        }
+        final String block = "## 目录\n\n" + outline + "\n\n";
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("生成目录？")
+                .setMessage("会把 " + outline.split("\n").length + " 个标题抽成目录，插在正文最前面。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("插入", (d, w) -> {
+                    Editable e = contentInput.getText();
+                    String all = e.toString();
+                    // 有大标题就排在它下面，没有就放最前面
+                    int at = 0;
+                    if (all.startsWith("#")) {
+                        int nl = all.indexOf('\n');
+                        at = nl < 0 ? all.length() : nl + 1;
+                    }
+                    e.insert(at, (at == 0 ? "" : "\n") + block);
+                    contentInput.setSelection(at);
+                    status.setText("目录已插入，回头改了标题记得再生成一次。");
+                })
+                .show();
+    }
+
+    private void pickTemplate() {
+        AppDialog.sheet(this, "套一个模板", "骨架先撑起来，往里填字就行", Markdown.TEMPLATE_NAMES, -1, index -> {
+            String tpl = Markdown.template(index);
+            String now = contentInput.getText().toString();
+            if (now.trim().isEmpty()) {
+                applyTemplate(index, tpl);
+                return;
+            }
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("覆盖现在的正文？")
+                    .setMessage("现在写的 " + Markdown.stats(now).words + " 个字会被替换掉，标题和简介不动。")
+                    .setNegativeButton("再想想", null)
+                    .setPositiveButton("覆盖", (d, w) -> applyTemplate(index, tpl))
+                    .show();
+        });
+    }
+
+    private void applyTemplate(int which, String tpl) {
+        contentInput.setText(tpl);
+        contentInput.setSelection(0);
+        if (titleInput.getText().toString().trim().isEmpty()) {
+            titleInput.setText(Markdown.templateTitle(which));
+            titleInput.setSelection(titleInput.getText().length());
+        }
+        status.setText("模板已铺好，把占位的句子换成自己的。");
+    }
+
+    // ---------------- 预览 ----------------
+
+    private void preview() {
+        String src = contentInput.getText().toString();
+        if (src.trim().isEmpty()) {
+            status.setText("正文还是空的，没东西可预览。");
+            return;
+        }
+        final androidx.appcompat.app.AlertDialog dialog =
+                new androidx.appcompat.app.AlertDialog.Builder(this).create();
+        View root = View.inflate(this, R.layout.dialog_md_preview, null);
+        TextView meta = root.findViewById(R.id.mp_meta);
+        TextView body = root.findViewById(R.id.mp_body);
+        Markdown.Stats st = Markdown.stats(src);
+        String title = titleInput.getText().toString().trim();
+        meta.setText((title.isEmpty() ? "" : title + "  ·  ") + st.line());
+        body.setText(Markdown.render(src, this));
+
+        root.findViewById(R.id.mp_close_x).setOnClickListener(v -> dialog.dismiss());
+        root.findViewById(R.id.mp_close).setOnClickListener(v -> dialog.dismiss());
+        root.findViewById(R.id.mp_tidy).setOnClickListener(v -> {
+            dialog.dismiss();
+            askTidy();
+        });
+
+        dialog.setView(root);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout(
+                    (int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
+                    (int) (getResources().getDisplayMetrics().heightPixels * 0.82f));
+        }
     }
 
     private void submit() {
@@ -105,6 +398,7 @@ public class SubmitActivity extends BaseActivity {
                 titleInput.setText("");
                 introInput.setText("");
                 contentInput.setText("");
+                Prefs.get(SubmitActivity.this).removeDraft(DRAFT);
                 status.setText("已投进投稿箱，等博主审核。");
                 load();
             }

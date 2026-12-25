@@ -4,15 +4,24 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingTop="26dp"
-    android:paddingBottom="6dp">
+    android:paddingStart="2dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="2dp"
+    android:paddingBottom="3dp">
+
+    <View
+        android:layout_width="4dp"
+        android:layout_height="17dp"
+        android:background="@drawable/bg_accent_bar" />
 
     <TextView
         android:id="@+id/book_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginStart="9dp"
+        android:letterSpacing="0.01"
         android:textColor="?attr/cInk"
-        android:textSize="15sp"
+        android:textSize="16sp"
         android:textStyle="bold" />
 
     <TextView
@@ -20,13 +29,18 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:textColor="?attr/cInkFaint"
-        android:textSize="11sp" />
+        android:background="@drawable/bg_book_pill"
+        android:paddingStart="7dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="7dp"
+        android:paddingBottom="2dp"
+        android:textColor="?attr/cBrand"
+        android:textSize="10.5sp" />
 
     <View
         android:layout_width="0dp"
-        android:layout_height="1dp"
+        android:layout_height="1.5dp"
         android:layout_marginStart="12dp"
         android:layout_weight="1"
-        android:background="?attr/cLine" />
+        android:background="@drawable/bg_line_fade" />
 </LinearLayout>

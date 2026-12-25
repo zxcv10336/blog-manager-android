@@ -21,8 +21,6 @@ import io.github.zxcv10336.blogadmin.DmActivity;
 import io.github.zxcv10336.blogadmin.DmChatActivity;
 import io.github.zxcv10336.blogadmin.MsgWatch;
 import io.github.zxcv10336.blogadmin.R;
-import io.github.zxcv10336.blogadmin.ReadActivity;
-import io.github.zxcv10336.blogadmin.UserPageActivity;
 
 /**
  * 消息：底部第二个页签。上面是评论与回复，下面是私信会话，
@@ -37,8 +35,14 @@ public class DmFragment extends Fragment {
     private RecyclerView list;
     private TextView state;
     private TextView empty;
-    private TextView newBtn;
-    private TextView readAll;
+    /** 消息页第一屏那张通知卡：条数、最新一条摘要、未读角标 */
+    private TextView noticeSub;
+    private TextView noticeBadge;
+    /** 消息页第一屏那张群入口卡：副标题写几个群，右边挂未读数 */
+    private TextView groupSub;
+    private TextView groupBadge;
+    /** 群的总数，用来写「3 个群」还是「建个群」；-1 表示还没读到，别急着下结论 */
+    private int groupCount = -1;
     private MsgFeedAdapter adapter;
     private Unread unreadCb;
     private int seq = 0;
@@ -47,6 +51,7 @@ public class DmFragment extends Fragment {
     private List<Comments.DmConv> convs;
     private int noticeUnread = 0;
     private int dmUnread = 0;
+    private int groupUnread = 0;
     /** 上一次真正连网的时间：切页签、返回页面都别重复拉同一份数据 */
     private long lastFetch = 0L;
     /** 这次打开 App 里已经点掉的通知：后端还没标完时刷新回来也别再冒出来 */
@@ -64,29 +69,22 @@ public class DmFragment extends Fragment {
         list = root.findViewById(R.id.dm_list);
         state = root.findViewById(R.id.dm_state);
         empty = root.findViewById(R.id.dm_empty);
-        newBtn = root.findViewById(R.id.dm_new);
-        readAll = root.findViewById(R.id.dm_read_all);
+        noticeSub = root.findViewById(R.id.dm_notice_sub);
+        noticeBadge = root.findViewById(R.id.dm_notice_badge);
+        root.findViewById(R.id.dm_notice_card).setOnClickListener(v ->
+                io.github.zxcv10336.blogadmin.NoticeActivity.open(requireContext()));
+        groupSub = root.findViewById(R.id.dm_group_sub);
+        groupBadge = root.findViewById(R.id.dm_group_badge);
+        root.findViewById(R.id.dm_group_card).setOnClickListener(v ->
+                io.github.zxcv10336.blogadmin.GroupListActivity.open(requireContext()));
 
         list.setLayoutManager(new LinearLayoutManager(getContext()));
+        ScrollGate.attach(list);
         adapter = new MsgFeedAdapter(this::openNotice,
                 t -> DmChatActivity.open(requireContext(), t.uid, t.name));
         list.setAdapter(adapter);
+        gone.addAll(Prefs().readNotices());
 
-        newBtn.setOnClickListener(v -> pickPeer());
-        readAll.setOnClickListener(v -> {
-            // 先本地清空，界面立刻干净，再让后端慢慢标
-            if (notices != null) {
-                for (Comments.Notice x : notices) gone.add(x.id);
-                notices.clear();
-            }
-            noticeUnread = 0;
-            Comments.saveNotices(new java.util.ArrayList<>(), 0);
-            paint();
-            Comments.noticeRead("", new Comments.DoneCb() {
-                @Override public void ok() { }
-                @Override public void fail(String message) { toast(message); }
-            });
-        });
         paintCached();
         return root;
     }
@@ -106,7 +104,7 @@ public class DmFragment extends Fragment {
         if (!isAdded() || getView() == null) return;
         if (noticesIn != null) {
             java.util.List<Comments.Notice> kept = new java.util.ArrayList<>();
-            for (Comments.Notice x : noticesIn) if (!gone.contains(x.id)) kept.add(x);
+            for (Comments.Notice x : noticesIn) if (!x.read && !gone.contains(x.id)) kept.add(x);
             notices = kept;
             noticeUnread = Math.max(0, nu - (noticesIn.size() - kept.size()));
             painted = true;
@@ -115,6 +113,11 @@ public class DmFragment extends Fragment {
             convs = convsIn;
             dmUnread = cu;
             painted = true;
+        }
+        // 群未读跟着同一条轮询回来，不用等切页签才刷
+        if (MsgWatch.groupsKnown()) {
+            groupUnread = MsgWatch.groupUnread();
+            groupCount = MsgWatch.groupCount();
         }
         paint();
     };
@@ -161,7 +164,6 @@ public class DmFragment extends Fragment {
     public void refresh(boolean force) {
         if (state == null) return;
         Account.init(requireContext());
-        newBtn.setVisibility(Account.isAdmin() && !Prefs().readerMode() ? View.VISIBLE : View.GONE);
         // 前台看守每 20 秒已经在同步，刚拉过就别再打一遍网络
         if (!force && painted && System.currentTimeMillis() - lastFetch < 8000) return;
         lastFetch = System.currentTimeMillis();
@@ -172,7 +174,6 @@ public class DmFragment extends Fragment {
             state.setText("未登录");
             empty.setVisibility(View.VISIBLE);
             empty.setText("到「我的」用博客账号登录后，\n评论回复和私信都会出现在这里。");
-            readAll.setVisibility(View.GONE);
             if (unreadCb != null) unreadCb.onUnread(0);
             return;
         }
@@ -187,9 +188,10 @@ public class DmFragment extends Fragment {
                 java.util.Set<String> onServer = new java.util.HashSet<>();
                 for (Comments.Notice x : items) {
                     onServer.add(x.id);
-                    if (!gone.contains(x.id)) kept.add(x);
+                    if (!x.read && !gone.contains(x.id)) kept.add(x);
                 }
                 gone.retainAll(onServer);
+                Prefs().saveReadNotices(gone);
                 notices = kept;
                 noticeUnread = Math.max(0, unread - (items.size() - kept.size()));
                 painted = true;
@@ -227,21 +229,85 @@ public class DmFragment extends Fragment {
                 paint();
             }
         });
+        Comments.groupList(new Comments.GroupListCb() {
+            @Override public void ok(List<Comments.Group> items, int unread) {
+                if (mine != seq || !isAdded()) return;
+                groupUnread = unread;
+                groupCount = items == null ? 0 : items.size();
+                paintGroupCard();
+                paint();
+            }
+
+            @Override public void fail(String message) { /* 群列表读不到不影响消息页 */ }
+        });
+    }
+
+    /**
+     * 通知卡：没通知就写一句「这里会有评论和回复」，有通知就把最新那条的来人说清楚，
+     * 未读数单独挂红角标。点卡片进「全部通知」页。
+     */
+    private void paintNoticeCard() {
+        if (!isAdded() || noticeSub == null) return;
+        int n = notices == null ? 0 : notices.size();
+        if (n == 0) {
+            noticeSub.setText("评论、回复、点赞、关注、审核结果都在这");
+        } else {
+            Comments.Notice top = notices.get(0);
+            String who = top.fromName == null || top.fromName.isEmpty() ? "有人" : top.fromName;
+            String tail = top.excerpt == null ? "" : top.excerpt.trim();
+            if (tail.length() > 16) tail = tail.substring(0, 16) + "…";
+            String body = tail.isEmpty() ? who + " 有新动态" : who + "：" + tail;
+            noticeSub.setText(n + " 条 · " + body);
+        }
+        if (noticeBadge != null) {
+            if (noticeUnread > 0) {
+                noticeBadge.setVisibility(View.VISIBLE);
+                noticeBadge.setText(noticeUnread > 99 ? "99+" : String.valueOf(noticeUnread));
+            } else {
+                noticeBadge.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    /**
+     * 群入口卡：有群就写「3 个群 · 2 条新消息」，没群就写「建个群…」，
+     * 未读数单独挂一个红色角标，扫一眼就知道要不要点进去。
+     */
+    private void paintGroupCard() {
+        if (!isAdded()) return;
+        if (groupSub != null) {
+            if (groupCount < 0) {
+                // 还没读到群列表，先不动文案，别让人以为群没了
+            } else if (groupCount == 0) {
+                groupSub.setText("建个群，把几个人拉进来一起聊");
+            } else if (groupUnread > 0) {
+                groupSub.setText(groupCount + " 个群 · " + groupUnread + " 条新消息");
+            } else {
+                groupSub.setText(groupCount + " 个群 · 都看完了");
+            }
+        }
+        if (groupBadge != null) {
+            if (groupUnread > 0) {
+                groupBadge.setVisibility(View.VISIBLE);
+                groupBadge.setText(groupUnread > 99 ? "99+" : String.valueOf(groupUnread));
+            } else {
+                groupBadge.setVisibility(View.GONE);
+            }
+        }
     }
 
     private void paint() {
         if (!isAdded() || adapter == null) return;
+        paintNoticeCard();
+        paintGroupCard();
         boolean hasNotice = notices != null && !notices.isEmpty();
         boolean hasConv = convs != null && !convs.isEmpty();
-        adapter.set(notices, convs);
-        int total = noticeUnread + dmUnread;
+        adapter.set(null, convs);   // 通知已经收进上面的卡片，列表只留私信
+        int total = noticeUnread + dmUnread + groupUnread;
         if (unreadCb != null) unreadCb.onUnread(total);
-        readAll.setVisibility(hasNotice && noticeUnread > 0 ? View.VISIBLE : View.GONE);
-        empty.setVisibility(hasNotice || hasConv ? View.GONE : View.VISIBLE);
-        if (!hasNotice && !hasConv) {
-            empty.setText(Account.isAdmin() && !Prefs().readerMode()
-                    ? "还没有消息\n评论、回复、点赞、审核结果、新关注和私信，都会出现在这里"
-                    : "还没有消息\n有人评论、回复、点赞、关注你，或给你发私信，会出现在这里");
+        empty.setVisibility(hasConv ? View.GONE : View.VISIBLE);
+        if (!hasConv) {
+            empty.setText("还没有私信\n评论和回复在上面那张「通知」卡里\n群里的话点「我的群聊」");
         }
         StringBuilder sb = new StringBuilder();
         if (hasNotice) sb.append(notices.size()).append(" 条通知");
@@ -257,54 +323,12 @@ public class DmFragment extends Fragment {
     }
 
     /**
-     * 点一条回复：本地先把它从列表摘掉（界面立刻少一条），后端标已读放后台。
-     * 以前是「先等服务器回 ok，再整体 refresh」，网络慢的时候点完半天不动。
+     * 点一条通知：先从本地摘掉，再去后端标已读，然后交给 NoticeRouter 决定跳哪。
      */
     private void openNotice(Comments.Notice n) {
         removeLocally(n);
         markReadOnServer(n.id, 0);
-        String page = n.page == null ? "" : n.page;
-        String kind = n.kind == null ? "" : n.kind;
-
-        // 审核结果：先说清楚通过还是驳回，通过了能直接去看
-        if ("review".equals(kind)) {
-            boolean ok = "published".equals(n.status);
-            androidx.appcompat.app.AlertDialog.Builder b =
-                    new androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                            .setTitle(ok ? "投稿已通过" : "投稿未通过")
-                            .setMessage(n.excerpt == null || n.excerpt.isEmpty()
-                                    ? (ok ? "已经上线了。" : "可以改一改再投。") : n.excerpt)
-                            .setNegativeButton("知道了", null);
-            if (ok && !page.isEmpty()) {
-                b.setPositiveButton("去看看", (d, w) -> {
-                    Intent i = new Intent(requireContext(), ReadActivity.class);
-                    i.putExtra("path", page);
-                    i.putExtra("title", "");
-                    i.putExtra("date", "");
-                    startActivity(i);
-                });
-            }
-            b.show();
-            return;
-        }
-        // 关注：直接去对方主页，顺手回关
-        if ("follow".equals(kind)) {
-            if (n.fromUid != null && !n.fromUid.isEmpty()) {
-                UserPageActivity.open(requireContext(), n.fromUid, n.fromName);
-            }
-            return;
-        }
-        // 说说被评论、被点赞：去自己的主页看那一条
-        if ("momcomment".equals(kind) || "momreply".equals(kind) || "like".equals(kind)) {
-            UserPageActivity.openAt(requireContext(), Account.uid(), Account.name(), 1);
-            return;
-        }
-        if (page.isEmpty()) return;
-        Intent i = new Intent(requireContext(), ReadActivity.class);
-        i.putExtra("path", page);
-        i.putExtra("title", "");
-        i.putExtra("date", "");
-        startActivity(i);
+        io.github.zxcv10336.blogadmin.NoticeRouter.open(requireContext(), n);
     }
 
     /** 本地摘掉一条：列表、未读数、底栏角标、落盘快照一次同步。 */
@@ -312,6 +336,8 @@ public class DmFragment extends Fragment {
         if (notices != null) notices.remove(n);
         gone.add(n.id);
         n.read = true;
+        Prefs().addReadNotice(n.id);
+        io.github.zxcv10336.blogadmin.Inbox.dropNoticeFromElsewhere(n.id, n.createdAt);
         if (noticeUnread > 0) noticeUnread--;
         if (notices != null && notices.isEmpty()) noticeUnread = 0;
         Comments.saveNotices(notices == null ? new java.util.ArrayList<>() : notices, noticeUnread);

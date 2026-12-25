@@ -1,10 +1,8 @@
 package io.github.zxcv10336.blogadmin;
 
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -184,12 +182,7 @@ public class BackendsActivity extends BaseActivity {
         Backends.save(this, all);
     }
 
-    private String shortUrl(String url) {
-        String s = url.replace("https://", "").replace("http://", "");
-        return s.length() > 46 ? s.substring(0, 44) + "…" : s;
-    }
-
-    private int dp(int v) {
+private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 }

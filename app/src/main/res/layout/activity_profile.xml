@@ -203,10 +203,10 @@
                         android:textSize="10.5sp" />
                 </LinearLayout>
 
-                <androidx.appcompat.widget.SwitchCompat
+                <io.github.zxcv10336.blogadmin.Toggle
                     android:id="@+id/prf_view_switch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
+                    android:layout_width="46dp"
+                    android:layout_height="26dp" />
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

@@ -69,10 +69,10 @@
                         android:textColor="@color/ink"
                         android:textSize="13sp" />
 
-                    <androidx.appcompat.widget.SwitchCompat
+                    <io.github.zxcv10336.blogadmin.Toggle
                         android:id="@+id/pv_forwards"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
+                        android:layout_width="46dp"
+                        android:layout_height="26dp" />
                 </LinearLayout>
 
                 <View
@@ -94,10 +94,10 @@
                         android:textColor="@color/ink"
                         android:textSize="13sp" />
 
-                    <androidx.appcompat.widget.SwitchCompat
+                    <io.github.zxcv10336.blogadmin.Toggle
                         android:id="@+id/pv_likes"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
+                        android:layout_width="46dp"
+                        android:layout_height="26dp" />
                 </LinearLayout>
 
                 <View
@@ -119,10 +119,10 @@
                         android:textColor="@color/ink"
                         android:textSize="13sp" />
 
-                    <androidx.appcompat.widget.SwitchCompat
+                    <io.github.zxcv10336.blogadmin.Toggle
                         android:id="@+id/pv_comments"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
+                        android:layout_width="46dp"
+                        android:layout_height="26dp" />
                 </LinearLayout>
 
                 <View
@@ -144,10 +144,10 @@
                         android:textColor="@color/ink"
                         android:textSize="13sp" />
 
-                    <androidx.appcompat.widget.SwitchCompat
+                    <io.github.zxcv10336.blogadmin.Toggle
                         android:id="@+id/pv_favs"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
+                        android:layout_width="46dp"
+                        android:layout_height="26dp" />
                 </LinearLayout>
             </LinearLayout>
 

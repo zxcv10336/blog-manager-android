@@ -664,9 +664,7 @@ public class SiteDash {
         long used = Math.min(total, Math.max(0, now - start));
         int pct = (int) (used * 1000 / total);
         bar.setProgress(days < 0 ? 1000 : pct);
-        if (android.os.Build.VERSION.SDK_INT >= 21) {
-            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(tone));
-        }
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(tone));
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(6));
         barLp.topMargin = dp(14);

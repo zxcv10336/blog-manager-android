@@ -14,7 +14,7 @@
         <item name="colorOutlineVariant">@color/line</item>
         <item name="colorError">@color/bad</item>
         <item name="android:colorBackground">@color/paper</item>
-        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowBackground">@drawable/bg_ambient</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
@@ -35,7 +35,139 @@
         <item name="cInkFaint">@color/ink_faint</item>
         <item name="cLine">@color/line</item>
         <item name="cOnBrand">@color/on_brand</item>
+        <item name="cGlassCard">@color/glass_card</item>
+        <item name="cGlassCardDeep">@color/glass_card_deep</item>
+        <item name="cGlassGloss">@color/glass_gloss</item>
+        <item name="cHairline">@color/hairline</item>
+        <item name="cAmbientBase">@color/ambient_base</item>
+        <item name="cAmbientSky">@color/ambient_sky</item>
+        <item name="cAmbientA">@color/ambient_a</item>
+        <item name="cAmbientB">@color/ambient_b</item>
+        <item name="cAmbientC">@color/ambient_c</item>
 
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.BlogAdmin.Dialog</item>
+    </style>
+
+    <!-- 磨砂 · 夜间：同样一套皮，玻璃落到冷黑 -->
+    <style name="Theme.BlogAdmin.Frosted" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_frost</item>
+        <item name="colorPrimaryContainer">@color/frost_glass_card</item>
+        <item name="colorOnPrimaryContainer">@color/brand_frost_tint</item>
+        <item name="cBrand">@color/brand_frost</item>
+        <item name="cBrandDeep">@color/brand_frost_tint</item>
+        <item name="cBrandSoft">@color/frost_glass_card</item>
+        <item name="cBrandTint">@color/brand_frost_tint</item>
+        <item name="cGlassCard">@color/frost_glass_card</item>
+        <item name="cGlassCardDeep">@color/frost_glass_card_deep</item>
+        <item name="cGlassGloss">@color/frost_glass_gloss</item>
+        <item name="cHairline">@color/frost_hairline</item>
+        <item name="cAmbientBase">@color/frost_ambient_base</item>
+        <item name="cAmbientSky">@color/frost_ambient_sky</item>
+        <item name="cAmbientA">@color/frost_ambient_a</item>
+        <item name="cAmbientB">@color/frost_ambient_b</item>
+        <item name="cAmbientC">@color/frost_ambient_c</item>
+    </style>
+
+    <!-- 薄荷 · 夜间 -->
+    <style name="Theme.BlogAdmin.Jade" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_jade</item>
+        <item name="colorPrimaryContainer">@color/brand_jade_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_jade_dark</item>
+        <item name="cBrand">@color/brand_jade</item>
+        <item name="cBrandDeep">@color/brand_jade_dark</item>
+        <item name="cBrandSoft">@color/brand_jade_soft</item>
+        <item name="cBrandTint">@color/brand_jade_tint</item>
+        <item name="cLine">@color/jade_line</item>
+        <item name="cGlassCard">@color/jade_glass_card</item>
+        <item name="cGlassCardDeep">@color/jade_glass_card_deep</item>
+        <item name="cGlassGloss">@color/jade_glass_gloss</item>
+        <item name="cHairline">@color/jade_hairline</item>
+        <item name="cAmbientBase">@color/jade_ambient_base</item>
+        <item name="cAmbientSky">@color/jade_ambient_sky</item>
+        <item name="cAmbientA">@color/jade_ambient_a</item>
+        <item name="cAmbientB">@color/jade_ambient_b</item>
+        <item name="cAmbientC">@color/jade_ambient_c</item>
+    </style>
+
+    <!-- 暮紫 · 夜间 -->
+    <style name="Theme.BlogAdmin.Indigo" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_indigo</item>
+        <item name="colorPrimaryContainer">@color/brand_indigo_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_indigo_dark</item>
+        <item name="cBrand">@color/brand_indigo</item>
+        <item name="cBrandDeep">@color/brand_indigo_dark</item>
+        <item name="cBrandSoft">@color/brand_indigo_soft</item>
+        <item name="cBrandTint">@color/brand_indigo_tint</item>
+        <item name="cLine">@color/indigo_line</item>
+        <item name="cGlassCard">@color/indigo_glass_card</item>
+        <item name="cGlassCardDeep">@color/indigo_glass_card_deep</item>
+        <item name="cGlassGloss">@color/indigo_glass_gloss</item>
+        <item name="cHairline">@color/indigo_hairline</item>
+        <item name="cAmbientBase">@color/indigo_ambient_base</item>
+        <item name="cAmbientSky">@color/indigo_ambient_sky</item>
+        <item name="cAmbientA">@color/indigo_ambient_a</item>
+        <item name="cAmbientB">@color/indigo_ambient_b</item>
+        <item name="cAmbientC">@color/indigo_ambient_c</item>
+    </style>
+
+    <!-- 暖沙 · 夜间 -->
+    <style name="Theme.BlogAdmin.Sand" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_sand</item>
+        <item name="colorPrimaryContainer">@color/brand_sand_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_sand</item>
+        <item name="cBrand">@color/brand_sand</item>
+        <item name="cBrandDeep">@color/brand_sand_tint</item>
+        <item name="cBrandSoft">@color/brand_sand_soft</item>
+        <item name="cBrandTint">@color/brand_sand_tint</item>
+        <item name="cLine">@color/sand_line</item>
+        <item name="cGlassCard">@color/sand_glass_card</item>
+        <item name="cGlassCardDeep">@color/sand_glass_card_deep</item>
+        <item name="cGlassGloss">@color/sand_glass_gloss</item>
+        <item name="cHairline">@color/sand_hairline</item>
+        <item name="cAmbientBase">@color/sand_ambient_base</item>
+        <item name="cAmbientSky">@color/sand_ambient_sky</item>
+        <item name="cAmbientA">@color/sand_ambient_a</item>
+        <item name="cAmbientB">@color/sand_ambient_b</item>
+        <item name="cAmbientC">@color/sand_ambient_c</item>
+    </style>
+    <!-- 青瓷 · 夜间 -->
+    <style name="Theme.BlogAdmin.Celadon" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_celadon</item>
+        <item name="colorPrimaryContainer">@color/brand_celadon_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_celadon</item>
+        <item name="cBrand">@color/brand_celadon</item>
+        <item name="cBrandDeep">@color/brand_celadon_tint</item>
+        <item name="cBrandSoft">@color/brand_celadon_soft</item>
+        <item name="cBrandTint">@color/brand_celadon_tint</item>
+        <item name="cLine">@color/celadon_line</item>
+        <item name="cGlassCard">@color/celadon_glass_card</item>
+        <item name="cGlassCardDeep">@color/celadon_glass_card_deep</item>
+        <item name="cGlassGloss">@color/celadon_glass_gloss</item>
+        <item name="cHairline">@color/celadon_hairline</item>
+        <item name="cAmbientBase">@color/celadon_ambient_base</item>
+        <item name="cAmbientSky">@color/celadon_ambient_sky</item>
+        <item name="cAmbientA">@color/celadon_ambient_a</item>
+        <item name="cAmbientB">@color/celadon_ambient_b</item>
+        <item name="cAmbientC">@color/celadon_ambient_c</item>
+    </style>
+    <!-- 日落 · 夜间 -->
+    <style name="Theme.BlogAdmin.Sunset" parent="Theme.BlogAdmin">
+        <item name="colorPrimary">@color/brand_sunset</item>
+        <item name="colorPrimaryContainer">@color/brand_sunset_soft</item>
+        <item name="colorOnPrimaryContainer">@color/brand_sunset</item>
+        <item name="cBrand">@color/brand_sunset</item>
+        <item name="cBrandDeep">@color/brand_sunset_tint</item>
+        <item name="cBrandSoft">@color/brand_sunset_soft</item>
+        <item name="cBrandTint">@color/brand_sunset_tint</item>
+        <item name="cLine">@color/sunset_line</item>
+        <item name="cGlassCard">@color/sunset_glass_card</item>
+        <item name="cGlassCardDeep">@color/sunset_glass_card_deep</item>
+        <item name="cGlassGloss">@color/sunset_glass_gloss</item>
+        <item name="cHairline">@color/sunset_hairline</item>
+        <item name="cAmbientBase">@color/sunset_ambient_base</item>
+        <item name="cAmbientSky">@color/sunset_ambient_sky</item>
+        <item name="cAmbientA">@color/sunset_ambient_a</item>
+        <item name="cAmbientB">@color/sunset_ambient_b</item>
+        <item name="cAmbientC">@color/sunset_ambient_c</item>
     </style>
 </resources>

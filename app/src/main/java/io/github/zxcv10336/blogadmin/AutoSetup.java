@@ -97,7 +97,7 @@ public final class AutoSetup {
                     String path = w.optString("path", "");
                     String id = String.valueOf(w.optLong("id"));
                     if (wf.isEmpty()) wf = id;
-                    String low = (name + " " + path).toLowerCase();
+                    String low = (name + " " + path).toLowerCase(java.util.Locale.ROOT);
                     if (low.contains("deploy") || low.contains("pages") || low.contains("hexo")) {
                         wf = id;
                         break;
@@ -193,13 +193,13 @@ public final class AutoSetup {
             if (!r2.isSuccessful()) return null;
             JSONArray arr = new JSONArray(b2);
 
-            String want = login.toLowerCase() + ".github.io";
+            String want = login.toLowerCase(java.util.Locale.ROOT) + ".github.io";
             String pages = "";
             String blog = "";
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
                 String name = o.optString("name", "");
-                String low = name.toLowerCase();
+                String low = name.toLowerCase(java.util.Locale.ROOT);
                 if (low.equals(want)) return new String[]{login, name};
                 boolean hasPages = o.optBoolean("has_pages", false);
                 if (hasPages && pages.isEmpty()) pages = name;

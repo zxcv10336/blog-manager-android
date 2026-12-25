@@ -31,10 +31,11 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.VideoView;
 
+import io.github.zxcv10336.blogadmin.ui.Photos;
+
 import androidx.core.content.ContextCompat;
 
 import java.io.File;
-import java.io.InputStream;
 import java.net.URL;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -111,6 +112,11 @@ public final class Md {
     public static void render(Context ctx, LinearLayout box, String md, String siteBase) {
         box.removeAllViews();
         md = htmlToMd(md);
+
+        // 先把全文图片按出现顺序收成一份图集：点开任意一张都能左右翻，和说说用同一个界面
+        final java.util.List<String> gallery = new java.util.ArrayList<>();
+        Matcher gm = Pattern.compile("!\\[[^\\]]*]\\(([^)\\s]+)").matcher(md);
+        while (gm.find()) gallery.add(resolve(gm.group(1), siteBase));
         String[] lines = md.replace("\r\n", "\n").replace("\r", "\n").split("\n", -1);
 
         StringBuilder para = new StringBuilder();
@@ -165,7 +171,7 @@ public final class Md {
             Matcher img = IMAGE.matcher(trim);
             if (img.matches()) {
                 flushPara(ctx, box, para, siteBase);
-                addImage(ctx, box, resolve(img.group(2), siteBase));
+                addImage(ctx, box, resolve(img.group(2), siteBase), gallery);
                 continue;
             }
 
@@ -180,7 +186,7 @@ public final class Md {
                     if (!before.isEmpty() && !before.matches("[\\[\\]()*_·|\\-]+")) {
                         addText(ctx, box, before, siteBase);
                     }
-                    addImage(ctx, box, resolve(inlineImg.group(2), siteBase));
+                    addImage(ctx, box, resolve(inlineImg.group(2), siteBase), gallery);
                     last = inlineImg.end();
                 } while (inlineImg.find());
                 String after = trim.substring(last);
@@ -587,7 +593,8 @@ public final class Md {
         add(box, row, 14);
     }
 
-    private static void addImage(Context ctx, LinearLayout box, String url) {
+    private static void addImage(Context ctx, LinearLayout box, String url,
+                                 java.util.List<String> gallery) {
         ImageView iv = new ImageView(ctx);
         iv.setAdjustViewBounds(true);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -596,7 +603,7 @@ public final class Md {
         bg.setCornerRadius(dp(ctx, 10));
         iv.setBackground(bg);
         iv.setMinimumHeight(dp(ctx, 80));
-        iv.setOnClickListener(v -> showImage(ctx, url));
+        iv.setOnClickListener(v -> openPhoto(ctx, gallery, url));
         iv.setOnLongClickListener(v -> {
             saveImage(ctx, url);
             return true;
@@ -644,7 +651,7 @@ public final class Md {
         hint.setOnClickListener(v -> load.run());
         iv.setOnClickListener(v -> {
             if (iv.getDrawable() == null) load.run();
-            else showImage(ctx, url);
+            else openPhoto(ctx, gallery, url);
         });
         load.run();
     }
@@ -710,30 +717,20 @@ public final class Md {
     }
 
     /** 点开看大图：黑底、铺满、点一下关掉。 */
-    private static void showImage(Context ctx, String url) {
-        final android.app.Dialog d = new android.app.Dialog(ctx,
-                android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-        LinearLayout wrap = new LinearLayout(ctx);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setBackgroundColor(0xFF000000);
-        wrap.setGravity(Gravity.CENTER);
-        ImageView iv = new ImageView(ctx);
-        iv.setAdjustViewBounds(true);
-        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        wrap.addView(iv, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        wrap.setOnClickListener(v -> d.dismiss());
-        iv.setOnLongClickListener(v -> {
-            saveImage(ctx, url);
-            return true;
-        });
-        d.setContentView(wrap);
-        d.show();
-        new Thread(() -> {
-            Bitmap bm = fetch(ctx, url, 1800);
-            if (bm != null) U.ui(() -> iv.setImageBitmap(bm));
-        }, "md-photo").start();
+    /** 文章配图与说说配图共用一套看图界面（黑底 + 翻页 + 存相册）。 */
+    private static void openPhoto(Context ctx, java.util.List<String> gallery, String url) {
+        if (!(ctx instanceof android.app.Activity)) return;
+        java.util.List<String> list = gallery == null || gallery.isEmpty()
+                ? java.util.Collections.singletonList(url) : gallery;
+        int idx = list.indexOf(url);
+        if (idx < 0) {
+            list = new java.util.ArrayList<>(list);
+            list.add(0, url);
+            idx = 0;
+        }
+        Photos.open((android.app.Activity) ctx, list, idx);
     }
+
 
     /** 普通一段字，跟着图片走的那种。 */
     private static void addText(Context ctx, LinearLayout box, String text, String base) {
@@ -831,15 +828,21 @@ public final class Md {
             return;
         }
         if (isImageUrl(url)) {
-            showImage(ctx, url);
+            openPhoto(ctx, java.util.Collections.singletonList(url), url);
             return;
         }
         if (openInApp(ctx, url)) return;
-        try {
-            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            ctx.startActivity(i);
-        } catch (Exception ignored) {
-        }
+        // 到这里还没定下来：先探一次类型，是文件就在软件内下，是网页才交出去
+        DownloadKit.tryInternal(ctx, url, () -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                if (!(ctx instanceof android.app.Activity)) {
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                }
+                ctx.startActivity(i);
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     /** 同一站点下的链接不再跳浏览器，直接开阅读页。 */

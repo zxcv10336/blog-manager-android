@@ -67,6 +67,10 @@ public final class Notify {
             }
             Comments.notices(new Comments.NoticesCb() {
                 @Override public void ok(final List<Comments.Notice> items, final int unread) {
+                    // 第一次拉到的都是历史未读：照样挂到胶囊和角标上，但不该把人吵一跳
+                    feed(items, !primed && Prefs.get(App.ctx()).lastNoticeAt() <= 0);
+                    // 顺手把同一份数据转给界面，消息页那条轮询就不用再拉一遍通知了
+                    MsgWatch.publishNotices(items, unread);
                     if (items == null || items.isEmpty()) {
                         primed = true;
                         return;
@@ -84,15 +88,7 @@ public final class Notify {
                         String what = top.label();
                         String text = top.excerpt == null || top.excerpt.isEmpty()
                                 ? "点开消息看看" : top.excerpt;
-                        Banner b = banner.get();
-                        if (b != null) {
-                            b.show(what, text, () -> {
-                                Context c = App.ctx();
-                                Intent i = new Intent(c, MainActivity.class).putExtra("tab", 1);
-                                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                c.startActivity(i);
-                            });
-                        }
+                        // 应用内不再弹顶部悬浮横幅：提醒统一进首页胶囊，不再打断当前操作
                         pushNotification(what, text);
                         fireNew();
                     }
@@ -104,9 +100,83 @@ public final class Notify {
                 }
             });
             pollDm();
-            MAIN.postDelayed(this, INTERVAL);
+            pollGroup();
+            // 前台时快一点，角标和胶囊能跟上；退到后台就回到 25 秒，别白耗电
+            MAIN.postDelayed(this, App.foreground() ? 10_000L : INTERVAL);
         }
     };
+
+    /** 服务端推来的每一条未读都进通知栈：胶囊、面板、角标读同一份。 */
+    public static void feed(List<Comments.Notice> items) {
+        feed(items, false);
+    }
+
+    /**
+     * quiet=true 的这批只记账不提醒：进 App 时补进来的历史未读，不该再响一遍。
+     */
+    public static void feed(List<Comments.Notice> items, boolean quiet) {
+        if (items == null) return;
+        for (Comments.Notice n : items) {
+            if (n == null) continue;
+            Inbox.Ev e = new Inbox.Ev();
+            e.key = "notice:" + (n.id.isEmpty() ? n.kind + n.createdAt : n.id);
+            e.kind = n.kind;
+            e.title = n.label();
+            e.text = n.excerpt == null ? "" : n.excerpt;
+            e.at = n.createdAt;
+            e.page = n.page;
+            e.uid = n.fromUid;
+            e.name = n.fromName;
+            e.submissionId = n.submissionId;
+            e.status = n.status;
+            e.mid = n.mid;
+            e.quiet = quiet;
+            Inbox.put(e);
+        }
+    }
+
+    /** 群聊未读：服务端按群给未读数，这里每个群只留一条，新的盖旧的。 */
+    /** 私信入栈：同一个人只留一条，新的盖旧的。 */
+    public static void feedDm(Comments.DmPing latest) {
+        if (latest == null) return;
+        String who = latest.fromName == null || latest.fromName.isEmpty() ? "有人" : latest.fromName;
+        Inbox.Ev ev = new Inbox.Ev();
+        ev.key = "dm:" + (latest.fromUid == null || latest.fromUid.isEmpty() ? who : latest.fromUid);
+        ev.kind = "dm";
+        ev.title = who + " 私信你";
+        ev.text = latest.excerpt == null ? "" : latest.excerpt;
+        ev.at = latest.createdAt;
+        ev.uid = latest.fromUid;
+        ev.name = latest.fromName;
+        Inbox.put(ev);
+    }
+
+    public static void pollGroup() {
+        Comments.groupList(new Comments.GroupListCb() {
+            @Override public void ok(List<Comments.Group> groups, int unread) {
+                if (groups == null) return;
+                for (Comments.Group g : groups) {
+                    if (g == null || g.unread <= 0) continue;
+                    Inbox.Ev e = new Inbox.Ev();
+                    e.key = "group:" + g.gid;
+                    e.kind = "group";
+                    e.title = (g.name.isEmpty() ? "群聊" : g.name) + " · "
+                            + (g.unread > 99 ? "99+" : g.unread) + " 条新消息";
+                    e.text = g.lastFrom == null || g.lastFrom.isEmpty()
+                            ? (g.last == null ? "" : g.last)
+                            : (g.lastFrom + "：" + (g.last == null ? "" : g.last));
+                    e.at = g.at > 0 ? g.at : System.currentTimeMillis();
+                    e.gid = g.gid;
+                    e.name = g.name;
+                    Inbox.put(e);
+                }
+            }
+
+            @Override public void fail(String message) {
+                // 网络不好就等下一轮
+            }
+        });
+    }
 
     /** 私信单独查一次：有新的就在顶部横幅提示，点开直接进对话。 */
     private static void pollDm() {
@@ -121,11 +191,8 @@ public final class Notify {
                 if (latest.createdAt <= last) return;
                 Prefs.get(App.ctx()).saveLastDmAt(latest.createdAt);
                 String who = latest.fromName.isEmpty() ? "有人" : latest.fromName;
-                Banner b = banner.get();
-                if (b != null) {
-                    b.show(who + " 私信你", latest.excerpt, () ->
-                            DmChatActivity.open(App.ctx(), latest.fromUid, latest.fromName));
-                }
+                feedDm(latest);
+                // 应用内不再弹顶部悬浮横幅：私信提醒走胶囊与系统通知
                 pushNotification(who + " 私信你", latest.excerpt, "dm", "私信");
                 fireNew();
             }
@@ -166,6 +233,8 @@ public final class Notify {
                     .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
                     .setAutoCancel(true)
                     .setContentIntent(pi);
+            // 人正看着 App 的时候，提示音交给首页胶囊去响，通知栏这条只静静记着，不然会响两遍
+            if (App.foreground()) b.setSilent(true);
             nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
         } catch (Throwable ignored) {
         }

@@ -59,6 +59,11 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
 
     /** 来电：有人在拨给我。 */
     public static void incoming(Context ctx, Comments.CallInfo c) {
+        ctx.startActivity(intentOf(ctx, c));
+    }
+
+    /** 来电页面要用到的 Intent：来电看守（CallService）发通知时也照这份拼。 */
+    public static Intent intentOf(Context ctx, Comments.CallInfo c) {
         Intent i = new Intent(ctx, CallActivity.class);
         i.putExtra(EXTRA_MODE, "incoming");
         i.putExtra(EXTRA_ID, c.id);
@@ -67,7 +72,7 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
         i.putExtra(EXTRA_AVATAR, c.fromAvatar);
         i.putExtra(EXTRA_OFFER, c.offer);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        ctx.startActivity(i);
+        return i;
     }
 
     @Override
@@ -117,6 +122,7 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
 
         answer.setOnClickListener(v -> {
             stopRing();
+            CallService.reset();
             if (!micAllowed()) {
                 pendingAction = 1;
                 ActivityCompat.requestPermissions(this,
@@ -141,6 +147,8 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
         });
 
         if (incoming) {
+            // 后台看守可能已经先响了，这里接手，别两边一起响
+            CallService.silence();
             startRing();
             watchCallerHangup();
         } else {
@@ -219,8 +227,13 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
             Uri u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
             ringtone = RingtoneManager.getRingtone(this, u);
             if (ringtone != null) {
-                ringtone.setLooping(true);
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    ringtone.setLooping(true);
+                }
                 ringtone.play();
+                // Android 9 以下没有 setLooping：铃声响完一遍就静了，这里每 1.5 秒补一次，
+                // 直到接听/挂断/45 秒超时把铃声停掉。
+                if (android.os.Build.VERSION.SDK_INT < 28) loopRing();
             }
         } catch (Throwable ignored) {
         }
@@ -240,7 +253,25 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
         }, 45000);
     }
 
+    private final Runnable ringLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (ended || !incoming) return;
+            try {
+                if (ringtone != null && !ringtone.isPlaying()) ringtone.play();
+            } catch (Throwable ignored) {
+            }
+            MAIN.postDelayed(this, 1500);
+        }
+    };
+
+    private void loopRing() {
+        MAIN.removeCallbacks(ringLoop);
+        MAIN.postDelayed(ringLoop, 1500);
+    }
+
     private void stopRing() {
+        MAIN.removeCallbacks(ringLoop);
         try {
             if (ringtone != null && ringtone.isPlaying()) ringtone.stop();
         } catch (Throwable ignored) {
@@ -292,7 +323,7 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
     private void leaveCallRecord(String reason) {
         if (recordSent) return;
         recordSent = true;
-        if (incoming) return; // 被叫不写，主叫写一条就够两边看了
+        // 被叫不往服务端写（主叫写一条，双方看到同一条），但本地也要立刻显示
         VoiceCall vc = VoiceCall.active();
         // 以「这通 callId 曾经 live 过」为准：即便 cleanup/release 已经跑过，也不会把通了的记成未接通
         boolean wasConnected = VoiceCall.everLive(callId)
@@ -311,12 +342,14 @@ public class CallActivity extends BaseActivity implements VoiceCall.Listener {
         } else {
             text = "语音通话 · 未接通";
         }
-        Comments.sendDmCall(uid, text);
+        if (!incoming) Comments.sendDmCall(uid, text);
+        Comments.markLocalCall(uid, text);
     }
 
     private void finishQuietly(String reason) {
         if (ended) return;
         ended = true;
+        CallService.reset();
         leaveCallRecord(reason);
         stopRing();
         status.setText(reason);

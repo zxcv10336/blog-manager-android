@@ -6,8 +6,8 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="@color/glass_card_deep"
-                android:endColor="@color/glass_card" />
+                android:startColor="?attr/cGlassCardDeep"
+                android:endColor="?attr/cGlassCard" />
         </shape>
     </item>
     <item android:gravity="top" android:height="1dp">

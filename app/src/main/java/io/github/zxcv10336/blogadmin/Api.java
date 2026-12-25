@@ -6,7 +6,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.util.concurrent.TimeUnit;
 
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -48,6 +47,19 @@ public final class Api {
 
     private String repoPath() {
         return "/repos/" + owner + "/" + repo;
+    }
+
+    /** 控制台用：直接读任意 GitHub 接口（repo、rate_limit、commits、pages）。 */
+    public JSONObject get(String path) throws Exception {
+        return exec("GET", path, null, true);
+    }
+
+    public String repoSlug() {
+        return owner + "/" + repo;
+    }
+
+    public String branchName() {
+        return branch;
     }
 
     private JSONObject exec(String method, String path, JSONObject body, boolean allowEmpty) throws Exception {
@@ -251,7 +263,7 @@ public final class Api {
             String id = String.valueOf(w.optLong("id"));
             String state = w.optString("state", "active");
             String path = w.optString("path", "");
-            String low = (w.optString("name", "") + " " + path).toLowerCase();
+            String low = (w.optString("name", "") + " " + path).toLowerCase(java.util.Locale.ROOT);
             boolean active = "active".equals(state);
             if (!active) continue;
             // 跳过 dynamic/ 下的内置工作流（如 pages-build-deployment），它们不允许 dispatch，调了必 404

@@ -9,7 +9,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.core.content.ContextCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
@@ -41,7 +40,6 @@ public class MyCommentsActivity extends BaseActivity {
 
     private int tab = TAB_IN;
     private int seq = 0;
-    private boolean loadedIn = false;
 
     private List<Comments.Notice> notices = new ArrayList<>();
     private List<Comments.Item> mine = new ArrayList<>();

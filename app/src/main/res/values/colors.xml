@@ -53,8 +53,116 @@
     <color name="glass_gloss">#40FFFFFF</color>
     <color name="glass_shadow">#120B1220</color>
     <color name="glass_lens">#26FFFFFF</color>
-    <color name="ambient_a">#4D4C8DFF</color>
-    <color name="ambient_b">#3D29C6B0</color>
-    <color name="ambient_c">#338B7BFF</color>
+    <color name="ambient_a">#5E5C8DFF</color>
+    <color name="ambient_b">#4E29C6B0</color>
+    <color name="ambient_c">#468B7BFF</color>
+    <color name="ambient_sky">#3D7FB4FF</color>
+
+    <!-- 视觉升级：渐变端点与浅色描边 -->
+    <color name="brand_grad_end">#5B8CFF</color>
+    <color name="hairline">#DDE4F1</color>
+    <color name="card_top_a">#2F6BFF</color>
+    <color name="card_top_b">#12B5A5</color>
     <color name="ambient_base">#F4F6FB</color>
+    <!-- 磨砂主题：冷蓝主色 + 半透白玻璃面 + 白亮描边 + 冷雾底 -->
+    <color name="brand_frost">#2C7BE5</color>
+    <color name="brand_frost_dark">#17519E</color>
+    <color name="brand_frost_soft">#E7F1FE</color>
+    <color name="brand_frost_tint">#C6DDFB</color>
+    <color name="frost_glass_card">#B3FFFFFF</color>
+    <color name="frost_glass_card_deep">#5CFFFFFF</color>
+    <color name="frost_glass_gloss">#5EFFFFFF</color>
+    <color name="frost_hairline">#B8FFFFFF</color>
+    <color name="frost_ambient_base">#E8EEF9</color>
+    <color name="frost_ambient_sky">#4A8AC8FF</color>
+    <color name="frost_ambient_a">#5A5FA8FF</color>
+    <color name="frost_ambient_b">#463FC0F0</color>
+    <color name="frost_ambient_c">#3A8FA8F2</color>
+    <!-- 薄荷主题：青雾底 + 青白玻璃 -->
+    <color name="jade_glass_card">#A6F5FFFB</color>
+    <color name="jade_glass_card_deep">#5CE8FAF5</color>
+    <color name="jade_glass_gloss">#52FFFFFF</color>
+    <color name="jade_hairline">#A8D2F2E9</color>
+    <color name="jade_line">#D8EDE7</color>
+    <color name="jade_ambient_base">#E8F5F1</color>
+    <color name="jade_ambient_sky">#3D0EA394</color>
+    <color name="jade_ambient_a">#5527C4A4</color>
+    <color name="jade_ambient_b">#4633D1B8</color>
+    <color name="jade_ambient_c">#3A5FD9C0</color>
+
+    <!-- 暮紫主题：紫雾底 + 紫白玻璃 -->
+    <color name="indigo_glass_card">#A6F8F5FF</color>
+    <color name="indigo_glass_card_deep">#5CF1ECFF</color>
+    <color name="indigo_glass_gloss">#52FFFFFF</color>
+    <color name="indigo_hairline">#9CD8CEFA</color>
+    <color name="indigo_line">#E4DFF5</color>
+    <color name="indigo_ambient_base">#EEEBFA</color>
+    <color name="indigo_ambient_sky">#426C4FE8</color>
+    <color name="indigo_ambient_a">#5A7A5CF5</color>
+    <color name="indigo_ambient_b">#4AAE6AFF</color>
+    <color name="indigo_ambient_c">#40C489FF</color>
+    <!-- 纯白：白到底，无雾、细灰边、近黑强调色 -->
+    <color name="white_glass_card">#FFFFFFFF</color>
+    <color name="white_glass_card_deep">#FFFAFAFA</color>
+    <color name="white_glass_gloss">#00FFFFFF</color>
+    <color name="white_hairline">#FFE9E9EC</color>
+    <color name="white_line">#FFEFEFF2</color>
+    <color name="white_ambient_base">#FFFFFFFF</color>
+    <color name="white_ambient_clear">#00FFFFFF</color>
+
+    <!-- 纯黑：真黑底，深灰玻璃，近白强调色 -->
+    <color name="black_glass_card">#CC0E0E12</color>
+    <color name="black_glass_card_deep">#9908080A</color>
+    <color name="black_glass_gloss">#12FFFFFF</color>
+    <color name="black_hairline">#FF2A2A2F</color>
+    <color name="black_line">#FF1C1C20</color>
+    <color name="black_ambient_base">#FF000000</color>
+    <color name="black_ambient_clear">#00000000</color>
+    <!-- 暖沙：米黄底 + 暖棕主色，像旧纸箱里的信 -->
+    <color name="brand_sand">#A8622E</color>
+    <color name="brand_sand_dark">#7C451D</color>
+    <color name="brand_sand_soft">#FAEFE2</color>
+    <color name="brand_sand_tint">#EFD9C1</color>
+    <color name="sand_glass_card">#A6FFFCF5</color>
+    <color name="sand_glass_card_deep">#5CF7F0E4</color>
+    <color name="sand_glass_gloss">#52FFFFFF</color>
+    <color name="sand_hairline">#B8E6D6BE</color>
+    <color name="sand_line">#EDE1CE</color>
+    <color name="sand_ambient_base">#F7F2E7</color>
+    <color name="sand_ambient_sky">#4AC99154</color>
+    <color name="sand_ambient_a">#5AD8A05A</color>
+    <color name="sand_ambient_b">#46C98A56</color>
+    <color name="sand_ambient_c">#3ADCAF74</color>
+
+    <!-- 青瓷：灰青底 + 釉青主色，光从釉面反上来 -->
+    <color name="brand_celadon">#3F7F6C</color>
+    <color name="brand_celadon_dark">#2A5D4E</color>
+    <color name="brand_celadon_soft">#E7F2ED</color>
+    <color name="brand_celadon_tint">#C6E3D8</color>
+    <color name="celadon_glass_card">#A6F9FDFB</color>
+    <color name="celadon_glass_card_deep">#5CF0F7F3</color>
+    <color name="celadon_glass_gloss">#52FFFFFF</color>
+    <color name="celadon_hairline">#B8CFE6DB</color>
+    <color name="celadon_line">#DCE8E2</color>
+    <color name="celadon_ambient_base">#EAF1ED</color>
+    <color name="celadon_ambient_sky">#3D5FAE96</color>
+    <color name="celadon_ambient_a">#4E6FBFA6</color>
+    <color name="celadon_ambient_b">#4286CBB4</color>
+    <color name="celadon_ambient_c">#3AA8D8C4</color>
+
+    <!-- 日落：暖粉底 + 珊瑚红，傍晚六点那一下 -->
+    <color name="brand_sunset">#D9533C</color>
+    <color name="brand_sunset_dark">#A53624</color>
+    <color name="brand_sunset_soft">#FCEDE8</color>
+    <color name="brand_sunset_tint">#F6D2C7</color>
+    <color name="sunset_glass_card">#A6FFFAF7</color>
+    <color name="sunset_glass_card_deep">#5CFCF2EC</color>
+    <color name="sunset_glass_gloss">#52FFFFFF</color>
+    <color name="sunset_hairline">#B8F3D7CB</color>
+    <color name="sunset_line">#F2DED6</color>
+    <color name="sunset_ambient_base">#FCF0EA</color>
+    <color name="sunset_ambient_sky">#47F08A5E</color>
+    <color name="sunset_ambient_a">#5AFB9268</color>
+    <color name="sunset_ambient_b">#4AF2A8A0</color>
+    <color name="sunset_ambient_c">#40F7C08A</color>
 </resources>

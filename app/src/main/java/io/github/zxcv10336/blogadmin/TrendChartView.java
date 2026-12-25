@@ -31,6 +31,16 @@ public class TrendChartView extends View {
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
 
+    // 绘制期复用的对象：onDraw 里不再 new，滑动/刷新时不产生垃圾
+    private float[] xs = new float[0];
+    private float[] ys = new float[0];
+    private final Path areaPath = new Path();
+    private final Path linePath = new Path();
+    private LinearGradient grad;
+    private float gradW = -1, gradH = -1;
+    private int cBrand, cBrandDeep, cBad, cInkFaint, cWarn;
+    private int gradColorKey = -1;
+
     public TrendChartView(Context c) { this(c, null); }
 
     public TrendChartView(Context c, AttributeSet a) {
@@ -56,6 +66,11 @@ public class TrendChartView extends View {
         warm.setPathEffect(new DashPathEffect(new float[]{d * 5, d * 4}, 0));
         text.setColor(Skin.inkFaint(c));
         text.setTextSize(d * 9.5f);
+        cBrand = Skin.brand(c);
+        cBrandDeep = Skin.brandDeep(c);
+        cBad = Skin.bad(c);
+        cInkFaint = Skin.inkFaint(c);
+        cWarn = Skin.warn(c);
     }
 
     public void setData(List<Comments.TrendDay> data, int limit, int warn) {
@@ -87,23 +102,31 @@ public class TrendChartView extends View {
             cv.drawLine(padL, y, padL + w, y, grid);
         }
 
-        float[] xs = new float[days.size()];
-        float[] ys = new float[days.size()];
-        for (int i = 0; i < days.size(); i++) {
+        int n = days.size();
+        if (xs.length != n) {
+            xs = new float[n];
+            ys = new float[n];
+        }
+        for (int i = 0; i < n; i++) {
             xs[i] = x0 + step * i;
             ys[i] = y0 - h * Math.min(1f, days.get(i).events / (float) max);
         }
 
         // 面积
-        Path area = new Path();
-        area.moveTo(xs[0], y0);
-        for (int i = 0; i < xs.length; i++) area.lineTo(xs[i], ys[i]);
-        area.lineTo(xs[xs.length - 1], y0);
-        area.close();
-        fill.setShader(new LinearGradient(0, padT, 0, y0,
-                Skin.alpha(Skin.brand(getContext()), 0.26f),
-                Skin.alpha(Skin.brand(getContext()), 0.02f), Shader.TileMode.CLAMP));
-        cv.drawPath(area, fill);
+        areaPath.reset();
+        areaPath.moveTo(xs[0], y0);
+        for (int i = 0; i < n; i++) areaPath.lineTo(xs[i], ys[i]);
+        areaPath.lineTo(xs[n - 1], y0);
+        areaPath.close();
+        if (grad == null || gradW != w || gradH != y0 || gradColorKey != cBrand) {
+            grad = new LinearGradient(0, padT, 0, y0,
+                    Skin.alpha(cBrand, 0.26f), Skin.alpha(cBrand, 0.02f), Shader.TileMode.CLAMP);
+            gradW = w;
+            gradH = y0;
+            gradColorKey = cBrand;
+        }
+        fill.setShader(grad);
+        cv.drawPath(areaPath, fill);
         fill.setShader(null);
 
         // 参考线
@@ -112,25 +135,25 @@ public class TrendChartView extends View {
         cv.drawLine(padL, yWarn, padL + w, yWarn, warm);
         cv.drawLine(padL, yLimit, padL + w, yLimit, red);
         text.setTextAlign(Paint.Align.RIGHT);
-        text.setColor(Skin.bad(getContext()));
+        text.setColor(cBad);
         cv.drawText("红线 " + limit, padL + w, yLimit - d * 4, text);
-        text.setColor(Skin.alpha(Skin.warn(getContext()), 0.95f));
+        text.setColor(Skin.alpha(cWarn, 0.95f));
         cv.drawText("警戒 " + warn, padL + w, yWarn - d * 4, text);
 
         // 折线
-        Path p = new Path();
-        p.moveTo(xs[0], ys[0]);
-        for (int i = 1; i < xs.length; i++) p.lineTo(xs[i], ys[i]);
-        cv.drawPath(p, line);
+        linePath.reset();
+        linePath.moveTo(xs[0], ys[0]);
+        for (int i = 1; i < n; i++) linePath.lineTo(xs[i], ys[i]);
+        cv.drawPath(linePath, line);
 
         // 数据点 + 日期
         text.setTextAlign(Paint.Align.CENTER);
-        for (int i = 0; i < xs.length; i++) {
+        for (int i = 0; i < n; i++) {
             boolean over = days.get(i).events >= limit;
-            dot.setColor(over ? Skin.bad(getContext()) : Skin.brandDeep(getContext()));
+            dot.setColor(over ? cBad : cBrandDeep);
             cv.drawCircle(xs[i], ys[i], (over ? 3.2f : 2.3f) * d, dot);
-            if (i % 3 == 0 || i == xs.length - 1) {
-                text.setColor(Skin.inkFaint(getContext()));
+            if (i % 3 == 0 || i == n - 1) {
+                text.setColor(cInkFaint);
                 cv.drawText(days.get(i).label, xs[i], y0 + d * 14, text);
             }
         }

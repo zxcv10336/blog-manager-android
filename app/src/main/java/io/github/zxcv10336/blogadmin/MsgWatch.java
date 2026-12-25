@@ -45,6 +45,19 @@ public final class MsgWatch {
         LISTENERS.remove(l);
     }
 
+    /**
+     * 别处（通知轮询）已经拉过一遍通知了，直接把结果转给界面，
+     * 省掉这条路每 20 秒再拉一次同样的接口。
+     */
+    public static void publishNotices(List<Comments.Notice> items, int unread) {
+        if (items == null) return;
+        lastNotices = items;
+        lastNoticeUnread = unread;
+        MAIN.post(() -> {
+            for (OnData l : LISTENERS) l.onData(items, unread, null, 0);
+        });
+    }
+
     public static void start() {
         if (running) return;
         running = true;
@@ -67,36 +80,56 @@ public final class MsgWatch {
         @Override public void run() {
             if (!running) return;
             poll();
-            MAIN.postDelayed(this, PERIOD);
+            MAIN.postDelayed(this, App.foreground() ? 8_000L : PERIOD);
         }
     };
+
+    // 群未读也跟着一起轮：消息页那张「我的群聊」卡和底栏数字都读这里
+    private static int lastGroupUnread = 0;
+    private static int lastGroupCount = 0;
+    private static boolean groupKnown = false;
+    /** 上一次真正同步完的时间：别的页面进来时别在 2 秒内再打一遍接口 */
+    private static long lastSyncAt = 0;
+
+    public static int groupUnread() { return lastGroupUnread; }
+    public static int groupCount() { return lastGroupCount; }
+    public static boolean groupsKnown() { return groupKnown; }
+    public static long lastSyncAt() { return lastSyncAt; }
 
     private static void poll() {
         if (busy || !Account.loggedIn() || !Comments.configured()) return;
         busy = true;
         new Thread(() -> {
+            // 通知不在这里拉：Notify 那条线每 25 秒拉一次，拉完 publishNotices 给过来
             List<Comments.Notice> notices = null;
             int nu = 0;
             List<Comments.DmConv> convs = null;
             int cu = 0;
             try {
-                notices = Comments.noticesSync();
-                nu = Comments.lastNoticeUnread;
-            } catch (Exception ignored) {
-            }
-            try {
                 convs = Comments.threadsSync();
                 cu = Comments.lastThreadsUnread;
             } catch (Exception ignored) {
             }
+            int gu = 0, gc = 0;
+            boolean gk = false;
+            try {
+                int[] g = Comments.groupListSync();
+                gu = g[0];
+                gc = g[1];
+                gk = true;
+            } catch (Exception ignored) {
+            }
             busy = false;
-            if (notices == null && convs == null) return;
+            if (notices == null && convs == null && !gk) return;
             final List<Comments.Notice> fn = notices;
             final List<Comments.DmConv> fc = convs;
-            final int fnu = nu, fcu = cu;
+            final int fnu = nu, fcu = cu, fgu = gu, fgc = gc;
+            final boolean fgk = gk;
             MAIN.post(() -> {
                 if (fn != null) { lastNotices = fn; lastNoticeUnread = fnu; }
                 if (fc != null) { lastConvs = fc; lastConvUnread = fcu; }
+                if (fgk) { lastGroupUnread = fgu; lastGroupCount = fgc; groupKnown = true; }
+                if (fn != null || fc != null) lastSyncAt = System.currentTimeMillis();
                 for (OnData l : LISTENERS) l.onData(fn, fnu, fc, fcu);
             });
         }, "msg-watch").start();

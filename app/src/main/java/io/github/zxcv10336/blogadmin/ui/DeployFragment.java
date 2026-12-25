@@ -5,7 +5,6 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -40,6 +39,7 @@ import java.util.TimeZone;
 import io.github.zxcv10336.blogadmin.Api;
 import io.github.zxcv10336.blogadmin.AutoSetup;
 import io.github.zxcv10336.blogadmin.DeviceLogin;
+import io.github.zxcv10336.blogadmin.GhConsole;
 import io.github.zxcv10336.blogadmin.MainActivity;
 import io.github.zxcv10336.blogadmin.Prefs;
 import io.github.zxcv10336.blogadmin.R;
@@ -51,6 +51,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
     private static final int[] STEP_IDS = {R.id.step0, R.id.step1, R.id.step2, R.id.step3};
 
     private TextView statusTitle, statusValue, statusDesc;
+    private android.widget.LinearLayout consoleBody;
     private TextView accountText, accountSub, status;
     private TextInputEditText token;
     private MaterialButton autoBtn, loginBtn, pasteBtn, switchBtn, openBtn, advancedBtn, profileBtn;
@@ -101,6 +102,11 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         statusTitle = v.findViewById(R.id.status_title);
         statusValue = v.findViewById(R.id.status_value);
         statusDesc = v.findViewById(R.id.status_desc);
+        consoleBody = v.findViewById(R.id.console_body);
+        View consoleCard = consoleBody.getParent() instanceof View ? (View) consoleBody.getParent() : null;
+        if (consoleCard != null && Prefs.get(requireContext()).token().isEmpty()) {
+            consoleCard.setVisibility(View.GONE);
+        }
         swipe = v.findViewById(R.id.swipe);
         deploySection = v.findViewById(R.id.deploy_section);
 
@@ -476,6 +482,78 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
         refresh(true);
     }
 
+    /** 控制台数据：仓库、提交、流量、Actions、Pages、Release、配额，一次刷进 console_body。 */
+    private void loadConsole(boolean force) {
+        if (consoleBody == null || !isAdded()) return;
+        // 没配令牌就不占版面：整张控制台卡先收起来，登录成功刷新时再露出来
+        View consoleCard = consoleBody.getParent() instanceof View ? (View) consoleBody.getParent() : null;
+        if (Prefs.get(requireContext()).token().isEmpty()) {
+            if (consoleCard != null) consoleCard.setVisibility(View.GONE);
+            return;
+        }
+        if (consoleCard != null) consoleCard.setVisibility(View.VISIBLE);
+        if (force || consoleBody.getChildCount() == 0) {
+            consoleBody.removeAllViews();
+            TextView loading = new TextView(requireContext());
+            loading.setText("读取中…");
+            loading.setTextSize(12f);
+            loading.setTextColor(Skin.inkFaint(requireContext()));
+            loading.setPadding(0, dp(8), 0, dp(8));
+            consoleBody.addView(loading);
+        }
+        GhConsole.load(requireContext(), force, new GhConsole.Cb() {
+            @Override public void ok(java.util.List<GhConsole.Row> rows) {
+                if (!isAdded() || consoleBody == null) return;
+                consoleBody.removeAllViews();
+                for (GhConsole.Row r : rows) consoleBody.addView(consoleRow(r));
+            }
+
+            @Override public void fail(String msg) {
+                if (!isAdded() || consoleBody == null) return;
+                consoleBody.removeAllViews();
+                TextView t = new TextView(requireContext());
+                t.setText("控制台读数失败：" + msg);
+                t.setTextSize(12f);
+                t.setTextColor(Skin.bad(requireContext()));
+                consoleBody.addView(t);
+            }
+        });
+    }
+
+    private View consoleRow(GhConsole.Row r) {
+        if (r.section) {
+            TextView head = new TextView(requireContext());
+            head.setText(r.label);
+            head.setTextSize(12f);
+            head.setTypeface(null, android.graphics.Typeface.BOLD);
+            head.setTextColor(Skin.brand(requireContext()));
+            head.setPadding(0, dp(10), 0, dp(2));
+            return head;
+        }
+        android.widget.LinearLayout row = new android.widget.LinearLayout(requireContext());
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(7), 0, dp(7));
+        TextView k = new TextView(requireContext());
+        k.setText(r.label);
+        k.setTextSize(12f);
+        k.setTextColor(Skin.inkSoft(requireContext()));
+        row.addView(k, new android.widget.LinearLayout.LayoutParams(0,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 0.42f));
+        TextView val = new TextView(requireContext());
+        val.setText(r.value);
+        val.setTextSize(12f);
+        val.setGravity(android.view.Gravity.END);
+        val.setTextColor(r.warn ? Skin.bad(requireContext()) : Skin.ink(requireContext()));
+        row.addView(val, new android.widget.LinearLayout.LayoutParams(0,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 0.58f));
+        return row;
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
     private void refresh(boolean showSpinner) {
         if (!ghReady()) {
             swipe.setRefreshing(false);
@@ -483,6 +561,7 @@ public class DeployFragment extends Fragment implements MainActivity.Refreshable
             return;
         }
         if (showSpinner) swipe.setRefreshing(true);
+        loadConsole(showSpinner);
         new Thread(() -> {
             try {
                 Prefs pp = Prefs.get(requireContext());

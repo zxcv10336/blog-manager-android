@@ -12,9 +12,13 @@ import android.widget.Toast;
 import com.google.android.material.appbar.MaterialToolbar;
 
 import io.github.zxcv10336.blogadmin.Account;
+import io.github.zxcv10336.blogadmin.Badge;
 import io.github.zxcv10336.blogadmin.BuildConfig;
+import io.github.zxcv10336.blogadmin.Cache;
+import io.github.zxcv10336.blogadmin.CallService;
 import io.github.zxcv10336.blogadmin.BackendsActivity;
 import io.github.zxcv10336.blogadmin.CommentsAdminActivity;
+import io.github.zxcv10336.blogadmin.Crash;
 import io.github.zxcv10336.blogadmin.FontActivity;
 import io.github.zxcv10336.blogadmin.FriendsActivity;
 import io.github.zxcv10336.blogadmin.Prefs;
@@ -33,6 +37,9 @@ import io.github.zxcv10336.blogadmin.UsersActivity;
  * 每个二级页只放自己那一组选项，不再把三组挤在一个长列表里。
  */
 public class SectionActivity extends BaseActivity {
+
+    /** 「崩溃日志」那一行右边的摘要，清空之后要就地把文字换掉 */
+    private TextView crashValue;
 
     public static final String EXTRA = "section";
     public static final String SITE = "site";
@@ -81,78 +88,264 @@ public class SectionActivity extends BaseActivity {
     private void paint() {
         if (box == null) return;
         box.removeAllViews();
+
+        if (SITE.equals(section)) {
+            boolean boss = Account.canManageSite();
+            // 站点本身就是三件事：内容、社区、运维。按这个顺序排，找东西不用来回翻
+            LinearLayout content = addGroup("内容");
+            if (boss) {
+                addRow(content, "文章管理", "", v ->
+                        startActivity(new Intent(this, io.github.zxcv10336.blogadmin.PostManageActivity.class)), true);
+            }
+            addRow(content, "说说管理", "", v ->
+                    startActivity(new Intent(this, io.github.zxcv10336.blogadmin.MomentManageActivity.class)), true);
+            addRow(content, "评论管理", "", v ->
+                    startActivity(new Intent(this, CommentsAdminActivity.class)), true);
+            // 审稿是博主的活：后端 submitreview 也硬校验 admin，这里先不给出入口
+            if (boss) {
+                addRow(content, "投稿审核", "", v ->
+                        startActivity(new Intent(this, SubmissionsActivity.class)), true);
+            }
+            addRow(content, "写稿投稿", "编辑与读者都能写，交博主审", v ->
+                    startActivity(new Intent(this, io.github.zxcv10336.blogadmin.SubmitActivity.class)), false);
+
+            LinearLayout community = addGroup("社区");
+            addRow(community, "注册用户", "", v ->
+                    startActivity(new Intent(this, UsersActivity.class)), boss);
+            if (boss) {
+                addRow(community, "友链", "", v ->
+                        startActivity(new Intent(this, FriendsActivity.class)), false);
+            }
+
+            if (boss) {
+                LinearLayout ops = addGroup("运维");
+                addRow(ops, "后端与仪表盘", backendNow(), v ->
+                        startActivity(new Intent(this, BackendsActivity.class)), true);
+                addRow(ops, "GitHub 控制台", "", v ->
+                        startActivity(new Intent(this, DeployActivity.class)), false);
+            }
+            return;
+        }
+
+        if (APP.equals(section)) {
+            paintApp();
+            return;
+        }
+
+        LinearLayout content = addGroup("内容");
+        addRow(content, "评论管理", "", v ->
+                startActivity(new Intent(this, CommentsAdminActivity.class)), true);
+        addRow(content, "投稿审核", "", v ->
+                startActivity(new Intent(this, SubmissionsActivity.class)), false);
+        LinearLayout community = addGroup("社区");
+        addRow(community, "注册用户", "", v ->
+                startActivity(new Intent(this, UsersActivity.class)), true);
+        addRow(community, "友链", "", v ->
+                startActivity(new Intent(this, FriendsActivity.class)), false);
+    }
+
+    /** 软件设置：外观、数据、隐私网络、关于四组，右边直接写当前值。 */
+    private void paintApp() {
+        Prefs p = Prefs.get(this);
+
+        LinearLayout look = addGroup("外观与阅读");
+        addRow(look, "主题", themeNow(), v ->
+                startActivity(new Intent(this, StyleActivity.class)), true);
+        addRow(look, "字号", Math.round(p.fontScale() * 100) + "%", v ->
+                startActivity(new Intent(this, FontActivity.class)), false);
+
+        LinearLayout data = addGroup("数据与存储");
+        addRow(data, "下载管理", countOf(p.downloads(), "个文件"), v ->
+                startActivity(new Intent(this, io.github.zxcv10336.blogadmin.DownloadsActivity.class)), true);
+        addRow(data, "阅读足迹", countOf(p.readHistory(), "篇"), v ->
+                startActivity(new Intent(this, io.github.zxcv10336.blogadmin.HistoryActivity.class)), true);
+        addRow(data, "离线文章", countOfOffline(), v ->
+                startActivity(new Intent(this, io.github.zxcv10336.blogadmin.OfflineActivity.class)), true);
+        addRow(data, "清理缓存", Cache.sizeText(Cache.size()), v -> clearCache(), false);
+
+        LinearLayout call = addGroup("通知与通话");
+        addSwitchRow(call, "胶囊提示音与振动", p.ambientAlert(), on -> {
+            p.setAmbientAlert(on);
+            Toast.makeText(this, on ? "已开启：首页胶囊来新消息会响一声、振一下"
+                    : "已关闭：只有画面上的脉冲，不出声", Toast.LENGTH_SHORT).show();
+        });
+        addSwitchRow(call, "桌面图标角标", p.badge(), on -> {
+            p.saveBadge(on);
+            Badge.refresh(this);
+            Toast.makeText(this, on
+                    ? "已开启：桌面图标右上角显示未读数（能不能显示取决于桌面，小米、华为、OPPO、vivo 一般支持）"
+                    : "已关闭：桌面不再显示未读数字", Toast.LENGTH_LONG).show();
+        });
+        addSwitchRow(call, "后台收语音来电", p.callRing(), on -> {
+            p.setCallRing(on);
+            if (on) {
+                CallService.start(this);
+                Toast.makeText(this, "已开启：退到后台也能接到电话，通知栏会挂一条「语音来电待命中」",
+                        Toast.LENGTH_LONG).show();
+                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    android.app.NotificationManager nm =
+                            (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                    if (nm != null && !nm.canUseFullScreenIntent()) {
+                        Toast.makeText(this, "系统没给全屏来电权限，来电会以横幅通知出现，点开照样能接",
+                                Toast.LENGTH_LONG).show();
+                    }
+                }
+            } else {
+                CallService.stop(this);
+                CallService.cancelFgNotice(this);
+                Toast.makeText(this, "已关闭：通知栏那条已撤掉，之后只有 App 开着才能接到电话",
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+
+        LinearLayout privacy = addGroup("隐私与网络");
+        addRow(privacy, "隐私设置", "", v ->
+                startActivity(new Intent(this, io.github.zxcv10336.blogadmin.PrivacyActivity.class)), true);
+        addRow(privacy, "网络诊断", "DNS · 443 · HTTPS", v -> netDiag(), false);
+
+        LinearLayout about = addGroup("关于");
+        addRow(about, "检查更新", updateNow(), v -> checkUpdate(), true);
+        crashValue = addRow(about, "崩溃日志", Crash.summary(this), v -> showCrash(), true);
+        addRow(about, "开源仓库", "", v -> openRepo(), false);
+    }
+
+    /** 主题那一行右边写清楚现在用的是哪套色 + 哪种明暗。 */
+    private String themeNow() {
+        // 显示"现在实际生效"的那套：开了按时段自动换皮，这里也就跟着变
+        String key = Skin.effective(this);
+        boolean auto = Prefs.get(this).autoTheme();
+        String name = Skin.themeName(key) + (auto ? " · 自动" : "");
+        int mode = Skin.nightModeFor(key, Prefs.get(this).nightMode());
+        String m = mode == android.content.res.Configuration.UI_MODE_NIGHT_YES ? "夜间"
+                : mode == android.content.res.Configuration.UI_MODE_NIGHT_NO ? "日间" : "跟随系统";
+        return name + " · " + m;
+    }
+
+    /** 当前用的哪套后端，写在行右边，不用点进去才知道。 */
+    private String backendNow() {
+        io.github.zxcv10336.blogadmin.Backends.B b = io.github.zxcv10336.blogadmin.Backends.active(this);
+        return b == null ? "未配置" : b.name;
+    }
+
+    private String countOf(String json, String unit) {
+        int n = 0;
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(json == null || json.trim().isEmpty() ? "[]" : json);
+            n = arr.length();
+        } catch (Exception ignored) {
+        }
+        return n == 0 ? "暂无" : n + unit;
+    }
+
+    private void clearCache() {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("清理缓存")
+                .setMessage("会删掉本地缓存的正文、私信和头像副本，占 "
+                        + Cache.sizeText(Cache.size()) + "。\n\n"
+                        + "不影响登录状态、阅读足迹和已下载的文件。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("清理", (d, w) -> {
+                    long before = Cache.size();
+                    Cache.clearAll();
+                    Toast.makeText(this, "已清理 " + Cache.sizeText(before), Toast.LENGTH_SHORT).show();
+                    paint();
+                })
+                .show();
+    }
+
+    private void netDiag() {
+        // 点击立刻给反馈：自绘弹层（ProgressDialog 在部分 ROM 上根本不显示，点了像没反应）
+        final android.app.Dialog wait = AppDialog.sheet(this, "网络诊断",
+                "正在检测 DNS、443 与 HTTPS…", new String[]{"取消"}, -1, i -> {});
+        NetDiag.run(this, report -> {
+            if (isFinishing() || isDestroyed()) return;
+            try { wait.dismiss(); } catch (Exception ignored) { }
+            AppDialog.sheet(this, "网络诊断", report, new String[]{"好"}, -1, i -> {});
+        });
+    }
+
+    private void openRepo() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(UpdateManager.REPO_URL)));
+        } catch (Exception e) {
+            Toast.makeText(this, UpdateManager.REPO_URL, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** 离线那本册子有几篇，设置页上顺手给个数。 */
+    private String countOfOffline() {
+        int n = io.github.zxcv10336.blogadmin.Offline.list(this).size();
+        return n == 0 ? "还没存" : n + " 篇";
+    }
+
+    /** 一组设置：小标题 + 一张玻璃卡，返回这张卡让 addRow 往里塞。 */
+    private LinearLayout addGroup(String title) {
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(11.5f);
+        t.setTextColor(Skin.inkFaint(this));
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tp.leftMargin = dp(8);
+        tp.topMargin = dp(16);
+        tp.bottomMargin = dp(7);
+        box.addView(t, tp);
+
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.bg_glass_sheet);
         box.addView(card, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        if (SITE.equals(section)) {
-            boolean boss = Account.canManageSite();
-            // 博主：站点本身的一切；编辑：只有内容侧的三件事，后端/友链/部署不出现
-            if (boss) {
-                addRow(card, "后端与仪表盘", "CloudBase / Supabase / Worker + 计数，哪套停了一键换", v ->
-                        startActivity(new Intent(this, BackendsActivity.class)), true);
-            }
-            addRow(card, "评论管理", boss ? "" : "删评论、置顶、拉黑与禁言", v ->
-                    startActivity(new Intent(this, CommentsAdminActivity.class)), true);
-            addRow(card, "投稿审核", boss ? "" : "读稿、通过或退回", v ->
-                    startActivity(new Intent(this, SubmissionsActivity.class)), true);
-            addRow(card, "注册用户", boss ? "" : "拉黑、禁言，改不了等级", v ->
-                    startActivity(new Intent(this, UsersActivity.class)), true);
-            if (boss) {
-                addRow(card, "友链", "", v ->
-                        startActivity(new Intent(this, FriendsActivity.class)), true);
-                addRow(card, "部署与登录", "", v ->
-                        startActivity(new Intent(this, DeployActivity.class)), true);
-            }
-            addRow(card, "网络诊断", "", v -> {
-                // 点了立刻有反应：先弹「正在检测」，检测完把结果换进去
-                final android.app.ProgressDialog pd = new android.app.ProgressDialog(this);
-                pd.setMessage("正在检测 DNS、443 和 HTTPS…");
-                pd.setCancelable(true);
-                pd.show();
-                NetDiag.run(this, report -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    try { pd.dismiss(); } catch (Exception ignored) { }
-                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                            .setTitle("网络诊断")
-                            .setMessage(report)
-                            .setPositiveButton("好", null)
-                            .show();
-                });
-            }, true);
-            return;
-        }
-
-        if (APP.equals(section)) {
-            addRow(card, "主题", "预置主题 · 夜间 / 日间模式", v ->
-                    startActivity(new Intent(this, StyleActivity.class)), true);
-            addRow(card, "字号调节", "整站文字放大缩小", v ->
-                    startActivity(new Intent(this, FontActivity.class)), !Account.isAdmin());
-            addRow(card, "检查更新", "当前版本 v" + BuildConfig.VERSION_NAME,
-                    v -> checkUpdate(), true);
-            addRow(card, "开源仓库", "源码与版本记录都在 GitHub 上", v -> {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW,
-                            android.net.Uri.parse(UpdateManager.REPO_URL)));
-                } catch (Exception e) {
-                    Toast.makeText(this, UpdateManager.REPO_URL, Toast.LENGTH_LONG).show();
-                }
-            }, false);
-            return;
-        }
-
-        addRow(card, "评论管理", "审核、回复、置顶和删除", v ->
-                startActivity(new Intent(this, CommentsAdminActivity.class)), true);
-        addRow(card, "投稿审核", "看读者投来的稿子，一键上线", v ->
-                startActivity(new Intent(this, SubmissionsActivity.class)), true);
-        addRow(card, "注册用户", "看注册天数、设为博主、拉黑或删号", v ->
-                startActivity(new Intent(this, UsersActivity.class)), true);
-        addRow(card, "友链", "贴网址自动加，站上立刻出卡片", v ->
-                startActivity(new Intent(this, FriendsActivity.class)), false);
+        return card;
     }
 
+    /** 带开关的一行：左边标题，右边自绘开关，整行都能点。 */
+    private void addSwitchRow(LinearLayout card, String title, boolean checked,
+                              java.util.function.Consumer<Boolean> onChange) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.bg_dm_row);
+        row.setPadding(dp(16), dp(12), dp(14), dp(12));
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(14f);
+        t.setTextColor(Skin.ink(this));
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        io.github.zxcv10336.blogadmin.Toggle sw = new io.github.zxcv10336.blogadmin.Toggle(this);
+        sw.setChecked(checked);
+        row.addView(sw, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setOnClickListener(v -> sw.setChecked(!sw.isChecked()));
+        sw.setOnCheckedChangeListener((b, on) -> onChange.accept(on));
+
+        card.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void toast(String t) {
+        android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * 「检查更新」右边那行字要说清三件事：本机装的哪版、上次查到的远端是哪版、什么时候查的。
+     * 老版本只写本机版本，看着像"停留在旧版"分不清是没更新还是没查过。
+     */
+    private String updateNow() {
+        String local = BuildConfig.VERSION_NAME;
+        String remote = UpdateManager.remoteVersion(this);
+        String line = "本机 v" + local;
+        if (remote.isEmpty()) return line + " · 还没查过远端";
+        boolean newer = UpdateManager.isNewer(remote, local);
+        long when = UpdateManager.remoteWhen(this);
+        String t = when <= 0 ? "" : new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA)
+                .format(new java.util.Date(when));
+        line = newer ? "可更新到 v" + remote : "本机 v" + local + "（远端 v" + remote + "）";
+        if (!t.isEmpty()) line += " · " + t;
+        return line;
+    }
 
     private void checkUpdate() {
         AppDialog.sheet(SectionActivity.this, "检查更新", "正在问 GitHub 要最新版本…",
@@ -163,43 +356,29 @@ public class SectionActivity extends BaseActivity {
             }
 
             @Override public void onLatest() {
-                Toast.makeText(SectionActivity.this, "已经是最新版 v" + BuildConfig.VERSION_NAME,
-                        Toast.LENGTH_SHORT).show();
+                toast("已经是最新版 v" + BuildConfig.VERSION_NAME);
+                paint();
             }
 
             @Override public void onError(String message) {
-                Toast.makeText(SectionActivity.this, "检查失败：" + message, Toast.LENGTH_SHORT).show();
-            }
-        });
-    }
-
-    private String githubDesc() {
-        Prefs p = Prefs.get(this);
-        if (p.token().isEmpty()) return "还没授权 · 发布和改稿前先授权一次";
-        if (p.owner().isEmpty() || p.repo().isEmpty()) return "已授权 · 仓库还没识别";
-        return "已授权 · " + p.owner() + "/" + p.repo();
-    }
-
-    private void askGithub() {
-        GhLogin.start(this, new GhLogin.Done() {
-            @Override public void ok(String token) {
-                Toast.makeText(SectionActivity.this, "GitHub 已授权，可以发布和改稿了", Toast.LENGTH_SHORT).show();
-                paint();
-            }
-
-            @Override public void fail(String message) {
-                Toast.makeText(SectionActivity.this, message, Toast.LENGTH_LONG).show();
+                toast("检查失败：" + message);
                 paint();
             }
         });
     }
 
-    private void addRow(LinearLayout card, String title, String desc, View.OnClickListener click, boolean divider) {
+private TextView addRow(LinearLayout card, String title, String value, View.OnClickListener click, boolean divider) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBackgroundResource(R.drawable.bg_dm_row);
         row.setPadding(dp(16), dp(14), dp(14), dp(14));
+        row.setClickable(true);
+        row.setFocusable(true);
+        android.util.TypedValue tv = new android.util.TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) {
+            row.setForeground(androidx.core.content.ContextCompat.getDrawable(this, tv.resourceId));
+        }
         row.setOnClickListener(click);
 
         LinearLayout col = new LinearLayout(this);
@@ -211,6 +390,19 @@ public class SectionActivity extends BaseActivity {
         col.addView(t);
         // 不再显示灰色说明小字，只保留主标题
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        // 右边先写当前值（现在用的主题、占用多少、版本号），再看箭头
+        TextView nowView = null;
+        if (value != null && !value.isEmpty()) {
+            TextView now = new TextView(this);
+            nowView = now;
+            now.setText(value);
+            now.setTextSize(11.5f);
+            now.setTextColor(Skin.inkFaint(this));
+            now.setMaxLines(1);
+            now.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(now);
+        }
 
         TextView arrow = new TextView(this);
         arrow.setText("›");
@@ -230,6 +422,35 @@ public class SectionActivity extends BaseActivity {
             lp.leftMargin = dp(16);
             card.addView(line, lp);
         }
+        return nowView;
+    }
+
+    /** 崩溃现场：看全文、复制、清空。这里不做花哨排版，能看清堆栈最要紧。 */
+    private void showCrash() {
+        final String text = Crash.text(this);
+        if (text == null || text.isEmpty()) {
+            Toast.makeText(this, "还没有崩溃记录，最近没崩过", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
+                .setTitle("最近一次崩溃（共 " + Crash.count(this) + " 份）")
+                .setMessage(text)
+                .setPositiveButton("复制", (d, w) -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                            getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", text));
+                    }
+                    Toast.makeText(this, "已复制，可以直接贴给我看", Toast.LENGTH_SHORT).show();
+                })
+                .setNeutralButton("清空", (d, w) -> {
+                    Crash.clear(this);
+                    if (crashValue != null) crashValue.setText("暂无记录");
+                    Toast.makeText(this, "已清空", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("关闭", null)
+                .create();
+        dlg.show();
     }
 
     private int dp(float v) {

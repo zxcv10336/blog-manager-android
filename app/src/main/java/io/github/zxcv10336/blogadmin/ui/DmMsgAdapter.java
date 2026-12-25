@@ -7,7 +7,9 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.media.MediaPlayer;
 import android.util.Base64;
 import android.util.LruCache;
 import android.view.Gravity;
@@ -34,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.zxcv10336.blogadmin.Comments;
+import io.github.zxcv10336.blogadmin.RefCodec;
 import io.github.zxcv10336.blogadmin.R;
 
 /**
@@ -93,6 +96,11 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
         return new VH(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_dm_msg, parent, false));
     }
 
+    /** 群聊模式：别人的消息在气泡上方标出发送者 */
+    private boolean showFrom = false;
+
+    public void setShowFrom(boolean on) { this.showFrom = on; }
+
     @Override
     public void onBindViewHolder(@NonNull VH h, int position) {
         Comments.DmMsg m = data.get(position);
@@ -100,6 +108,9 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
         h.media.removeAllViews();
         h.media.setVisibility(View.GONE);
         h.bubble.setVisibility(View.VISIBLE);
+        h.from.setVisibility(showFrom && !m.mine && m.fromName != null && !m.fromName.isEmpty()
+                ? View.VISIBLE : View.GONE);
+        h.from.setText(m.fromName == null ? "" : m.fromName);
         String stamp = new SimpleDateFormat("M月d日 HH:mm", Locale.CHINA).format(new Date(m.createdAt));
         h.time.setText(m.pending ? (stamp + " · 发送中") : m.failed ? (stamp + " · 没发出去") : stamp);
         LinearLayout row = (LinearLayout) h.itemView;
@@ -108,9 +119,31 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
         h.bubble.setTextColor(ctx.getColor(m.mine ? R.color.on_brand : R.color.ink));
 
         String kind = m.kind == null ? "text" : m.kind;
+        if (m.sys || "sys".equals(kind)) {
+            h.bubble.setVisibility(View.GONE);
+            h.from.setVisibility(View.GONE);
+            row.setGravity(Gravity.CENTER);
+            h.media.setVisibility(View.VISIBLE);
+            TextView t = new TextView(ctx);
+            String txt = m.content == null ? "" : m.content.replace("[:sys:] ", "");
+            t.setText(txt);
+            t.setTextSize(11f);
+            t.setTextColor(ctx.getColor(R.color.ink_faint));
+            t.setBackgroundResource(R.drawable.bg_dm_call);
+            int ph = dp(ctx, 7);
+            t.setPadding(ph * 2, ph, ph * 2, ph);
+            h.media.addView(t);
+            h.time.setVisibility(View.VISIBLE);
+            return;
+        }
         if ("image".equals(kind)) {
             h.bubble.setVisibility(View.GONE);
             bindImage(ctx, h, m);
+            return;
+        }
+        if ("file".equals(kind) && isVoice(m)) {
+            h.bubble.setVisibility(View.GONE);
+            bindVoice(ctx, h, m);
             return;
         }
         if ("file".equals(kind)) {
@@ -122,6 +155,27 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
             h.bubble.setVisibility(View.GONE);
             bindLocation(ctx, h, m);
             return;
+        }
+        if ("ref".equals(kind)) {
+            h.bubble.setVisibility(View.GONE);
+            h.media.setVisibility(View.VISIBLE);
+            bindRef(ctx, h, m, m.refTitle, m.refText);
+            return;
+        }
+        // 普通文字里夹着引用标记：把标记摘掉，剩下的字照常显示，再挂一张卡
+        if ("text".equals(kind) && m.content.contains("[[ref:")) {
+            Comments.DmMsg ref = new Comments.DmMsg();
+            String plain = RefCodec.strip(m.content, ref);
+            if (!ref.refTitle.isEmpty() || !ref.refId.isEmpty()) {
+                // 卡片要用解出来的那份（原消息里 refId/封面/摘要都是空的）
+                ref.id = m.id;
+                ref.mine = m.mine;
+                ref.pending = m.pending;
+                h.bubble.setVisibility(View.GONE);
+                h.media.setVisibility(View.VISIBLE);
+                bindRef(ctx, h, ref, ref.refTitle.isEmpty() ? plain : ref.refTitle, plain);
+                return;
+            }
         }
         if ("call".equals(kind)) {
             // 通话记录：灰底小条居中，和微信一样不占气泡
@@ -190,6 +244,135 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
         }, "dm-thumb").start();
     }
 
+    // ---------------- 语音：按秒数拉长的气泡 ----------------
+
+    /** 语音复用了文件通道，用文件名 voice-<秒>s.m4a 区分，后端不用改。 */
+    public static boolean isVoice(Comments.DmMsg m) {
+        if (m == null || m.fileName == null) return false;
+        return m.fileName.matches("voice-\\d+s\\.m4a");
+    }
+
+    public static int voiceSec(Comments.DmMsg m) {
+        if (m == null || m.fileName == null) return 1;
+        java.util.regex.Matcher mt = java.util.regex.Pattern.compile("voice-(\\d+)s").matcher(m.fileName);
+        if (!mt.find()) return 1;
+        try { return Math.max(1, Integer.parseInt(mt.group(1))); } catch (Exception e) { return 1; }
+    }
+
+    private static MediaPlayer PLAYER;
+    private static View PLAYING;
+
+    private void bindVoice(final Context ctx, VH h, final Comments.DmMsg m) {
+        h.media.setVisibility(View.VISIBLE);
+        final int sec = voiceSec(m);
+        final LinearLayout bar = new LinearLayout(ctx);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        int width = dp(ctx, Math.min(212, 86 + sec * 3));
+        bar.setLayoutParams(new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.setBackgroundResource(m.mine ? R.drawable.bg_dm_out : R.drawable.bg_dm_in);
+        int ph = dp(ctx, 13);
+        bar.setPadding(ph, dp(ctx, 11), ph, dp(ctx, 11));
+        bar.setContentDescription("语音消息 " + sec + " 秒");
+
+        ImageView icon = new ImageView(ctx);
+        icon.setLayoutParams(new LinearLayout.LayoutParams(dp(ctx, 17), dp(ctx, 17)));
+        icon.setImageResource(R.drawable.ic_wave);
+        icon.setColorFilter(ctx.getColor(m.mine ? R.color.on_brand : R.color.brand));
+        icon.setContentDescription(null);
+        bar.addView(icon);
+
+        final TextView label = new TextView(ctx);
+        label.setText(sec + "″");
+        label.setTextSize(13f);
+        label.setTextColor(ctx.getColor(m.mine ? R.color.on_brand : R.color.ink));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tlp.leftMargin = dp(ctx, 8);
+        label.setLayoutParams(tlp);
+        bar.addView(label);
+
+        h.media.addView(bar);
+        bar.setOnClickListener(v -> toggleVoice(ctx, m, bar, label));
+    }
+
+    private File voiceFile(Context ctx, Comments.DmMsg m) {
+        String key = m.fileId == null || m.fileId.isEmpty() ? ("id" + m.id) : m.fileId;
+        return new File(ctx.getCacheDir(), "dm_voice_" + key + ".m4a");
+    }
+
+    private void toggleVoice(final Context ctx, final Comments.DmMsg m, final View bar, final TextView label) {
+        if (PLAYING == bar) {
+            stopVoice();
+            label.setText(voiceSec(m) + "″");
+            return;
+        }
+        stopVoice();
+        File f = voiceFile(ctx, m);
+        if (f.exists() && f.length() > 0) {
+            playFile(ctx, f, bar, label, m);
+            return;
+        }
+        label.setText("加载中…");
+        new Thread(() -> {
+            try {
+                byte[] bytes = loadBytes(m);
+                if (bytes == null || bytes.length == 0) throw new Exception("空文件");
+                File out = voiceFile(ctx, m);
+                try (FileOutputStream fo = new FileOutputStream(out)) {
+                    fo.write(bytes);
+                }
+                if (ctx instanceof Activity) {
+                    ((Activity) ctx).runOnUiThread(() -> playFile(ctx, out, bar, label, m));
+                }
+            } catch (Exception e) {
+                if (ctx instanceof Activity) {
+                    ((Activity) ctx).runOnUiThread(() -> {
+                        label.setText(voiceSec(m) + "″");
+                        Toast.makeText(ctx, "语音加载失败，稍后再试", Toast.LENGTH_SHORT).show();
+                    });
+                }
+            }
+        }, "dm-voice").start();
+    }
+
+    private void playFile(final Context ctx, File f, final View bar, final TextView label, final Comments.DmMsg m) {
+        try {
+            stopVoice();
+            MediaPlayer mp = new MediaPlayer();
+            mp.setDataSource(f.getAbsolutePath());
+            mp.prepare();
+            mp.start();
+            PLAYER = mp;
+            PLAYING = bar;
+            label.setText("播放中");
+            mp.setOnCompletionListener(p -> {
+                if (PLAYING == bar) {
+                    stopVoice();
+                    label.setText(voiceSec(m) + "″");
+                }
+            });
+        } catch (Exception e) {
+            stopVoice();
+            label.setText(voiceSec(m) + "″");
+            Toast.makeText(ctx, "这段语音放不出来", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** 页面关了就把声音停掉，别在后台继续念。 */
+    public static void stopPlayback() {
+        stopVoice();
+    }
+
+    private static void stopVoice() {
+        if (PLAYER != null) {
+            try { PLAYER.stop(); } catch (Exception ignored) {}
+            try { PLAYER.release(); } catch (Exception ignored) {}
+            PLAYER = null;
+        }
+        PLAYING = null;
+    }
+
     // ---------------- 文件：一张带图标的卡片 ----------------
     private void bindFile(final Context ctx, VH h, final Comments.DmMsg m) {
         h.media.setVisibility(View.VISIBLE);
@@ -220,6 +403,110 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
         card.setBackgroundResource(m.mine ? R.drawable.bg_dm_out : R.drawable.bg_dm_in);
         card.setOnClickListener(v -> openMap(ctx, m));
         h.media.addView(card);
+    }
+
+    // ---------------- 引用：一张长方形小预览 ----------------
+    private void bindRef(final Context ctx, VH h, final Comments.DmMsg m,
+                         String cardTitle, String plainText) {
+        h.media.setVisibility(View.VISIBLE);
+        boolean moment = "moment".equals(m.refKind);
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(m.mine ? Gravity.END : Gravity.START);
+        // dm_media 是 FrameLayout，自己不排位置的话卡片会一直贴左
+        box.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                m.mine ? Gravity.END : Gravity.START));
+
+        // 引用时随手写的那句话，照常是气泡，贴在卡片上方
+        if (plainText != null && !plainText.isEmpty()) {
+            TextView t = new TextView(ctx);
+            t.setText(plainText);
+            t.setTextSize(14f);
+            t.setLineSpacing(dp(ctx, 3), 1f);
+            t.setPadding(dp(ctx, 13), dp(ctx, 9), dp(ctx, 13), dp(ctx, 9));
+            t.setTextColor(ctx.getColor(m.mine ? R.color.on_brand : R.color.ink));
+            t.setBackgroundResource(m.mine ? R.drawable.bg_dm_out : R.drawable.bg_dm_in);
+            t.setMaxWidth(dp(ctx, 280));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(ctx, 5);
+            box.addView(t, lp);
+        }
+
+        View card = LayoutInflater.from(ctx).inflate(R.layout.view_dm_ref, box, false);
+        TextView badge = card.findViewById(R.id.rf_badge);
+        TextView by = card.findViewById(R.id.rf_by);
+        TextView title = card.findViewById(R.id.rf_title);
+        TextView sum = card.findViewById(R.id.rf_sum);
+        TextView foot = card.findViewById(R.id.rf_foot);
+        ImageView cover = card.findViewById(R.id.rf_cover);
+
+        // 引用卡是白纸卡，不跟着自己的蓝色气泡走，才好和普通消息分开
+        int tone = ctx.getColor(moment ? R.color.brand_indigo : R.color.brand_jade);
+        View bar = card.findViewById(R.id.rf_bar);
+        if (bar != null) bar.setBackgroundColor(tone);
+        badge.setText(moment ? "说说" : "文章");
+        badge.setTextColor(tone);
+        badge.setBackground(roundRect(tint(tone, 0.13f), dp(ctx, 5)));
+        title.setTextColor(ctx.getColor(R.color.brand_deep));
+        sum.setTextColor(ctx.getColor(R.color.ink_soft));
+        by.setTextColor(ctx.getColor(R.color.ink_faint));
+        foot.setTextColor(ctx.getColor(R.color.ink_faint));
+        card.setBackgroundResource(R.drawable.bg_dm_ref);
+        card.setElevation(dp(ctx, 1));
+
+        title.setText(cardTitle == null || cardTitle.isEmpty()
+                ? (moment ? "一条说说" : "一篇文章") : cardTitle);
+        sum.setText(m.refSummary);
+        sum.setVisibility(m.refSummary.isEmpty() ? View.GONE : View.VISIBLE);
+        String who = m.refAuthor.trim();
+        String when = m.refAt > 0 ? new SimpleDateFormat("M月d日", Locale.CHINA).format(new Date(m.refAt)) : "";
+        by.setText(who + (when.isEmpty() ? "" : (who.isEmpty() ? "" : " · ") + when));
+        foot.setText(moment ? "点开看这条说说 ›" : "点开看全文 ›");
+
+        if (!m.refCover.isEmpty()) {
+            cover.setVisibility(View.VISIBLE);
+            Pics.load(cover, m.refCover, 10f);
+        }
+
+        card.setOnClickListener(v -> openRef(ctx, m));
+        box.addView(card);
+        h.media.addView(box);
+    }
+
+    /** 引用卡点开：文章进阅读页，说说进详情页。 */
+    private void openRef(Context ctx, Comments.DmMsg m) {
+        try {
+            if ("moment".equals(m.refKind)) {
+                Comments.Moment mo = new Comments.Moment();
+                mo.id = m.refId;
+                mo.mid = m.refId;
+                mo.kind = "moment";
+                mo.text = m.refSummary.isEmpty() ? m.refTitle : m.refSummary;
+                mo.name = m.refAuthor;
+                mo.createdAt = m.refAt;
+                io.github.zxcv10336.blogadmin.MomentDetailActivity.open(ctx, mo);
+                return;
+            }
+            String path = m.refId;
+            if (path == null || path.isEmpty()) path = m.refUrl;
+            if (path != null && path.startsWith("http")) {
+                java.net.URL u = new java.net.URL(path);
+                path = u.getPath() == null ? "/" : u.getPath();
+            }
+            if (path == null || path.isEmpty()) {
+                Toast.makeText(ctx, "这条引用没有地址", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent i = new Intent(ctx, io.github.zxcv10336.blogadmin.ReadActivity.class);
+            i.putExtra("path", path);
+            i.putExtra("title", m.refTitle);
+            ctx.startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(ctx, "打不开这条引用", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private String size(long b) {
@@ -341,6 +628,22 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
         }
     }
 
+    private static GradientDrawable roundRect(int color, int radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.RECTANGLE);
+        g.setColor(color);
+        g.setCornerRadius(radius);
+        return g;
+    }
+
+    /** 同一个色相的浅底，用来给徽标垫一层。 */
+    private static int tint(int color, float alpha) {
+        return android.graphics.Color.argb((int) (alpha * 255),
+                android.graphics.Color.red(color),
+                android.graphics.Color.green(color),
+                android.graphics.Color.blue(color));
+    }
+
     private int dp(Context ctx, int v) {
         return Math.round(ctx.getResources().getDisplayMetrics().density * v);
     }
@@ -354,12 +657,14 @@ public class DmMsgAdapter extends RecyclerView.Adapter<DmMsgAdapter.VH> {
         final FrameLayout media;
         final TextView bubble;
         final TextView time;
+        final TextView from;
 
         VH(@NonNull View v) {
             super(v);
             media = v.findViewById(R.id.dm_media);
             bubble = v.findViewById(R.id.dm_bub);
             time = v.findViewById(R.id.dm_time);
+            from = v.findViewById(R.id.dm_from);
         }
     }
 }

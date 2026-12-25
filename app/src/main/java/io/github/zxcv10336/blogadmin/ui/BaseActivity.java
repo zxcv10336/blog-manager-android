@@ -3,11 +3,7 @@ package io.github.zxcv10336.blogadmin.ui;
 import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -33,8 +29,6 @@ public abstract class BaseActivity extends AppCompatActivity implements
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     }
 
-    private View banner;
-    private Runnable bannerAction;
 
     @Override
     protected void onResume() {
@@ -49,46 +43,13 @@ public abstract class BaseActivity extends AppCompatActivity implements
         io.github.zxcv10336.blogadmin.Notify.detach();
     }
 
-    /** 顶部悬浮横幅：有新回复/新评论时从上方滑下来。 */
+    /**
+     * 顶部悬浮横幅已停用：提醒统一走首页胶囊，不再打断当前页面。
+     * 方法保留只为满足 Notify.Banner 接口。
+     */
     @Override
     public void show(String title, String text, Runnable onClick) {
-        ViewGroup root = findViewById(android.R.id.content);
-        if (root == null) return;
-        if (banner != null && banner.getParent() != null) ((ViewGroup) banner.getParent()).removeView(banner);
-
-        banner = View.inflate(this, io.github.zxcv10336.blogadmin.R.layout.view_banner, null);
-        ((TextView) banner.findViewById(io.github.zxcv10336.blogadmin.R.id.bn_title)).setText(title);
-        ((TextView) banner.findViewById(io.github.zxcv10336.blogadmin.R.id.bn_text)).setText(text);
-        bannerAction = onClick;
-
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.gravity = Gravity.TOP;
-        int top = (int) (getResources().getDisplayMetrics().density * 8);
-        lp.topMargin = top + statusBarHeight();
-        lp.leftMargin = lp.rightMargin = (int) (getResources().getDisplayMetrics().density * 10);
-        root.addView(banner, lp);
-
-        banner.setTranslationY(-banner.getHeight() - 40);
-        banner.animate().translationY(0).setDuration(220).start();
-
-        banner.findViewById(io.github.zxcv10336.blogadmin.R.id.bn_close).setOnClickListener(v -> hideBanner());
-        banner.setOnClickListener(v -> {
-            hideBanner();
-            if (bannerAction != null) bannerAction.run();
-        });
-
-        banner.postDelayed(this::hideBanner, 6000);
-    }
-
-    private void hideBanner() {
-        if (banner == null) return;
-        View v = banner;
-        banner = null;
-        v.animate().translationY(-v.getHeight() - 40).setDuration(180)
-                .withEndAction(() -> {
-                    if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v);
-                }).start();
+        // 故意留空：横幅不再出现
     }
 
     private int statusBarHeight() {

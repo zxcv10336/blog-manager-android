@@ -1,6 +1,5 @@
 package io.github.zxcv10336.blogadmin.ui;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -8,7 +7,6 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,8 +21,10 @@ import java.util.List;
 import io.github.zxcv10336.blogadmin.Account;
 import io.github.zxcv10336.blogadmin.Comments;
 import io.github.zxcv10336.blogadmin.App;
+import io.github.zxcv10336.blogadmin.MomentDetailActivity;
 import io.github.zxcv10336.blogadmin.MainActivity;
 import io.github.zxcv10336.blogadmin.Prefs;
+import io.github.zxcv10336.blogadmin.Recommend;
 import io.github.zxcv10336.blogadmin.R;
 import io.github.zxcv10336.blogadmin.Skin;
 import io.github.zxcv10336.blogadmin.U;
@@ -52,7 +52,9 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
         adapter = new Adapter();
         list.setHasFixedSize(true);
         list.setItemAnimator(null);
+        list.setItemViewCacheSize(10);
         list.setLayoutManager(new LinearLayoutManager(getContext()));
+        ScrollGate.attach(list);
         list.setAdapter(adapter);
         swipe.setColorSchemeColors(Skin.brand(requireContext()));
         swipe.setOnRefreshListener(() -> load(true));
@@ -63,6 +65,12 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
     @Override
     public void refresh() {
         load(true);
+    }
+
+    /** 切回动态页时回到顶部，看到的是最新一条。 */
+    public void scrollToTop() {
+        if (list != null) list.scrollToPosition(0);
+        if (swipe != null) swipe.setRefreshing(false);
     }
 
     @Override
@@ -101,6 +109,9 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
                 swipe.setRefreshing(false);
                 loadedAt = System.currentTimeMillis();
                 adapter.set(page.items);
+                syncRecList();
+                // 动态页同样从最新一条开始看
+                if (list != null) list.scrollToPosition(0);
                 boolean none = page.items.isEmpty();
                 empty.setText(Comments.configured()
                         ? "还没有人发说说\n点右下角「发说说」，说两句就发出去"
@@ -120,6 +131,75 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
                 }
             }
         });
+    }
+
+    /** 首页推荐清单的缓存，长按说说时用来判断「已经推荐过没有」。 */
+    private List<Recommend.Item> recItems;
+
+    private void syncRecList() {
+        new Thread(() -> {
+            List<Recommend.Item> got = Recommend.manualItems(App.ctx());
+            U.ui(() -> {
+                if (isAdded()) recItems = got;
+            });
+        }, "rec-sync").start();
+    }
+
+    /** 博主和编辑长按一条说说：推荐到首页，或撤下来。 */
+    private void showRecMenu(Comments.Moment m) {
+        if (recItems == null) {
+            U.toast(getContext(), "推荐清单还在读，稍等一下再长按");
+            syncRecList();
+            return;
+        }
+        final boolean on = Recommend.has(recItems, m.id);
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("这条说说")
+                .setItems(new String[]{on ? "取消推荐" : "推荐到首页"}, (d, w) -> {
+                    if (on) unpinMoment(m); else pinMoment(m);
+                })
+                .show();
+    }
+
+    private void pinMoment(Comments.Moment m) {
+        final String by = Account.name() == null ? "博主" : Account.name();
+        U.toast(getContext(), "正在上推荐…");
+        new Thread(() -> {
+            Recommend.Done done = new Recommend.Done() {
+                @Override public void ok(List<Recommend.Item> items) {
+                    U.ui(() -> {
+                        if (!isAdded()) return;
+                        recItems = items;
+                        U.toast(getContext(), "已上推荐 · 首页「推荐」里能看到了");
+                    });
+                }
+
+                @Override public void fail(String message) {
+                    U.ui(() -> U.toast(getContext(), "上推荐失败：" + message));
+                }
+            };
+            Recommend.pinMoment(App.ctx(), m, by, done);
+        }, "rec-write").start();
+    }
+
+    private void unpinMoment(Comments.Moment m) {
+        U.toast(getContext(), "正在撤下…");
+        new Thread(() -> {
+            Recommend.Done done = new Recommend.Done() {
+                @Override public void ok(List<Recommend.Item> items) {
+                    U.ui(() -> {
+                        if (!isAdded()) return;
+                        recItems = items;
+                        U.toast(getContext(), "已撤下推荐");
+                    });
+                }
+
+                @Override public void fail(String message) {
+                    U.ui(() -> U.toast(getContext(), "撤下失败：" + message));
+                }
+            };
+            Recommend.unpin(App.ctx(), m.id, done);
+        }, "rec-write").start();
     }
 
     /**
@@ -168,8 +248,10 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
         @NonNull
         @Override
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new Holder(LayoutInflater.from(parent.getContext())
-                    .inflate(R.layout.item_moment, parent, false));
+            View v = LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_moment, parent, false);
+            io.github.zxcv10336.blogadmin.Press.card(v);
+            return new Holder(v);
         }
 
         @Override
@@ -179,6 +261,7 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
             h.name.setText(m.name.isEmpty() ? "读者" : m.name);
             h.time.setText(when(m.createdAt));
             h.text.setText(m.text);
+            io.github.zxcv10336.blogadmin.LinkCard.attach(h.link, m.text);
             h.text.setVisibility(m.text.isEmpty() ? View.GONE : View.VISIBLE);
 
             h.images.removeAllViews();
@@ -193,6 +276,7 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
                     iv.setLayoutParams(lp);
                     iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                     Pics.load(iv, m.images.get(0), 10);
+                    iv.setOnClickListener(v -> Photos.open(requireActivity(), m.images, 0));
                     h.images.addView(iv);
                 } else {
                     int rows = (m.images.size() + 1) / 2;
@@ -213,6 +297,8 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
                             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                             if (at < m.images.size()) {
                                 Pics.load(iv, m.images.get(at), 10);
+                                final int tap = at;
+                                iv.setOnClickListener(v -> Photos.open(requireActivity(), m.images, tap));
                             } else {
                                 iv.setAlpha(0f);
                             }
@@ -244,6 +330,17 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
                 h.del.setVisibility(View.GONE);
             }
 
+            h.itemView.setOnClickListener(v -> MomentDetailActivity.open(requireContext(), m));
+
+            if (canManageFeed()) {
+                h.itemView.setOnLongClickListener(v -> {
+                    showRecMenu(m);
+                    return true;
+                });
+            } else {
+                h.itemView.setOnLongClickListener(null);
+            }
+
             // 可见范围只在非公开时露出，不占普通说说的版面
             String vis = MomentActions.visLabel(m.vis);
             h.vis.setVisibility(vis.isEmpty() ? View.GONE : View.VISIBLE);
@@ -266,6 +363,8 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
                     iv.setLayoutParams(lp);
                     iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                     Pics.load(iv, m.srcImages.get(i), 8);
+                    final int tap = i;
+                    iv.setOnClickListener(v -> Photos.open(requireActivity(), m.srcImages, tap));
                     h.fwdImgs.addView(iv);
                 }
             } else {
@@ -370,6 +469,7 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
         final TextView cmt;
         final TextView fav;
         final TextView share;
+        final android.widget.FrameLayout link;
 
         Holder(@NonNull View v) {
             super(v);
@@ -387,6 +487,12 @@ public class MomentsFragment extends Fragment implements MainActivity.Refreshabl
             cmt = v.findViewById(R.id.m_cmt);
             fav = v.findViewById(R.id.m_fav);
             share = v.findViewById(R.id.m_share);
+            link = v.findViewById(R.id.m_link);
+            // 四个动作按钮各自能"按下去"，不是四块贴纸
+            io.github.zxcv10336.blogadmin.Press.tap(like);
+            io.github.zxcv10336.blogadmin.Press.tap(cmt);
+            io.github.zxcv10336.blogadmin.Press.tap(fav);
+            io.github.zxcv10336.blogadmin.Press.tap(share);
         }
     }
 }

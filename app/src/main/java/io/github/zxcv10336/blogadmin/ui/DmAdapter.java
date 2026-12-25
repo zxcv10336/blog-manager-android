@@ -40,7 +40,9 @@ public class DmAdapter extends RecyclerView.Adapter<DmAdapter.VH> {
     @NonNull
     @Override
     public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new VH(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_dm, parent, false));
+        View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_dm, parent, false);
+        io.github.zxcv10336.blogadmin.Press.card(v);
+        return new VH(v);
     }
 
     @Override
@@ -49,7 +51,8 @@ public class DmAdapter extends RecyclerView.Adapter<DmAdapter.VH> {
         String name = t.name == null || t.name.isEmpty() ? "读者" : t.name;
         Av.bind(h.avatar, name, t.avatar, 15f);
         h.name.setText(name);
-        h.last.setText((t.mine ? "我：" : "") + t.last);
+        String last = t.last == null ? "" : t.last.replaceAll("\\[文件] voice-(\\d+)s\\.m4a", "[语音] $1″");
+        h.last.setText((t.mine ? "我：" : "") + last);
         h.time.setText(fmt(t.at));
         if (t.unread > 0) {
             h.badge.setVisibility(View.VISIBLE);

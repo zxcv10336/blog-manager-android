@@ -9,8 +9,15 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application
         android:name=".App"
@@ -32,6 +39,19 @@
             android:exported="false"
             android:label="私信"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".NoticeActivity"
+            android:exported="false"
+            android:label="通知"
+            android:parentActivityName=".MainActivity" />
+        <activity
+            android:name=".GroupListActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".PickUsersActivity"
+            android:exported="false" />
         <activity
             android:name=".ui.SectionActivity"
             android:exported="false" />
@@ -42,8 +62,23 @@
             android:label="须知" />
 
         <activity
+            android:name=".ManualActivity"
+            android:exported="false"
+            android:label="使用手册" />
+
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false"
+            android:label="关于" />
+
+        <activity
             android:name=".FontActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".MomentDetailActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".MomentEditActivity"
@@ -130,6 +165,12 @@
         <activity
             android:name=".CommentsAdminActivity"
             android:exported="false" />
+        <activity
+            android:name=".PostManageActivity"
+            android:exported="false" />
+        <activity
+            android:name=".MomentManageActivity"
+            android:exported="false" />
 
         <activity
             android:name=".MyCommentsActivity"
@@ -145,6 +186,14 @@
 
         <activity
             android:name=".DownloadsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".OfflineActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ReadTrailActivity"
             android:exported="false" />
 
         <activity
@@ -164,6 +213,15 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <service
+            android:name=".DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service
+            android:name=".CallService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <receiver
             android:name=".PollReceiver"
             android:exported="false">

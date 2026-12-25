@@ -13,6 +13,19 @@
         android:visibility="gone" />
 
     <TextView
+        android:id="@+id/dm_from"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_marginBottom="2dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text=""
+        android:textColor="@color/ink_faint"
+        android:textSize="10sp"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/dm_bub"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

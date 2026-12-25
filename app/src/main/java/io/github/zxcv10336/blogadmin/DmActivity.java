@@ -38,6 +38,7 @@ public class DmActivity extends BaseActivity {
         state = findViewById(R.id.dm_state);
         empty = findViewById(R.id.dm_empty);
         newBtn = findViewById(R.id.dm_new);
+        findViewById(R.id.dm_groups).setOnClickListener(v -> GroupListActivity.open(this));
 
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new DmAdapter(t -> DmChatActivity.open(this, t.uid, t.name));

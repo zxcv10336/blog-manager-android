@@ -8,17 +8,54 @@ import java.util.concurrent.TimeUnit;
 
 import okhttp3.OkHttpClient;
 
-/** 统一的网络出口：可选手动代理（HTTP / SOCKS5），全部请求共用同一套超时。 */
+/**
+ * 统一的网络出口：可选手动代理（HTTP / SOCKS5），全部请求共用同一套超时。
+ *
+ * 客户端按「代理配置」缓存复用：OkHttpClient 自带连接池和线程池，每请求 new 一个
+ * 等于每次都重新 TCP + TLS 握手、重建线程池，页面切换会明显发钝。这里只建一次。
+ */
 public final class Net {
 
     private Net() {}
 
+    private static volatile OkHttpClient base;
+    private static volatile String baseKey = "";
+    private static volatile OkHttpClient dl;
+    private static volatile String dlKey = "";
+
+    /** 普通接口：连接池 8 条、5 分钟空闲回收，读超时 25s。 */
     public static OkHttpClient client(Context c) {
-        return builder(c).build();
+        String key = key(c);
+        OkHttpClient k = base;
+        if (k != null && key.equals(baseKey)) return k;
+        synchronized (Net.class) {
+            if (base == null || !key.equals(baseKey)) {
+                base = builder(c).connectionPool(new okhttp3.ConnectionPool(8, 5, TimeUnit.MINUTES)).build();
+                baseKey = key;
+            }
+            return base;
+        }
     }
 
     /** 下载大文件用：不设整体 callTimeout，只限制单次读写等待。 */
     public static OkHttpClient downloadClient(Context c) {
+        String key = "dl|" + key(c);
+        OkHttpClient k = dl;
+        if (k != null && key.equals(dlKey)) return k;
+        synchronized (Net.class) {
+            if (dl == null || !key.equals(dlKey)) {
+                dl = buildDownload(c);
+                dlKey = key;
+            }
+            return dl;
+        }
+    }
+
+    private static String key(Context c) {
+        return Prefs.get(c).proxy();
+    }
+
+    private static OkHttpClient buildDownload(Context c) {
         OkHttpClient.Builder b = new OkHttpClient.Builder()
                 .connectTimeout(12, TimeUnit.SECONDS)
                 .readTimeout(25, TimeUnit.SECONDS)

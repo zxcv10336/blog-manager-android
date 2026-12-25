@@ -1,18 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 环境光底：三团极淡色雾铺在底板上，玻璃才有东西可折射 -->
+<!-- 环境光底：顶部一道天光 + 三团色雾，玻璃才有东西可折射 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/ambient_base" />
+            <solid android:color="?attr/cAmbientBase" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="?attr/cAmbientSky"
+                android:centerColor="?attr/cAmbientSky"
+                android:endColor="#00FFFFFF" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:centerX="0.16"
-                android:centerY="0.06"
-                android:gradientRadius="420dp"
-                android:startColor="@color/ambient_a"
+                android:centerY="0.10"
+                android:gradientRadius="430dp"
+                android:startColor="?attr/cAmbientA"
                 android:endColor="#00FFFFFF"
                 android:type="radial" />
         </shape>
@@ -21,9 +30,9 @@
         <shape android:shape="rectangle">
             <gradient
                 android:centerX="0.92"
-                android:centerY="0.30"
+                android:centerY="0.34"
                 android:gradientRadius="380dp"
-                android:startColor="@color/ambient_b"
+                android:startColor="?attr/cAmbientB"
                 android:endColor="#00FFFFFF"
                 android:type="radial" />
         </shape>
@@ -32,9 +41,9 @@
         <shape android:shape="rectangle">
             <gradient
                 android:centerX="0.62"
-                android:centerY="0.96"
+                android:centerY="0.98"
                 android:gradientRadius="520dp"
-                android:startColor="@color/ambient_c"
+                android:startColor="?attr/cAmbientC"
                 android:endColor="#00FFFFFF"
                 android:type="radial" />
         </shape>

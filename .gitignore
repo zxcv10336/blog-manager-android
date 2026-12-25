@@ -26,3 +26,6 @@ keystore/
 # 系统
 .DS_Store
 Thumbs.db
+
+# 本机配置备份
+本地备份/
