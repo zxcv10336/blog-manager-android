@@ -23,15 +23,18 @@ import io.github.zxcv10336.blogadmin.ui.BaseActivity;
  */
 public class AboutActivity extends BaseActivity {
 
-    /** 社交与站点入口，改这一处就够了。 */
+    /**
+     * 社交入口：{名称, 链接, 品牌色, 图标字符}。
+     * 图标不做彩色位图，用「品牌色小方块 + 白色字符」，深浅主题下都不会糊。
+     */
     private static final String[][] LINKS = {
-            {"酷安", "https://www.coolapk.com/u/697912"},
-            {"微博", "https://weibo.com/u/7340282687"},
-            {"小红书", "https://www.xiaohongshu.com/user/profile/5da824c70000000001007f1a"},
-            {"B 站", "https://space.bilibili.com/1339203925"},
-            {"抖音", "https://www.douyin.com/user/MS4wLjABAAAATDfxVpUxBYARJCy8fdHFWoQO3Ro69R_XDlYYWZ796l0Q6dRl3T5GdVQpxbrHfGYr"},
-            {"GitHub", "https://github.com/zxcv10336"},
-            {"邮箱", "mailto:1370773709@qq.com"}
+            {"酷安", "https://www.coolapk.com/u/697912", "#0FAE6B", "酷"},
+            {"微博", "https://weibo.com/u/7340282687", "#E6162D", "微"},
+            {"小红书", "https://www.xiaohongshu.com/user/profile/5da824c70000000001007f1a", "#FF2E4D", "红"},
+            {"B 站", "https://space.bilibili.com/1339203925", "#FB7299", "B"},
+            {"抖音", "https://www.douyin.com/user/MS4wLjABAAAATDfxVpUxBYARJCy8fdHFWoQO3Ro69R_XDlYYWZ796l0Q6dRl3T5GdVQpxbrHfGYr", "#171823", "♪"},
+            {"GitHub", "https://github.com/zxcv10336", "#24292E", "G"},
+            {"邮箱", "mailto:1370773709@qq.com", "#3B6FE0", "@"}
     };
 
     private static final String SITE = "https://zxcv10336.github.io";
@@ -230,7 +233,7 @@ public class AboutActivity extends BaseActivity {
                 line.setLayoutParams(lp);
                 wrap.addView(line);
             }
-            TextView chip = chip(LINKS[i][0], LINKS[i][1]);
+            View chip = chip(LINKS[i][0], LINKS[i][1], LINKS[i][2], LINKS[i][3]);
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
             clp.rightMargin = (i % per == per - 1 || i == LINKS.length - 1) ? 0 : dp(8);
@@ -248,16 +251,49 @@ public class AboutActivity extends BaseActivity {
         box.addView(card);
     }
 
-    private TextView chip(final String label, final String url) {
+    private View chip(final String label, final String url, String hex, String symbol) {
+        LinearLayout pill = new LinearLayout(this);
+        pill.setOrientation(LinearLayout.HORIZONTAL);
+        pill.setGravity(Gravity.CENTER);
+        pill.setBackgroundResource(R.drawable.bg_glass_btn_outline);
+        pill.setPadding(dp(9), dp(8), dp(9), dp(8));
+
+        int brand;
+        try {
+            brand = android.graphics.Color.parseColor(hex);
+        } catch (Exception e) {
+            brand = Skin.brand(this);
+        }
+
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        bg.setColor(brand);
+        bg.setCornerRadius(dp(5));
+        // 抖音、GitHub 这类近黑底在纯黑主题里会和背景黏在一起，描一道极淡的边分开
+        bg.setStroke(Math.max(1, dp(1) / 2), Skin.alpha(Skin.ink(this), 0.16f));
+
+        TextView ic = new TextView(this);
+        ic.setText(symbol);
+        ic.setTextSize(symbol.length() > 1 ? 8.5f : 10f);
+        ic.setGravity(Gravity.CENTER);
+        ic.setTextColor(0xFFFFFFFF);
+        ic.setBackground(bg);
+        int s = dp(19);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(s, s);
+        ilp.rightMargin = dp(6);
+        ic.setLayoutParams(ilp);
+        pill.addView(ic);
+
         TextView t = new TextView(this);
         t.setText(label);
         t.setTextSize(12.5f);
-        t.setGravity(Gravity.CENTER);
         t.setTextColor(Skin.ink(this));
-        t.setBackgroundResource(R.drawable.bg_glass_btn_outline);
-        t.setPadding(0, dp(9), 0, dp(9));
-        t.setOnClickListener(v -> openUrl(url));
-        return t;
+        t.setMaxLines(1);
+        t.setIncludeFontPadding(false);
+        pill.addView(t);
+
+        pill.setOnClickListener(v -> openUrl(url));
+        return pill;
     }
 
     private View linkRow(String title, String desc, final String target, boolean divider) {
