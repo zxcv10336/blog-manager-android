@@ -51,9 +51,9 @@ public final class UpdateManager {
     private static final int BUFFER = 128 * 1024;
     // 站点自托管的同一份安装包，路径固定；国内比 GitHub 直链快一个数量级
     private static final String SITE_APK_PATH = "/downloads/BlogManager-latest.apk";
-    // GitHub Release 资产的公共加速前缀
+    // GitHub Release 资产的公共加速前缀。2026-12 实测：ghfast.top 已停（连不上）、
+    // ghproxy.cc / gh.llkk.cc / moeyy 都不通，只剩这两家还能给 Release 资产做转发。
     private static final String[] PROXIES = {
-            "https://ghfast.top/",
             "https://gh-proxy.com/",
             "https://ghproxy.net/"
     };
@@ -120,6 +120,11 @@ public final class UpdateManager {
                         err = SELF_USE
                                 ? "自用渠道还没发布版本，或本机没登录 GitHub"
                                 : "还没有发布版本";
+                    } else if (r.code() == 403 || r.code() == 429) {
+                        String left = r.header("X-RateLimit-Remaining");
+                        err = "0".equals(left)
+                                ? "GitHub 接口限流了（本机这一小时问得太勤），歇十来分钟再查；登录 GitHub 后额度更高"
+                                : "GitHub 不让查了（HTTP " + r.code() + "）";
                     } else if (!r.isSuccessful()) {
                         err = "检查失败（HTTP " + r.code() + "）";
                     } else {
@@ -202,6 +207,16 @@ public final class UpdateManager {
         }, "update-check");
     }
 
+    /** 线路 id 翻成人话，设置页和排查的时候看得懂。 */
+    public static String sourceLabel(String id) {
+        if (id == null || id.isEmpty()) return "自动挑最快";
+        if (id.equals("github")) return "GitHub 直连";
+        if (id.equals("site")) return "站点自托管";
+        if (id.contains("gh-proxy")) return "gh-proxy 镜像";
+        if (id.contains("ghproxy")) return "ghproxy 镜像";
+        return id;
+    }
+
     /** 上一次成功查到的远端版本（离线也能看，用于设置页那行字）。 */
     public static String remoteVersion(Context c) {
         return c.getSharedPreferences("update", Context.MODE_PRIVATE).getString("remote_version", "");
@@ -273,17 +288,15 @@ public final class UpdateManager {
             list.add(new Source("github", "自用", info.url, false));
             return list;
         }
-        // 站点自托管的同一份去后端包：国内比 GitHub 直链快一个数量级。
-        // 大小对不上就跳过，宁可慢一点也不装错包。
-        String owner = BuildConfig.UPDATE_OWNER;
+        // 只在自己另配了站点、并且确实往站点放了包的时候才走站点这一路：
+        // 现在安装包统一发在源码仓库的 Release 里，站点目录不再存包，
+        // 以前那两条（站点 / jsDelivr 指向站点仓库 source/downloads）已经全 404，
+        // 留着只会让每次下载先白试两次、白等一轮测速。
         String site = BuildConfig.DEFAULT_SITE == null ? "" : BuildConfig.DEFAULT_SITE.trim();
         while (site.endsWith("/")) site = site.substring(0, site.length() - 1);
-        if (site.isEmpty()) site = "https://" + owner + ".github.io";
-        list.add(new Source("site", "站点", site + SITE_APK_PATH, true));
-        String cdn = "/gh/" + owner + "/" + BuildConfig.UPDATE_REPO
-                + "@main/source/downloads/BlogManager-latest.apk";
-        list.add(new Source("jsdelivr", "jsDelivr", "https://cdn.jsdelivr.net" + cdn, true));
-        list.add(new Source("fastly", "jsDelivr·Fastly", "https://fastly.jsdelivr.net" + cdn, true));
+        if (!site.isEmpty()) {
+            list.add(new Source("site", "站点", site + SITE_APK_PATH, true));
+        }
         list.add(new Source("github", "GitHub", info.url, false));
         for (String p : PROXIES) {
             String host = p.replace("https://", "").replace("/", "");

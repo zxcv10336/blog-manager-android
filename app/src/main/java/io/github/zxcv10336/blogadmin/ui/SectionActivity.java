@@ -44,6 +44,7 @@ public class SectionActivity extends BaseActivity {
     private TextView crashValue;
     /** 「运行日志」那一行右边的摘要 */
     private TextView softValue;
+    private TextView srcValue;
 
     public static final String EXTRA = "section";
     public static final String SITE = "site";
@@ -217,6 +218,8 @@ public class SectionActivity extends BaseActivity {
         addRow(about, "检查更新", updateNow(), v -> checkUpdate(), true);
         crashValue = addRow(about, "崩溃日志", Crash.summary(this), v -> showCrash(), true);
         softValue = addRow(about, "运行日志", Soft.summary(this), v -> showSoft(), true);
+        srcValue = addRow(about, "更新线路", UpdateManager.sourceLabel(Prefs.get(this).updateSource()),
+                v -> resetUpdateSource(), true);
         addRow(about, "开源仓库", "", v -> openRepo(), false);
     }
 
@@ -356,6 +359,15 @@ public class SectionActivity extends BaseActivity {
         line = newer ? "可更新到 v" + remote : "本机 v" + local + "（远端 v" + remote + "）";
         if (!t.isEmpty()) line += " · " + t;
         return line;
+    }
+
+    /** 上次跑通的线路会优先复用；它要是哪天变慢或挂了，点这一行就清掉，下次重新测速。 */
+    private void resetUpdateSource() {
+        String now = UpdateManager.sourceLabel(Prefs.get(this).updateSource());
+        Prefs.get(this).saveUpdateSource("");
+        if (srcValue != null) srcValue.setText(UpdateManager.sourceLabel(""));
+        Toast.makeText(this, "已清掉上次的线路（" + now + "），下次更新重新挑最快的",
+                Toast.LENGTH_SHORT).show();
     }
 
     private void checkUpdate() {

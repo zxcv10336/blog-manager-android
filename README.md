@@ -4,7 +4,7 @@
 
 界面是纸墨朱红的「升卿」风格，内置 8 套可切换的主题与 3 款内置字体（无衬线 / 衬线 / 等宽，GB2312 全字集）。
 
-当前版本 **2.1.3**（versionCode 273）。
+当前版本 **2.1.4**（versionCode 274）。
 
 ## 功能
 
@@ -59,10 +59,10 @@
 
 ```bash
 # 一条命令：+1 versionCode、写入 versionName、编译、apksigner 校验、复制到上级目录
-./build.sh 2.1.3
+./build.sh 2.1.4
 ```
 
-产物：`博客管理器_v2.1.3.apk`（单一构建，与旧版签名一致，可覆盖安装）。
+产物：`博客管理器_v2.1.4.apk`（单一构建，与旧版签名一致，可覆盖安装）。
 
 **两个渠道，同一份源码**
 
@@ -77,7 +77,7 @@
 `https://github.com/zxcv10336/blog-manager-android/releases/latest/download/BlogManager-latest.apk`，
 所以每次发版资产名必须保持 `BlogManager-latest.apk`，改名会让线上按钮直接 404。
 
-`release.sh` 已按这套规则重写：`./release.sh 2.1.4` 会编译、校验公开包里没有后端地址、提交版本号、再发到公开仓库。
+`release.sh` 已按这套规则重写：`./release.sh 2.1.5` 会编译、校验公开包里没有后端地址、提交版本号、再发到公开仓库。
 
 ### 签名
 
