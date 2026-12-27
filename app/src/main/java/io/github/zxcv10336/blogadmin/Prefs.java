@@ -321,6 +321,15 @@ public final class Prefs {
         drafts.edit().remove(key).apply();
     }
 
+    /** 有几篇在编辑器里存着、还没发出去的改动。 */
+    public int draftCount() {
+        int n = 0;
+        for (Object v : drafts.getAll().values()) {
+            if (v instanceof String && !((String) v).isEmpty()) n++;
+        }
+        return n;
+    }
+
     // ---------- 说说话题：自己攒的 + 最近用过的，都排在内置话题前面 ----------
     private static final String TOPICS = "moment_topics";
 

@@ -17,6 +17,9 @@ import androidx.fragment.app.Fragment;
 
 import io.github.zxcv10336.blogadmin.Account;
 import io.github.zxcv10336.blogadmin.BuildConfig;
+import io.github.zxcv10336.blogadmin.DeployActivity;
+import io.github.zxcv10336.blogadmin.PostManageActivity;
+import io.github.zxcv10336.blogadmin.SubmissionsActivity;
 import io.github.zxcv10336.blogadmin.DownloadsActivity;
 import io.github.zxcv10336.blogadmin.GuideActivity;
 import io.github.zxcv10336.blogadmin.LoginActivity;
@@ -49,6 +52,10 @@ public class MeFragment extends Fragment {
     private boolean syncing;
     private TextView viewDesc;
     private LinearLayout rows;
+    /** 待处理三行的右侧读数：投稿待审、编辑器草稿、上次部署 */
+    private TextView todoSubmit;
+    private TextView todoDraft;
+    private TextView todoDeploy;
 
     @Nullable
     @Override
@@ -161,11 +168,25 @@ public class MeFragment extends Fragment {
     private void paintRows() {
         if (rows == null) return;
         rows.removeAllViews();
+        // 行是整批重建的，旧读数引用必须丢掉，否则异步结果会写进已经不在树上的 TextView
+        todoSubmit = null;
+        todoDraft = null;
+        todoDeploy = null;
         boolean reader = Prefs.get(requireContext()).readerMode();
         boolean admin = Account.isAdmin();
         boolean editor = Account.isEditor();
 
         if (admin && !reader) {
+            // 先给读数，再给入口：不点进二级页也知道有没有活要干
+            addSection("要处理的事");
+            todoSubmit = addRowValue("待审投稿", "…", v ->
+                    startActivity(new Intent(requireContext(), SubmissionsActivity.class)), true);
+            todoDraft = addRowValue("未发布的改动", "…", v ->
+                    startActivity(new Intent(requireContext(), PostManageActivity.class)), true);
+            todoDeploy = addRowValue("上次部署", "…", v ->
+                    startActivity(new Intent(requireContext(), DeployActivity.class)), false);
+            refreshTodo();
+
             addSection("管理");
             addRow("站点设置", "", v ->
                     openSection(SectionActivity.SITE), true);
@@ -334,6 +355,154 @@ public class MeFragment extends Fragment {
             lp.leftMargin = m;
             lp.rightMargin = m;
             rows.addView(line, lp);
+        }
+    }
+
+    /**
+     * 和 addRow 同一种行，只是标题右边多一个读数（"2 篇待审""成功 · 3 小时前"）。
+     * 读数返回给调用方，异步拿到数据后再往里塞字。
+     */
+    private TextView addRowValue(String title, String value, View.OnClickListener onClick, boolean divider) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = Math.round(getResources().getDisplayMetrics().density * 16);
+        row.setPadding(pad, pad, pad, pad);
+        android.util.TypedValue tvv = new android.util.TypedValue();
+        requireContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tvv, true);
+        row.setBackgroundResource(tvv.resourceId);
+
+        TextView t = new TextView(requireContext());
+        t.setText(title);
+        t.setTextSize(13.5f);
+        t.setTextColor(Skin.ink(requireContext()));
+        row.addView(t, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView val = new TextView(requireContext());
+        val.setText(value);
+        val.setTextSize(11.5f);
+        val.setTextColor(Skin.inkSoft(requireContext()));
+        row.addView(val);
+
+        TextView arrow = new TextView(requireContext());
+        arrow.setText("›");
+        arrow.setTextSize(16f);
+        arrow.setTextColor(Skin.inkSoft(requireContext()));
+        android.widget.LinearLayout.LayoutParams al = new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        al.leftMargin = Math.round(getResources().getDisplayMetrics().density * 6);
+        row.addView(arrow, al);
+
+        row.setOnClickListener(onClick);
+        io.github.zxcv10336.blogadmin.Press.tap(row);
+        rows.addView(row);
+
+        if (divider) {
+            View line = new View(requireContext());
+            line.setBackgroundColor(Skin.line(requireContext()));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    Math.round(getResources().getDisplayMetrics().density));
+            int m = Math.round(getResources().getDisplayMetrics().density * 16);
+            lp.leftMargin = m;
+            lp.rightMargin = m;
+            rows.addView(line, lp);
+        }
+        return val;
+    }
+
+    /**
+     * 博主的「要处理的事」：不进去翻页面也知道有三件事有没有。
+     * 三路各自独立取数，哪一路失败就那一行显示"读取失败"，不牵连其它两行。
+     */
+    private void refreshTodo() {
+        if (todoSubmit == null && todoDraft == null && todoDeploy == null) return;
+        final android.content.Context ctx = requireContext().getApplicationContext();
+
+        // 草稿：纯本地，同步就有
+        if (todoDraft != null) {
+            int n = Prefs.get(ctx).draftCount();
+            todoDraft.setText(n > 0 ? n + " 篇未发" : "没有");
+        }
+
+        if (todoSubmit != null) {
+            io.github.zxcv10336.blogadmin.Comments.submitList(new io.github.zxcv10336.blogadmin.Comments.SubmitListCb() {
+                @Override public void ok(java.util.List<io.github.zxcv10336.blogadmin.Model.Submit> items) {
+                    int n = 0;
+                    if (items != null) {
+                        for (io.github.zxcv10336.blogadmin.Model.Submit s : items) {
+                            if (s != null && "pending".equals(s.status)) n++;
+                        }
+                    }
+                    final String txt = n > 0 ? n + " 篇待审" : "没有";
+                    if (todoSubmit != null) todoSubmit.setText(txt);
+                }
+                @Override public void fail(String msg) {
+                    if (todoSubmit != null) todoSubmit.setText("读取失败");
+                }
+            });
+        }
+
+        if (todoDeploy != null) {
+            io.github.zxcv10336.blogadmin.Work.io(() -> {
+                String txt;
+                try {
+                    org.json.JSONArray runs = new io.github.zxcv10336.blogadmin.Api(Prefs.get(ctx)).runs();
+                    org.json.JSONObject first = runs == null || runs.length() == 0
+                            ? null : runs.optJSONObject(0);
+                    txt = deployText(first);
+                } catch (Exception e) {
+                    txt = "读取失败";
+                }
+                final String out = txt;
+                io.github.zxcv10336.blogadmin.Work.ui(() -> {
+                    if (todoDeploy != null) todoDeploy.setText(out);
+                });
+            }, "todo-deploy");
+        }
+    }
+
+    /** 最近一次工作流的结论 + 多久以前，人话，不摆 ISO 时间。 */
+    private String deployText(org.json.JSONObject run) {
+        if (run == null) return "还没跑过";
+        String status = run.optString("status", "");
+        String concl = run.optString("conclusion", "");
+        String when = ago(run.optString("created_at", ""));
+        String head;
+        if ("in_progress".equals(status) || "queued".equals(status) || "waiting".equals(status)) {
+            head = "运行中";
+        } else if ("success".equals(concl)) {
+            head = "成功";
+        } else if ("failure".equals(concl) || "timed_out".equals(concl)) {
+            head = "失败";
+        } else if ("cancelled".equals(concl)) {
+            head = "已取消";
+        } else {
+            head = "未完成";
+        }
+        if (when.isEmpty()) return head;
+        return head + " · " + when;
+    }
+
+    private String ago(String iso) {
+        if (iso == null || iso.trim().isEmpty()) return "";
+        try {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(
+                    "yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US);
+            f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            long t = f.parse(iso.trim()).getTime();
+            long d = Math.max(0, System.currentTimeMillis() - t);
+            long min = d / 60000L;
+            if (min < 1) return "刚刚";
+            if (min < 60) return min + " 分钟前";
+            long h = min / 60;
+            if (h < 24) return h + " 小时前";
+            long day = h / 24;
+            if (day < 30) return day + " 天前";
+            return (day / 30) + " 个月前";
+        } catch (Exception e) {
+            return "";
         }
     }
 
