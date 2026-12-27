@@ -156,7 +156,16 @@ public final class Api {
         Response resp = http.newCall(req).execute();
         if (!resp.isSuccessful() || resp.body() == null) return null;
         byte[] bytes = resp.body().bytes();
-        return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        // 头像是小控件，但对方的图可能是几千像素的原图：先量尺寸再按 512px 采样解码，
+        // 否则一张 4000x3000 的头像就能吃掉 48MB 堆。
+        android.graphics.BitmapFactory.Options probe = new android.graphics.BitmapFactory.Options();
+        probe.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length, probe);
+        int sample = 1;
+        while (probe.outWidth / sample > 512 || probe.outHeight / sample > 512) sample *= 2;
+        android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+        opts.inSampleSize = sample;
+        return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
     }
 
     public JSONObject repoInfo() throws Exception {

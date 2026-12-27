@@ -91,6 +91,31 @@ public final class Pics {
         }
     }
 
+    /** 图片磁盘缓存当前占用（OkHttp 是两级散列目录，要递归数）。 */
+    public static long diskSize() {
+        return sizeOf(new java.io.File(io.github.zxcv10336.blogadmin.App.ctx().getCacheDir(), "pics"));
+    }
+
+    private static long sizeOf(java.io.File d) {
+        java.io.File[] fs = d == null ? null : d.listFiles();
+        if (fs == null) return 0;
+        long sum = 0;
+        for (java.io.File f : fs) sum += f.isDirectory() ? sizeOf(f) : f.length();
+        return sum;
+    }
+
+    /** 清空图片缓存：内存两层 + 磁盘，靠 OkHttp 自己的 evictAll，不手删目录免得留下半截文件。 */
+    public static void evictDisk() {
+        synchronized (Pics.class) {
+            try {
+                if (CLIENT != null && CLIENT.cache() != null) CLIENT.cache().evictAll();
+            } catch (Throwable ignored) {
+            }
+        }
+        CACHE.evictAll();
+        ROUNDED.evictAll();
+    }
+
     /** 采样宽度分桶：向上取到 160 的倍数，窗口抖几像素不会白白重解码。 */
     private static int bucket(int px) {
         return px <= 0 ? 0 : ((px + 159) / 160) * 160;

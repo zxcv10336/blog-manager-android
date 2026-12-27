@@ -25,6 +25,10 @@ public final class Cache {
     // 内存层：同一份内容反复进页面（返回、切标签）时不再读盘、不再解析
     private static final int MEM_ENTRIES = 48;
     private static final long MEM_CHARS = 1_500_000L;
+    /** 正文缓存上限 24MB，超了按最久没读过的淘汰，别让缓存自己长成几百兆。 */
+    private static final long DISK_LIMIT = 24L * 1024 * 1024;
+    private static final java.util.concurrent.atomic.AtomicInteger WRITES =
+            new java.util.concurrent.atomic.AtomicInteger();
     private static final java.util.LinkedHashMap<String, String> MEM =
             new java.util.LinkedHashMap<>(64, 0.75f, true);
     private static long memChars;
@@ -113,6 +117,8 @@ public final class Cache {
                 f.delete();
                 tmp.renameTo(f);
             }
+            // 每 40 次写入顺手整理一次容量，别每次写完都扫一遍目录
+            if (WRITES.incrementAndGet() % 40 == 0) trimDisk();
         });
     }
 
@@ -128,13 +134,37 @@ public final class Cache {
 
     /** 缓存占用字节数（正文、私信、头像列表这些落盘文件）。 */
     public static long size() {
-        long sum = 0;
-        File[] fs = dir().listFiles();
+        return dirSize(dir()) + io.github.zxcv10336.blogadmin.ui.Pics.diskSize();
+    }
+
+    /** 递归算目录占用：OkHttp 的图片缓存是两级散列目录，不能只数一层文件。 */
+    private static long dirSize(File d) {
+        if (d == null) return 0;
+        File[] fs = d.listFiles();
         if (fs == null) return 0;
-        for (File f : fs) {
-            if (f.isFile()) sum += f.length();
-        }
+        long sum = 0;
+        for (File f : fs) sum += f.isDirectory() ? dirSize(f) : f.length();
         return sum;
+    }
+
+    /** 超过上限就从最久没写过的开始删，删到上限的八成，别在边界上反复触发。 */
+    private static void trimDisk() {
+        try {
+            File[] fs = dir().listFiles();
+            if (fs == null) return;
+            long total = 0;
+            for (File f : fs) if (f.isFile()) total += f.length();
+            if (total <= DISK_LIMIT) return;
+            java.util.Arrays.sort(fs, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+            long target = (long) (DISK_LIMIT * 0.8);
+            for (File f : fs) {
+                if (total <= target) break;
+                if (!f.isFile()) continue;
+                long len = f.length();
+                if (f.delete()) total -= len;
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 清空全部落盘缓存：只删缓存目录，不动登录态、足迹和下载。 */
@@ -142,6 +172,10 @@ public final class Cache {
         synchronized (MEM) {
             MEM.clear();
             memChars = 0;
+        }
+        try {
+            io.github.zxcv10336.blogadmin.ui.Pics.evictDisk();
+        } catch (Throwable ignored) {
         }
         File[] fs = dir().listFiles();
         if (fs == null) return;

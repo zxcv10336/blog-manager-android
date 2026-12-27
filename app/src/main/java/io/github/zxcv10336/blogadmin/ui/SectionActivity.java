@@ -172,7 +172,7 @@ public class SectionActivity extends BaseActivity {
                 startActivity(new Intent(this, io.github.zxcv10336.blogadmin.HistoryActivity.class)), true);
         addRow(data, "离线文章", countOfOffline(), v ->
                 startActivity(new Intent(this, io.github.zxcv10336.blogadmin.OfflineActivity.class)), true);
-        addRow(data, "清理缓存", Cache.sizeText(Cache.size()), v -> clearCache(), false);
+        addRow(data, "清理缓存", cacheNow(), v -> clearCache(), false);
 
         LinearLayout call = addGroup("通知与通话");
         addSwitchRow(call, "胶囊提示音与振动", p.ambientAlert(), on -> {
@@ -251,10 +251,19 @@ public class SectionActivity extends BaseActivity {
         return n == 0 ? "暂无" : n + unit;
     }
 
+    /** 缓存那行要能看出大头在哪：正文缓存和图片缓存分开写，不然"清了几兆"等于没说。 */
+    private String cacheNow() {
+        long all = Cache.size();
+        long pics = io.github.zxcv10336.blogadmin.ui.Pics.diskSize();
+        if (all <= 0) return "0 B";
+        if (pics <= 0) return Cache.sizeText(all);
+        return Cache.sizeText(all) + " · 图片 " + Cache.sizeText(pics);
+    }
+
     private void clearCache() {
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle("清理缓存")
-                .setMessage("会删掉本地缓存的正文、私信和头像副本，占 "
+                .setMessage("会删掉本地缓存的正文、私信，以及图片磁盘缓存，共占 "
                         + Cache.sizeText(Cache.size()) + "。\n\n"
                         + "不影响登录状态、阅读足迹和已下载的文件。")
                 .setNegativeButton("取消", null)
