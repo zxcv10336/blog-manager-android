@@ -61,5 +61,18 @@ gh release create "v${NAME}" "$ASSET_DIR/BlogManager-latest.apk" \
 
 SHA256：${SHA}"
 rm -rf "$ASSET_DIR"
+
+# 老 gh 会把资产名按非 ASCII 截断（曾出现 _v2.1.8.apk），官网固定直链就 404 了。
+# 名字对不上就用 API 改回来，改完再验直链。
+ACTUAL=$(gh api "repos/zxcv10336/blog-manager-android/releases/tags/v${NAME}" --jq '.assets[0].name' 2>/dev/null || echo "")
+if [ "$ACTUAL" != "BlogManager-latest.apk" ]; then
+  log "资产名是 '$ACTUAL'，改回 BlogManager-latest.apk"
+  AID=$(gh api "repos/zxcv10336/blog-manager-android/releases/tags/v${NAME}" --jq '.assets[0].id')
+  gh api --method PATCH "repos/zxcv10336/blog-manager-android/releases/assets/${AID}" \
+    -f name="BlogManager-latest.apk" >/dev/null || die "资产改名失败"
+fi
+CODE=$(curl -sL -o /dev/null -w '%{http_code}' --max-time 120 \
+  "https://github.com/zxcv10336/blog-manager-android/releases/latest/download/BlogManager-latest.apk" || echo 000)
+[ "$CODE" = "200" ] || log "警告：官网固定直链还是 $CODE，稍后 CDN 生效，或手动复核"
 log "完成：https://github.com/zxcv10336/blog-manager-android/releases/tag/v${NAME}"
 log "官网固定下载地址：https://github.com/zxcv10336/blog-manager-android/releases/latest/download/BlogManager-latest.apk"
