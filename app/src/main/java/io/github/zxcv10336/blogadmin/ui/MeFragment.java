@@ -18,6 +18,7 @@ import androidx.fragment.app.Fragment;
 import io.github.zxcv10336.blogadmin.Account;
 import io.github.zxcv10336.blogadmin.BuildConfig;
 import io.github.zxcv10336.blogadmin.DeployActivity;
+import io.github.zxcv10336.blogadmin.EditActivity;
 import io.github.zxcv10336.blogadmin.PostManageActivity;
 import io.github.zxcv10336.blogadmin.SubmissionsActivity;
 import io.github.zxcv10336.blogadmin.DownloadsActivity;
@@ -181,8 +182,7 @@ public class MeFragment extends Fragment {
             addSection("要处理的事");
             todoSubmit = addRowValue("待审投稿", "…", v ->
                     startActivity(new Intent(requireContext(), SubmissionsActivity.class)), true);
-            todoDraft = addRowValue("未发布的改动", "…", v ->
-                    startActivity(new Intent(requireContext(), PostManageActivity.class)), true);
+            todoDraft = addRowValue("未提交的改动", "…", v -> openDrafts(), true);
             todoDeploy = addRowValue("上次部署", "…", v ->
                     startActivity(new Intent(requireContext(), DeployActivity.class)), false);
             refreshTodo();
@@ -423,7 +423,7 @@ public class MeFragment extends Fragment {
         // 草稿：纯本地，同步就有
         if (todoDraft != null) {
             int n = Prefs.get(ctx).draftCount();
-            todoDraft.setText(n > 0 ? n + " 篇未发" : "没有");
+            todoDraft.setText(n > 0 ? n + " 篇" : "没有");
         }
 
         if (todoSubmit != null) {
@@ -463,6 +463,54 @@ public class MeFragment extends Fragment {
         }
     }
 
+    /**
+     * 未提交的改动：列出来，一篇一篇能接着改。
+     * 之前只能进文章管理里碰运气，改到一半的稿子根本找不回来。
+     */
+    private void openDrafts() {
+        final java.util.List<String[]> list = Prefs.get(requireContext()).draftList();
+        if (list.isEmpty()) {
+            Toast.makeText(requireContext(), "没有未提交的改动", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int show = Math.min(list.size(), 8);
+        String[] labels = new String[show + 1];
+        for (int i = 0; i < show; i++) {
+            String[] d = list.get(i);
+            String when = d[3].equals("0") ? "" : " · " + agoOf(Long.parseLong(d[3]));
+            labels[i] = d[1] + when;
+        }
+        labels[show] = "全部清掉";
+        AppDialog.sheet(requireContext(), "未提交的改动",
+                list.size() + " 篇改到一半还没发出去，点一篇接着改",
+                labels, show, index -> {
+                    if (index >= show) {
+                        AppDialog.confirm(requireContext(), "清掉全部草稿？",
+                                "这些改动没发出去就没了，线上文章不受影响。", "清掉", true, () -> {
+                                    for (String[] d : list) Prefs.get(requireContext()).removeDraft(d[0]);
+                                    paintRows();
+                                });
+                        return;
+                    }
+                    String[] d = list.get(index);
+                    Intent i = new Intent(requireContext(), EditActivity.class);
+                    if (!d[2].isEmpty()) i.putExtra("path", d[2]);
+                    startActivity(i);
+                });
+    }
+
+    private String agoOf(long at) {
+        long d = Math.max(0, System.currentTimeMillis() - at);
+        long min = d / 60000L;
+        if (min < 1) return "刚刚";
+        if (min < 60) return min + " 分钟前";
+        long h = min / 60;
+        if (h < 24) return h + " 小时前";
+        long day = h / 24;
+        if (day < 30) return day + " 天前";
+        return (day / 30) + " 个月前";
+    }
+
     /** 最近一次工作流的结论 + 多久以前，人话，不摆 ISO 时间。 */
     private String deployText(org.json.JSONObject run) {
         if (run == null) return "还没跑过";
@@ -491,16 +539,7 @@ public class MeFragment extends Fragment {
             java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(
                     "yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US);
             f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-            long t = f.parse(iso.trim()).getTime();
-            long d = Math.max(0, System.currentTimeMillis() - t);
-            long min = d / 60000L;
-            if (min < 1) return "刚刚";
-            if (min < 60) return min + " 分钟前";
-            long h = min / 60;
-            if (h < 24) return h + " 小时前";
-            long day = h / 24;
-            if (day < 30) return day + " 天前";
-            return (day / 30) + " 个月前";
+            return agoOf(f.parse(iso.trim()).getTime());
         } catch (Exception e) {
             return "";
         }

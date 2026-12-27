@@ -321,13 +321,53 @@ public final class Prefs {
         drafts.edit().remove(key).apply();
     }
 
-    /** 有几篇在编辑器里存着、还没发出去的改动。 */
+    /** 有几篇在编辑器里存着、还没发出去的文章。只数 draft: 前缀，别把说说/投稿/链接卡的草稿算进来。 */
     public int draftCount() {
         int n = 0;
-        for (Object v : drafts.getAll().values()) {
-            if (v instanceof String && !((String) v).isEmpty()) n++;
+        for (String k : drafts.getAll().keySet()) {
+            if (k.startsWith("draft:")) n++;
         }
         return n;
+    }
+
+    /**
+     * 文章草稿清单：{key, 标题, 路径, 修改时间(毫秒字符串)}，按时间倒序。
+     * 说明页只拿它列条目，不关心内部 JSON。
+     */
+    public java.util.List<String[]> draftList() {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        for (java.util.Map.Entry<String, ?> e : drafts.getAll().entrySet()) {
+            if (!e.getKey().startsWith("draft:")) continue;
+            if (!(e.getValue() instanceof String)) continue;
+            String raw = (String) e.getValue();
+            if (raw == null || raw.isEmpty()) continue;
+            String title = "";
+            String path = "";
+            long at = 0L;
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(raw);
+                title = o.optString("title");
+                path = o.optString("path");
+                at = o.optLong("at", 0L);
+            } catch (Exception ignored) {
+            }
+            if (title.trim().isEmpty()) title = "(无标题)";
+            if (e.getKey().equals("draft:new")) title = title + "（新稿）";
+            out.add(new String[]{e.getKey(), title, path, String.valueOf(at)});
+        }
+        java.util.Collections.sort(out, (a, b) -> {
+            try {
+                return Long.compare(Long.parseLong(b[3]), Long.parseLong(a[3]));
+            } catch (Exception e) {
+                return 0;
+            }
+        });
+        return out;
+    }
+
+    /** 把某个 path 的草稿去掉（发布成功后用）。 */
+    public void dropDraft(String key) {
+        removeDraft(key);
     }
 
     // ---------- 说说话题：自己攒的 + 最近用过的，都排在内置话题前面 ----------

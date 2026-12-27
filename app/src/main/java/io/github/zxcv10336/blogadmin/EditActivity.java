@@ -56,6 +56,8 @@ public class EditActivity extends BaseActivity {
     private String selectedDir = "";
 
     private String editPath = "";
+    /** 打开这一刻的内容指纹：返回时和它一样，就不该留草稿。 */
+    private String origSig = "";
     private String editSha = "";
     private Doc doc = new Doc();
     private boolean slugTouched = false;
@@ -288,6 +290,8 @@ public class EditActivity extends BaseActivity {
                     renderBooks();
                     setBusy(false, null);
                     loading = false;
+                    origSig = sigNow();
+                    checkDraftForPath(path);
                 });
             } catch (Exception e) {
                 U.ui(() -> {
@@ -386,9 +390,53 @@ public class EditActivity extends BaseActivity {
 
     // ---------- 保存 ----------
 
+    // ---------- 草稿：只有真改过才留，没改就删 ----------
+
+    private static final String DRAFT_PREFIX = "draft:";
+
+    /** 编辑器当前内容的指纹。进 md 的七个字段全算上，动一个字节就不算一样。 */
+    private String sigNow() {
+        return sigOf(text(titleView), text(slugView), selectedDir == null ? "" : selectedDir,
+                text(dateView), text(tagsView), text(descView), text(bodyView));
+    }
+
+    private static String sigOf(String title, String slug, String book, String date,
+                                String tags, String desc, String body) {
+        String raw = nz(title) + "\u0001" + nz(slug) + "\u0001" + nz(book) + "\u0001"
+                + nz(date) + "\u0001" + nz(tags) + "\u0001" + nz(desc) + "\u0001" + nz(body);
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
+            byte[] b = md.digest(raw.getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (byte x : b) sb.append(String.format("%02x", x));
+            return sb.toString();
+        } catch (Exception e) {
+            return Integer.toHexString(raw.hashCode());
+        }
+    }
+
+    private static String sigOf(org.json.JSONObject o) {
+        return sigOf(o.optString("title"), o.optString("slug"), o.optString("book"),
+                o.optString("date"), o.optString("tags"), o.optString("desc"), o.optString("body"));
+    }
+
+    private static String nz(String s) { return s == null ? "" : s; }
+
+    private String draftKey() {
+        return DRAFT_PREFIX + (editPath == null || editPath.isEmpty() ? "new" : editPath);
+    }
+
     private void saveDraft(boolean toast) {
         try {
-            JSONObject o = new JSONObject();
+            String key = draftKey();
+            String sig = sigNow();
+            // 和打开时一字不差：这不是草稿，点开看看就返回不该变成一篇「未提交的改动」
+            if (sig.equals(origSig)) {
+                Prefs.get(this).removeDraft(key);
+                if (toast) U.toast(this, "内容没有改动，不留草稿");
+                return;
+            }
+            org.json.JSONObject o = new org.json.JSONObject();
             o.put("title", text(titleView));
             o.put("slug", text(slugView));
             o.put("book", selectedDir);
@@ -397,7 +445,8 @@ public class EditActivity extends BaseActivity {
             o.put("desc", text(descView));
             o.put("body", text(bodyView));
             o.put("path", editPath == null ? "" : editPath);
-            String key = "draft:" + (editPath == null || editPath.isEmpty() ? "new" : editPath);
+            o.put("h", sig);
+            o.put("at", System.currentTimeMillis());
             Prefs.get(this).saveDraft(key, o.toString());
             if (toast) U.toast(this, "草稿已存到手机（还没提交）");
         } catch (Exception e) {
@@ -405,27 +454,72 @@ public class EditActivity extends BaseActivity {
         }
     }
 
+    /** 把草稿里的字段填回界面，恢复与「从列表续写」共用。 */
+    private void applyDraft(org.json.JSONObject o) {
+        titleView.setText(o.optString("title"));
+        slugView.setText(o.optString("slug"));
+        String book = o.optString("book");
+        if (!book.isEmpty()) {
+            selectedDir = book;
+            renderBooks();
+        }
+        dateView.setText(o.optString("date", U.now()));
+        tagsView.setText(o.optString("tags"));
+        descView.setText(o.optString("desc"));
+        bodyView.setText(o.optString("body"));
+        slugTouched = true;
+    }
+
     private void restoreDraft() {
-        String key = "draft:new";
-        String json = Prefs.get(this).loadDraft(key);
-        if (json == null) return;
+        String json = Prefs.get(this).loadDraft(DRAFT_PREFIX + "new");
+        if (json == null) {
+            origSig = sigNow();
+            return;
+        }
         try {
-            JSONObject o = new JSONObject(json);
-            titleView.setText(o.optString("title"));
-            slugView.setText(o.optString("slug"));
-            String book = o.optString("book");
-            if (!book.isEmpty()) {
-                selectedDir = book;
-                renderBooks();
+            org.json.JSONObject o = new org.json.JSONObject(json);
+            if (sigOf(o).equals(sigNow())) {
+                // 内容和空白稿一样，等于没写东西
+                Prefs.get(this).removeDraft(DRAFT_PREFIX + "new");
+                origSig = sigNow();
+                return;
             }
-            dateView.setText(o.optString("date", U.now()));
-            tagsView.setText(o.optString("tags"));
-            descView.setText(o.optString("desc"));
-            bodyView.setText(o.optString("body"));
-            slugTouched = true;
+            applyDraft(o);
+            origSig = sigNow();
             U.toast(this, "已恢复上次的草稿");
         } catch (Exception ignored) {
+            origSig = sigNow();
         }
+    }
+
+    /**
+     * 打开已发布的文章后看有没有它的草稿。
+     * 草稿内容和线上一致 → 早就发过了，静默清掉；不一致才问要不要接着改。
+     */
+    private void checkDraftForPath(String path) {
+        final String key = DRAFT_PREFIX + path;
+        String json = Prefs.get(this).loadDraft(key);
+        if (json == null) return;
+        final org.json.JSONObject o;
+        try {
+            o = new org.json.JSONObject(json);
+        } catch (Exception e) {
+            Prefs.get(this).removeDraft(key);
+            return;
+        }
+        if (sigOf(o).equals(origSig)) {
+            Prefs.get(this).removeDraft(key);
+            return;
+        }
+        io.github.zxcv10336.blogadmin.ui.AppDialog.sheet(this,
+                "这篇有未提交的改动",
+                "上次改到一半退出了，要用手机里的草稿接着改吗？",
+                new String[]{"接着改（用草稿）", "丢掉草稿，看线上的"},
+                1,
+                i -> {
+                    if (i == 0) applyDraft(o);
+                    else Prefs.get(this).removeDraft(key);
+                });
     }
 
     private void publish() {
@@ -473,7 +567,10 @@ public class EditActivity extends BaseActivity {
                 if (!oldPath.isEmpty() && !newPath.equals(oldPath)) {
                     api.delete(oldPath, oldSha, "移动文章：" + title);
                 }
-                Prefs.get(this).removeDraft("draft:" + (oldPath.isEmpty() ? "new" : oldPath));
+                // 发出去以后这篇的草稿全部作废：新稿位、旧路径、新路径都可能存过
+                Prefs.get(this).removeDraft(DRAFT_PREFIX + "new");
+                Prefs.get(this).removeDraft(DRAFT_PREFIX + (oldPath.isEmpty() ? "new" : oldPath));
+                Prefs.get(this).removeDraft(DRAFT_PREFIX + newPath);
                 PostsFragment.markDirty();
                 U.ui(() -> {
                     setBusy(false, null);
@@ -724,7 +821,8 @@ public class EditActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
-        saveDraft(false);
+        // 还没读到内容就返回，别把一张空表存成「未提交的改动」
+        if (!loading) saveDraft(false);
         super.onBackPressed();
     }
 }
